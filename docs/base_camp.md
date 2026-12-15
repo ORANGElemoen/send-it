@@ -46,7 +46,7 @@ Red Spire and Extraction Tower need grades and summit reports).
 ## Money and items (`economy_link.gd`)
 Base Camp never stores money itself. `EconomyLink` calls the economy system's `Inventory`
 autoload (add_money, spend_money, get_money, add_item, has_item, remove_item, item_info,
-sell_item, buy_item, begin_expedition, end_expedition). If that autoload isn't in the
+sell_item, buy_item, end_expedition; the canyon scene starts the expedition itself). If that autoload isn't in the
 project yet, a small stand-in wallet ($150 to start) and stash keep the hub playable.
 
 ## Ideas for next [Suggestion]

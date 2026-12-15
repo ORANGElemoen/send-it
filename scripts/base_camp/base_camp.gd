@@ -93,7 +93,7 @@ func ride_to_canyon() -> void:
 	_leaving = true
 	player.input_enabled = false
 	hud.flash("Riding out to the canyon...", Color("ffb35c"))
-	EconomyLink.begin_expedition()
+	# The canyon scene starts the expedition itself when it loads.
 	_quests.clear_run()
 	var tw := create_tween()
 	tw.tween_property(_fade, "color:a", 1.0, 0.8)

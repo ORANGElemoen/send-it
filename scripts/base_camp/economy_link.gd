@@ -128,13 +128,8 @@ static func buy_item(id: StringName, price: int) -> bool:
 	return true
 
 
-## Called by the van as you leave camp and when you ride back.
-static func begin_expedition() -> void:
-	var inv := inventory()
-	if inv != null and inv.has_method(&"begin_expedition"):
-		inv.call(&"begin_expedition")
-
-
+## Called when you top out in the canyon. (The canyon scene starts the
+## expedition itself when it loads; a second end call is a no-op.)
 static func end_expedition() -> void:
 	var inv := inventory()
 	if inv != null and inv.has_method(&"end_expedition"):
