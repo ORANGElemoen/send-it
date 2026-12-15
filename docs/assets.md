@@ -4,7 +4,8 @@ What free third-party assets the project has, and what each is good for in VERTE
 Every pack is CC0 (public domain). Licences are copied into each pack folder and listed in
 `CREDITS.md`. Nothing here is placed in a scene yet: drag a `.gltf`/`.glb` into a scene to use it.
 
-Layout: `assets/<category>/<pack>/`, one flat folder per pack (models, `.bin` and textures side
+Layout: `assets/<category>/<pack>/`, one flat folder per pack (the Base Camp art pass uses the
+same two Quaternius folders under `props/`) (models, `.bin` and textures side
 by side, so there are no `Textures/` vs `textures/` case problems on Windows).
 Contact sheet of everything: `/mnt/project-files/assets/asset-packs-contact-sheet.png`.
 Re-render it with `tools/asset_thumbs.gd` (instructions at the top of the script).
@@ -15,7 +16,7 @@ Re-render it with `tools/asset_thumbs.gd` (instructions at the top of the script
 |---|---|---|---|
 | `characters/universal_animation_library/` | Quaternius Universal Animation Library | 6 MB | The player mannequin and its animations (already used). |
 | `nature/stylized_nature_megakit/` | Quaternius Stylized Nature MegaKit (subset) | 29 MB | Rocks, boulders, trees, grass (already used by the walls and map). |
-| `props/fantasy_props_megakit/` | Quaternius Fantasy Props MegaKit, Standard (50 of 100 models) | 13 MB | **Loot and camp life.** Chests, crates, barrels and pouches for loot caches; coin piles for Bolts; rope coils and a pickaxe for climbing gear on display; lanterns, torches, tables, benches, stools, beds, workbench, whetstone, anvil, market stalls and a cart for Base Camp traders; a training dummy for the combat test. |
+| `props/fantasy_props_megakit/` | Quaternius Fantasy Props MegaKit, Standard (52 of 100 models) | 13 MB | **Loot and camp life.** Chests, crates, barrels and pouches for loot caches; coin piles for Bolts; rope coils and a pickaxe for climbing gear on display; lanterns, torches, tables, benches, stools, beds, workbench, whetstone, anvil, market stalls and a cart for Base Camp traders; a training dummy for the combat test. |
 | `buildings/medieval_village_megakit/` | Quaternius Medieval Village MegaKit, Standard (41 of 182 models) | 16 MB | **Base Camp huts and the Abandoned Camp.** Modular plaster and stone walls with doors and windows, plank and tile roofs, wooden floors, stairs, balcony rail, fences, a wagon, a crate and vines. Snap pieces together for trader huts and ruined shacks. |
 | `weapons/kenney_blasters/` | Kenney Starter Kit FPS (models and sounds only) | 0.3 MB | Two chunky toy-like guns (blaster, repeater) as placeholder ground guns or the flare pistol, plus shot, weapon-swap, jump, land, footstep and hurt sounds. |
 | `vehicles/kenney_racing/` | Kenney Starter Kit Racing (models and sounds only) | 0.9 MB | Four colours of pickup truck (the Base Camp van / jeeps until we find a proper van), a motorbike, a small tent-camp decoration, and engine, impact and skid sounds. |
