@@ -40,9 +40,16 @@ func is_climbing() -> bool:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		var rel := (event as InputEventMouseMotion).relative
+		var rel := (event as InputEventMouseMotion).relative * _look_scale()
 		yaw -= rel.x * look_sensitivity
 		pitch = clampf(pitch - rel.y * look_sensitivity, min_pitch, max_pitch)
+
+
+## Mouse sensitivity and invert from the Settings autoload (looked up by
+## path so test scripts compile before autoloads exist).
+func _look_scale() -> Vector2:
+	var s := get_node_or_null(^"/root/Settings")
+	return s.look_scale() if s != null else Vector2.ONE
 
 
 func _process(delta: float) -> void:
