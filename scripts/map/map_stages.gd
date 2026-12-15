@@ -203,7 +203,8 @@ func _update_pointers() -> void:
 		var mark := _pointers[s]
 		var d := Vector2(_player.global_position.x - s.global_position.x, _player.global_position.z - s.global_position.z).length()
 		var pos := s.global_position + Vector3.UP * 9.0
-		mark.visible = cam != null and d > s.radius + 4.0 and d < POINTER_RANGE and not _player.climbing and not cam.is_position_behind(pos)
+		var dark := underground != null and underground.dark > 0.3
+		mark.visible = cam != null and not dark and d > s.radius + 4.0 and d < POINTER_RANGE and not _player.climbing and not cam.is_position_behind(pos)
 		if mark.visible:
 			(mark.get_node(^"Distance") as Label).text = "%d m" % roundi(d)
 			var at := cam.unproject_position(pos)

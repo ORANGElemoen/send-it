@@ -39,6 +39,7 @@ func _run() -> void:
 	_check_world()
 	await _check_map(player)
 	await _check_dark_pitch(player)
+	await _check_crash_pads(player)
 	player.global_position.x = 0.0  # line up with the route
 	await _frames(5)
 	var p0 := player.global_position
@@ -205,12 +206,14 @@ func _check_world() -> void:
 	var terrain: WorldTerrain = _main.get_node("Terrain")
 	var level := true
 	for x in range(-40, 41, 10):
-		for z in range(-10, 51, 10):
+		for z in range(10, 51, 10):  # behind the wall (z < 0) is the start crag
 			var q := PhysicsRayQueryParameters3D.create(Vector3(x, 3.0, z), Vector3(x, -5, z), 1)
 			var hit := space.intersect_ray(q)
 			if hit.is_empty() or absf(hit["position"].y) > 0.05 and (hit["collider"] as Node).get_parent() == terrain:
 				level = false
 	_check(level, "the start clearing is flat")
+	_check(terrain.height_at(0, -20) > WorldTerrain.CRAG_TOP - 2.0 and terrain.height_at(0, -60) < WorldTerrain.CRAG_TOP - 5.0,
+			"the start wall is the face of a crag that slopes down behind (%.0f m)" % terrain.height_at(0, -20))
 	var corner := terrain.height_at(WorldTerrain.CENTER.x - 480.0, WorldTerrain.CENTER.y - 480.0)
 	var summit := terrain.height_at(WorldTerrain.MOUNTAIN.x + WorldTerrain.LEVEL_OFFSET[3].x, WorldTerrain.MOUNTAIN.y + WorldTerrain.LEVEL_OFFSET[3].y)
 	_check(corner > 150.0 and summit > 160.0, "ridge round the edge (%.0f m) and a mountain in the middle (%.0f m)" % [corner, summit])
@@ -409,6 +412,36 @@ func _check_dark_pitch(player: Player) -> void:
 	_check(map.underground.dark < 0.05, "daylight comes back outside")
 
 
+## Crash pads at the foot of routes and by structures; landing on one is free.
+func _check_crash_pads(player: Player) -> void:
+	var pads := _main.get_tree().get_nodes_in_group("crash_pads")
+	_check(pads.size() >= 15, "crash pads at the routes and structures (%d)" % pads.size())
+	var terrain: WorldTerrain = _main.get_node("Terrain")
+	_check(terrain.forest.rock_count > 300, "boulders for cover all over (%d)" % terrain.forest.rock_count)
+	_check(terrain.lost_gear.spots.size() >= 50, "lost gear to find all over the map (%d spots)" % terrain.lost_gear.spots.size())
+	var vitals: Node = root.get_node("Vitals")
+	var pad: Node3D = null
+	for p: Node3D in pads:
+		if pad == null or p.global_position.length() < pad.global_position.length():
+			pad = p  # the start wall's
+	var before: float = vitals.health
+	player.teleport(pad.global_position + Vector3(0, 10.0, 0))
+	await _frames(20)
+	await _until(func() -> bool: return player.is_on_floor(), 600)
+	await _frames(10)
+	_check(vitals.health == before and absf(player.global_position.y - pad.global_position.y - 0.25) < 0.2,
+			"a 10 m fall onto a crash pad costs no health (%.0f -> %.0f)" % [before, vitals.health])
+	player.teleport(pad.global_position + Vector3(0, 10.0, 4.0))
+	await _frames(20)
+	await _until(func() -> bool: return player.is_on_floor(), 600)
+	await _frames(10)
+	_check(vitals.health < before, "the same fall onto bare ground hurts (%.0f -> %.0f)" % [before, vitals.health])
+	vitals.reset()
+	var map: MapStages = _main.get_node("MapStages")
+	map.teleport(-1)
+	await _frames(240)  # let the hard landing's stumble wear off
+
+
 func _check_open_world(player: Player, map: MapStages) -> void:
 	const STEP := 2.5
 	var space := player.get_world_3d().direct_space_state
@@ -450,8 +483,9 @@ func _check_open_world(player: Player, map: MapStages) -> void:
 				seen[next] = h
 				queue.append(next)
 	print("    walked over %d spots" % seen.size())
-	var walk := ["Practice Slab", "Abandoned Camp", "Boulder Field", "Red Spire", "Shelf Route", "Terrace Crack", "High Wall"]
-	var climb := ["Lookout Hut", "Summit Headwall", "Extraction Tower"]
+	var walk := ["Practice Slab", "Abandoned Camp", "Boulder Field", "Red Spire", "Shelf Route", "Terrace Crack",
+		"High Wall", "Lookout Hut", "Summit Headwall"]
+	var climb := ["Extraction Tower"]
 	for s in map.stages():
 		var goal := s.spawn_point()
 		var found := false

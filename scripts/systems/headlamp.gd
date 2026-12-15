@@ -157,5 +157,5 @@ func _update_label() -> void:
 		return
 	var left := charge + batteries() * tuning.battery_seconds
 	var state := "ON" if on else "off (L)"
-	_label.text = "Headlamp %s  ·  %d:%02d of light  ·  %d spare batteries" % [
-		state, int(left) / 60, int(left) % 60, batteries()]
+	_label.text = "Headlamp %s  ·  %d:%02d of light  ·  %d spare %s" % [
+		state, int(left) / 60, int(left) % 60, batteries(), "battery" if batteries() == 1 else "batteries"]
