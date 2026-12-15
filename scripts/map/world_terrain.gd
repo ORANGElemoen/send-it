@@ -136,15 +136,31 @@ func cliff_foot(level: int, angle: float) -> Vector3:
 
 ## True within margin of a walking trail.
 func on_trail(x: float, z: float, margin: float) -> bool:
-	for t: Array in TRAILS:
+	return trail_at(x, z, margin) >= 0
+
+
+## Which trail (index into TRAILS) is within margin of this point, or -1.
+func trail_at(x: float, z: float, margin: float) -> int:
+	for i in TRAILS.size():
+		var t: Array = TRAILS[i]
 		var rel := _level_rel(t[0], x, z)
 		var k := _angle_diff(atan2(rel.x, rel.y), t[1]) / ((t[2] as float) - (t[1] as float))
 		if k < -0.05 or k > 1.05:
 			continue
 		var d := absf(rel.length() - _edge_radius(t[0], atan2(rel.x, rel.y))) * minf(STRETCH.x, STRETCH.y)
 		if d < (t[5] as float) + margin:
-			return true
-	return false
+			return i
+	return -1
+
+
+## Points along a trail's middle line, bottom to top (x, z), for the world map.
+func trail_points(index: int, steps := 24) -> PackedVector2Array:
+	var t: Array = TRAILS[index]
+	var pts := PackedVector2Array()
+	for s in steps + 1:
+		var a := lerpf(t[1], t[2], float(s) / steps)
+		pts.append(_level_point(t[0], a, _edge_radius(t[0], a)))
+	return pts
 
 
 func build() -> void:

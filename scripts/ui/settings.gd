@@ -32,6 +32,7 @@ const ACTION_NAMES := {
 	&"crouch": "Crouch / let go",
 	&"interact": "Talk / interact",
 	&"inventory": "Inventory",
+	&"world_map": "World map",
 	&"quick_chalk": "Quick chalk",
 	&"quick_heal": "Quick heal",
 	&"throw_rock": "Throw rock",

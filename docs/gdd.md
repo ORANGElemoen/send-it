@@ -139,6 +139,13 @@ buy, barter and gamble, then ride a van out to the open world. Separate scene fr
   on-screen tips on or off.
 - Code: `scripts/ui/` (autoloads `Settings` and `PauseMenu`). Test: `tests/ui_test.gd`.
 
+## 6d. World map and pins [Built]
+- **M** opens a painted top-down map of the 1 km world (hill shading, contours, forest dots). Wheel zooms, drag pans, Space finds you. Rebindable in Settings > Controls ("World map").
+- **Fog of war:** stages, cliff routes, caves and trails only appear once you have been there at least once (saved in `user://map.cfg`, autoload `MapData`). The extraction summit is always marked, since it is the goal.
+- **Pins:** click the map to drop one (up to 6, oldest goes first), right-click to remove. Pins show on the map, on the compass and floating in the world, each with its distance.
+- **Less clutter:** the compass only shows found places within 250 m (plus the extraction); the in-world stage marker shows only for the one place you face, and only if found. Names appear for the faced marker only.
+- Code: `scripts/map/world_map_screen.gd`, `map_memory.gd`; test `tests/world_map_test.gd`.
+
 ## 7. World [Brief]
 Sandstone walls and spires, ravines, arches, caves, abandoned climbing camps, cliffside bridges,
 old lifts, lookout posts, summit platforms. Open and interconnected, with visible landmarks.

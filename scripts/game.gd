@@ -28,6 +28,7 @@ func _enter_tree() -> void:
 	_keys("fire_gun", [KEY_F, KEY_T])
 	# Inventory and quick-use (scripts/systems/).
 	_keys("inventory", [KEY_I])
+	_keys("world_map", [KEY_M])
 	_keys("quick_chalk", [KEY_Q])
 	_keys("quick_heal", [KEY_H])
 	# Hotbar: 1-5 pick a belt slot, the mouse wheel cycles weapons and tools.
