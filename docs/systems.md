@@ -49,18 +49,37 @@ Three containers:
 - Healing: bandages and first-aid kits from the inventory, and a full heal at Base Camp.
 - 0 HP: you go down, lose the pack, and wake up at Base Camp.
 
+## Belt and hotbar [Built]
+- 5-slot **belt** on your harness, shown as the hotbar at the bottom of the screen.
+  Keys **1-5** pick a slot; the **mouse wheel** cycles weapons and tools.
+- Starter belt: 1 Ice axe, 2 Throwing rocks, 3 Flare pistol, 4 Chalk x2, 5 Bandage.
+  Rock and flare counts on the hotbar are live from combat.
+- Picking a consumable slot (chalk, bandage, food) uses it at once; anything else goes in
+  your hands (`Inventory.equipped_changed(item_id)`, `Inventory.equipped_item()`). Combat
+  hooks in with a `PlayerCombat.equip(item_id)` method if it has one.
+- The belt comes home when you extract, but is lost with the pack if you go down. The stash
+  starts with a spare ice axe, flare pistol and rocks.
+- Move things on and off the belt in the inventory screen (I).
+
+## HUD [Built]
+Flat icons for every item and meter (`assets/ui/icons/`, drawn for VERTEX). Top-left money and
+pack weight with a pip per pack slot; top-centre compass with markers for each route and the
+extraction tower (name and distance when you face it); top-right height, run time and best;
+bottom-centre the hotbar; bottom-right health and stamina; the grip ring sits on the right edge
+of the screen. Loot boxes show their item's icon in the world.
+
 ## Stamina [Built]
 - 100 points. Drains while sprinting, jumping and climbing (slowly, `climb_stamina_per_sec`),
   faster with a heavy pack. Comes back while walking or standing, after a short pause.
-- **Stamina caps grip:** the lower your stamina, the less grip you can recover, down to
-  `grip_cap_at_zero_stamina` (50%). Resting on a ledge refills grip only as far as your legs
-  allow. Long climbs without a proper rest get harder, and food matters.
+- **Grip and stamina are separate** (Orange, 15 Dec 2026): grip is only for climbing,
+  stamina only for the body. The old link (low stamina caps grip) is still in the code behind
+  `stamina_caps_grip` in tuning, off by default.
 - At 0 stamina you can't sprint or jump until it's back above 20%.
 
 ## How the meters talk to each other
 ```
 pack weight --> grip drain (+4%/kg)   --> slip --> fall --> health damage
-pack weight --> stamina drain         --> stamina caps grip recovery
+pack weight --> stamina drain
 health < 30% --> stamina regen halved, grip cap lowered
 hits on wall --> grip   |   hits on ground --> health
 ```

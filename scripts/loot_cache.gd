@@ -36,6 +36,15 @@ func _ready() -> void:
 	_label.position = Vector3(0, 0.22, 0.15)
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(_label)
+	# The item's picture floating over the box, same as in the inventory.
+	var pic := Sprite3D.new()
+	pic.texture = UiStyle.item_icon(ItemDB.from_loot(item_name, weight_kg, value).id)
+	pic.pixel_size = 0.0022
+	pic.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	pic.shaded = false
+	pic.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	pic.position = Vector3(0, 0.46, 0.15)
+	add_child(pic)
 
 
 func _process(delta: float) -> void:

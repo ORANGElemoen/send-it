@@ -165,7 +165,10 @@ extends Resource
 @export_range(0, 5, 0.1) var stamina_regen_delay: float = 0.8
 ## Extra stamina drain per kg on your body: 0.03 means 10 kg is 30% more.
 @export_range(0, 0.15, 0.005) var stamina_per_kg: float = 0.03
-## Max grip, as a share, when stamina is empty. Full stamina allows full grip.
+## Low stamina lowers the most grip you can get back. Off since Orange asked to keep
+## grip (climbing) and stamina (body) separate, 15 Dec 2026.
+@export var stamina_caps_grip: bool = false
+## Max grip, as a share, when stamina is empty (only with stamina_caps_grip).
 @export_range(0.1, 1, 0.05) var grip_cap_at_zero_stamina: float = 0.5
 ## After hitting zero, no sprinting or jumping until stamina is back to this share.
 @export_range(0, 1, 0.05) var exhausted_until: float = 0.2
