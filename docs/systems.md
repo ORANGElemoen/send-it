@@ -68,6 +68,12 @@ extraction tower (name and distance when you face it); top-right height, run tim
 bottom-centre the hotbar; bottom-right health and stamina; the grip ring sits on the right edge
 of the screen. Loot boxes show their item's icon in the world.
 
+Items use a picture rendered from their 3D pickup model (`scripts/loot_model.gd`) instead of a
+flat icon, so what you see in the pack matches what lies on the ground. The pictures live in
+`assets/ui/item_icons/`; after changing or adding a model, re-run
+`godot --path . --rendering-driver opengl3 --script res://tools/item_icons.gd` (needs a display).
+Meters and containers keep their flat SVGs.
+
 ## Stamina [Built]
 - 100 points. Drains while sprinting, jumping and climbing (slowly, `climb_stamina_per_sec`),
   faster with a heavy pack. Comes back while walking or standing, after a short pause.

@@ -69,8 +69,12 @@ static func info(id: StringName) -> Dictionary:
 	return _extra.get(id, {})
 
 
-## Picture for the item in assets/ui/icons/.
+## Picture for the item: its own picture rendered from its 3D model
+## (assets/ui/item_icons/<id>.png) if there is one, else the "icon" it names in
+## assets/ui/icons/.
 static func icon_name(id: StringName) -> String:
+	if ResourceLoader.exists("res://assets/ui/item_icons/%s.png" % id):
+		return str(id)
 	return str(info(id).get("icon", id))
 
 

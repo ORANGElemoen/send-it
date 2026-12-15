@@ -1,9 +1,12 @@
 class_name UiStyle
 extends RefCounted
 ## Shared look for the HUD and the inventory: colours, panels, icons and text.
-## Icons are flat SVGs in assets/ui/icons/ (drawn for VERTEX, CC0).
+## Icons are flat SVGs in assets/ui/icons/ (drawn for VERTEX, CC0). Items use the
+## picture rendered from their 3D model in assets/ui/item_icons/ when there is one
+## (tools/item_icons.gd), so the icon matches what lies on the ground.
 
 const ICON_DIR := "res://assets/ui/icons/"
+const ITEM_ICON_DIR := "res://assets/ui/item_icons/"
 
 const INK := Color("1a1626")             # panel fill
 const INK_SOFT := Color(0.1, 0.085, 0.15, 0.62)
@@ -26,7 +29,9 @@ static var _icons: Dictionary[String, Texture2D] = {}
 
 static func icon(icon_name: String) -> Texture2D:
 	if not _icons.has(icon_name):
-		var path := ICON_DIR + icon_name + ".svg"
+		var path := ITEM_ICON_DIR + icon_name + ".png"
+		if not ResourceLoader.exists(path):
+			path = ICON_DIR + icon_name + ".svg"
 		_icons[icon_name] = load(path) if ResourceLoader.exists(path) else load(ICON_DIR + "unknown.svg")
 	return _icons[icon_name]
 
