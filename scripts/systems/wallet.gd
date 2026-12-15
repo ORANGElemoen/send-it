@@ -4,7 +4,6 @@ extends Node
 
 signal money_changed(total: int)
 
-const SYMBOL := "B"
 
 var money := 0:
 	set(v):
@@ -30,4 +29,4 @@ func spend_money(amount: int) -> bool:
 
 
 static func format(amount: int) -> String:
-	return "%s %d" % [SYMBOL, amount]
+	return "%d Bolts" % amount
