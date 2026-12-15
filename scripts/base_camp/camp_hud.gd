@@ -59,8 +59,6 @@ func _ready() -> void:
 	_hint.text = HINT
 	_hint.modulate.a = 0.75
 	add_child(_hint)
-	if has_node(^"/root/Settings"):
-		get_node(^"/root/Settings").register_tip(_hint)  # hides when tips are off
 
 
 func update_info(money: int, quest_lines: PackedStringArray, climbing: bool) -> void:

@@ -24,8 +24,8 @@ var _capture: Array = []
 
 func _ready() -> void:
 	_s = get_node(^"/root/Settings")
-	theme = UiStyle.theme()
-	add_theme_stylebox_override(&"panel", UiStyle.panel_box())
+	theme = MenuStyle.theme()
+	add_theme_stylebox_override(&"panel", MenuStyle.panel_box())
 	custom_minimum_size = Vector2(760, 560)
 	_build()
 	_s.changed.connect(refresh)
@@ -78,7 +78,7 @@ func _build() -> void:
 	var outer := VBoxContainer.new()
 	outer.add_theme_constant_override(&"separation", 14)
 	add_child(outer)
-	outer.add_child(UiStyle.label("SETTINGS", 28, UiStyle.ACCENT_SOFT))
+	outer.add_child(MenuStyle.label("SETTINGS", 28, MenuStyle.ACCENT_SOFT))
 
 	_tabs = TabContainer.new()
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -92,10 +92,10 @@ func _build() -> void:
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override(&"separation", 12)
 	outer.add_child(foot)
-	_status = UiStyle.label("", 15, UiStyle.MUTED)
+	_status = MenuStyle.label("", 15, MenuStyle.MUTED)
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(_status)
-	var back := UiStyle.button("Back", 160)
+	var back := MenuStyle.button("Back", 160)
 	back.name = "Back"
 	back.pressed.connect(func() -> void: back_requested.emit())
 	foot.add_child(back)
@@ -111,14 +111,14 @@ func _page(title: String) -> VBoxContainer:
 func _display_tab() -> Control:
 	var v := _page("Display")
 	_brightness = _slider(0.5, 1.6, 0.05)
-	_brightness_value = UiStyle.label("", 18, UiStyle.ACCENT_SOFT)
+	_brightness_value = MenuStyle.label("", 18, MenuStyle.ACCENT_SOFT)
 	_brightness.value_changed.connect(_s.set_brightness)
 	v.add_child(_row("Brightness", _brightness, _brightness_value))
 	v.add_child(_note("Lifts or darkens the shadows. 100% is how the game is lit."))
 	_fullscreen = CheckButton.new()
 	_fullscreen.toggled.connect(_s.set_fullscreen)
 	v.add_child(_row("Fullscreen", _fullscreen))
-	var reset := UiStyle.button("Reset display, mouse and tips", 320)
+	var reset := MenuStyle.button("Reset display, mouse and tips", 320)
 	reset.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	reset.pressed.connect(_s.reset_options)
 	v.add_child(reset)
@@ -136,7 +136,7 @@ func _controls_tab() -> Control:
 	_controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_controls.add_theme_constant_override(&"separation", 4)
 	scroll.add_child(_controls)
-	var reset := UiStyle.button("Reset all keys", 220)
+	var reset := MenuStyle.button("Reset all keys", 220)
 	reset.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	reset.pressed.connect(func() -> void:
 		_s.reset_controls()
@@ -148,7 +148,7 @@ func _controls_tab() -> Control:
 func _mouse_tab() -> Control:
 	var v := _page("Mouse")
 	_sensitivity = _slider(0.1, 3.0, 0.05)
-	_sensitivity_value = UiStyle.label("", 18, UiStyle.ACCENT_SOFT)
+	_sensitivity_value = MenuStyle.label("", 18, MenuStyle.ACCENT_SOFT)
 	_sensitivity.value_changed.connect(_s.set_mouse_sensitivity)
 	v.add_child(_row("Look sensitivity", _sensitivity, _sensitivity_value))
 	_invert = CheckButton.new()
@@ -173,12 +173,12 @@ func _rebuild_controls() -> void:
 	for a in _s.actions():
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override(&"separation", 8)
-		var name_l := UiStyle.label(_s.action_label(a), 17)
+		var name_l := MenuStyle.label(_s.action_label(a), 17)
 		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(name_l)
 		var list: Array = _s.bindings(a)
 		for slot in _s.SLOTS:
-			var b := UiStyle.button(_s.event_text(list[slot]) if slot < list.size() else "-", 170)
+			var b := MenuStyle.button(_s.event_text(list[slot]) if slot < list.size() else "-", 170)
 			b.custom_minimum_size.y = 36
 			b.name = "%s_%d" % [a, slot]
 			b.pressed.connect(_start_capture.bind(a, slot, b))
@@ -189,7 +189,7 @@ func _rebuild_controls() -> void:
 func _row(text: String, control: Control, value: Control = null) -> HBoxContainer:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override(&"separation", 16)
-	var l := UiStyle.label(text, 18)
+	var l := MenuStyle.label(text, 18)
 	l.custom_minimum_size.x = 240
 	h.add_child(l)
 	control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -211,7 +211,7 @@ func _slider(lo: float, hi: float, step: float) -> HSlider:
 
 
 func _note(text: String) -> Label:
-	var l := UiStyle.label(text, 14, UiStyle.MUTED)
+	var l := MenuStyle.label(text, 14, MenuStyle.MUTED)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
 

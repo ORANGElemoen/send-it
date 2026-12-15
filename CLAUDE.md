@@ -48,7 +48,7 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
   `Vitals`; items in `item_db.gd`). Scenes hook in with `Expedition.attach(scene, player, climber)`.
   Design and API: `docs/systems.md`. Tests use their own profile file, never `user://profile.cfg`.
 - `scripts/ui/`: pause menu and settings (autoloads `Settings`, `PauseMenu`; shared look in
-  `UiStyle`). Hint labels call `Settings.register_tip(label)` so the tips toggle hides them;
+  `MenuStyle`). Hint labels call `Settings.register_tip(label)` so the tips toggle hides them;
   class_name scripts reach autoloads via `get_node(^"/root/Settings")` so tests compile.
 - `scripts/game.gd` (autoload `Game`): input actions are registered in code, not project settings.
 

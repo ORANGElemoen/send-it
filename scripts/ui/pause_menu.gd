@@ -131,7 +131,7 @@ func _show(panel: Control) -> void:
 func _build() -> void:
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_root.theme = UiStyle.theme()
+	_root.theme = MenuStyle.theme()
 	add_child(_root)
 	var dim := ColorRect.new()
 	dim.color = Color(0.04, 0.03, 0.07, 0.62)
@@ -148,11 +148,11 @@ func _build() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override(&"separation", 12)
 	_main.add_child(v)
-	var title := UiStyle.label("PAUSED", 34, UiStyle.ACCENT_SOFT)
+	var title := MenuStyle.label("PAUSED", 34, MenuStyle.ACCENT_SOFT)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(title)
 	var line := ColorRect.new()
-	line.color = Color(UiStyle.ACCENT, 0.7)
+	line.color = Color(MenuStyle.ACCENT, 0.7)
 	line.custom_minimum_size = Vector2(0, 2)
 	v.add_child(line)
 	v.add_child(Control.new())  # a little air under the line
@@ -160,7 +160,7 @@ func _build() -> void:
 	_menu_button(v, "Settings", open_settings)
 	_camp_button = _menu_button(v, "Return to Base Camp", _ask_leave)
 	_menu_button(v, "Quit Game", _ask_quit)
-	var hint := UiStyle.label("Esc to resume", 14, UiStyle.MUTED)
+	var hint := MenuStyle.label("Esc to resume", 14, MenuStyle.MUTED)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(hint)
 
@@ -175,25 +175,25 @@ func _build() -> void:
 	var cv := VBoxContainer.new()
 	cv.add_theme_constant_override(&"separation", 18)
 	_confirm.add_child(cv)
-	_confirm_text = UiStyle.label("", 20)
+	_confirm_text = MenuStyle.label("", 20)
 	_confirm_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cv.add_child(_confirm_text)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override(&"separation", 12)
 	cv.add_child(row)
-	_confirm_yes = UiStyle.button("Yes", 180)
+	_confirm_yes = MenuStyle.button("Yes", 180)
 	for c: StringName in [&"font_color", &"font_focus_color"]:
-		_confirm_yes.add_theme_color_override(c, UiStyle.DANGER)
+		_confirm_yes.add_theme_color_override(c, MenuStyle.DANGER)
 	_confirm_yes.pressed.connect(func() -> void: _on_confirm.call())
 	row.add_child(_confirm_yes)
-	var no := UiStyle.button("Cancel", 180)
+	var no := MenuStyle.button("Cancel", 180)
 	no.pressed.connect(func() -> void: _show(_main))
 	row.add_child(no)
 
 
 func _menu_button(parent: Control, text: String, action: Callable) -> Button:
-	var b := UiStyle.button(text, 300)
+	var b := MenuStyle.button(text, 300)
 	b.name = text.replace(" ", "")
 	b.pressed.connect(action)
 	parent.add_child(b)

@@ -1,4 +1,4 @@
-class_name UiStyle
+class_name MenuStyle
 extends RefCounted
 ## Shared look for menus (pause menu, settings): dark navy panels with the
 ## orange accent the inventory and dialogue boxes already use.

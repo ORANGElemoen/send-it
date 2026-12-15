@@ -92,6 +92,18 @@ func _ready() -> void:
 	_snapshot_defaults()
 	_build_overlay()
 	load_settings()
+	# The HUDs keep their tips in a `_hint` label; pick those up as they appear.
+	get_tree().node_added.connect(_on_node_added)
+
+
+func _on_node_added(node: Node) -> void:
+	if node is CanvasLayer and "_hint" in node:
+		_register_hint.call_deferred(node)
+
+
+func _register_hint(hud: Node) -> void:
+	if is_instance_valid(hud) and hud.get("_hint") is CanvasItem:
+		register_tip(hud.get("_hint"))
 
 
 # --- Values -----------------------------------------------------------------
