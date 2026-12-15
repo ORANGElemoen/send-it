@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/map/map_stages.gd" id="1_stages"]
-[ext_resource type="PackedScene" path="res://scenes/map/stage_base_camp.tscn" id="2_base_camp"]
+[ext_resource type="PackedScene" path="res://scenes/map/stage_abandoned_camp.tscn" id="2_abandoned_camp"]
 [ext_resource type="PackedScene" path="res://scenes/map/stage_boulder_field.tscn" id="3_boulder_field"]
 [ext_resource type="PackedScene" path="res://scenes/map/stage_practice_slab.tscn" id="4_practice_slab"]
 [ext_resource type="PackedScene" path="res://scenes/map/stage_red_spire.tscn" id="5_red_spire"]
@@ -10,7 +10,7 @@
 [node name="MapStages" type="Node3D"]
 script = ExtResource("1_stages")
 
-[node name="BaseCamp" parent="." instance=ExtResource("2_base_camp")]
+[node name="AbandonedCamp" parent="." instance=ExtResource("2_abandoned_camp")]
 transform = Transform3D(-0.8178, 0, 0.5755, 0, 1, 0, -0.5755, 0, -0.8178, -38, 0, 74)
 
 [node name="BoulderField" parent="." instance=ExtResource("3_boulder_field")]

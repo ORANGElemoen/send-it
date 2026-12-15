@@ -98,16 +98,19 @@ old lifts, lookout posts, summit platforms. Open and interconnected, with visibl
 - [Built] **Map stages** (`scenes/map/`, one scene per stage, placed in `map_stages.tscn`):
   | Key | Stage | What it is |
   |---|---|---|
-  | 1 | Old Base Camp | Abandoned camp: tents, campfire, crates to hop up to a lookout deck. Most loot spots, all low tier. |
+  | 1 | Abandoned Camp | Old climbers' camp (not the Base Camp hub): tents, campfire, crates to hop up to a lookout deck. Most loot spots, all low tier. |
   | 2 | Boulder Field | Jumping line over rock pillars up to Lookout Rock (3.7 m); a riskier sprint-jump line to a rare loot spot. |
   | 3 | Practice Slab | Easy wall, 9 m, rest ledge halfway. Walking ramp to the top. |
-  | 4 | Red Spire | Medium wall, 17 m stepped spire. Ramp at the back to the 6 m shoulder; the rest is climbing only. |
-  | 5 | Extraction Tower | Hard wall, 30 m, landing pad and orange smoke beacon on top. The only extraction route. |
-  Keys 1-5 teleport there for testing, 6 to the tower summit, 0 back to the start. A banner names
-  the stage as you walk in. Walls carry a `ClimbFace` marker (group `climb_faces`: grade, height,
-  extraction flag, face plane = node's x/y, climber on +z) so the climbing system can put holds on
-  them; loot positions are `Marker3D`s in group `loot_spots` with a `tier` (1-3). Neither is wired
-  to climbing or loot pickup yet.
+  | 4 | Red Spire | Medium wall, 17 m stepped spire, rest ledges at 5.5 and 11.5 m. Ramp at the back to the 6 m shoulder. |
+  | 5 | Extraction Tower | Hard wall, 30 m, rest ledges every 8 m, landing pad and orange smoke beacon on top. Standing on top ends the run (extraction). |
+  Keys 1-5 teleport there for testing, 6 to the tower summit (doesn't count as extracting), 0 back
+  to the start. A banner names the stage as you walk in. Every rock is climbable with the new
+  climbing; posts, poles, sign posts and tents are in `no_climb`. Each route is a `ClimbFace`
+  (group `climb_faces`: grade, height, extraction flag) that fills itself with holds by grade:
+  easy = close jugs and edges, medium = edges with some crimps and slopers, hard = far-apart
+  crimps and slopers with a rest jug every 6 m. Rest ledges sit on the route line. The run ends on
+  top of the test wall or the Extraction Tower only; other high tops (Red Spire) don't end it.
+  Loot positions are `Marker3D`s in group `loot_spots` with a `tier` (1-3), not wired to pickup yet.
 - [Suggestion] Stage placement makes a loop: start wall in the middle, easy and medium walls to
   the sides, loot-rich but flat areas behind, extraction tower at the far end so you have to cross
   the map with your pack.

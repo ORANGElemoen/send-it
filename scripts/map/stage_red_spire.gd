@@ -2,6 +2,7 @@
 extends MapStage
 ## Red Spire: the medium wall. A stepped, free-standing 17 m spire. A ramp at the
 ## back reaches the 6 m shoulder; the last 11 m to the top are climbing only.
+## Two small rest ledges on the route (5.5 m and 11.5 m).
 
 const TIERS: Array[Vector3] = [  # width, top height, depth
 	Vector3(9.0, 6.0, 9.0),
@@ -20,10 +21,15 @@ func _build_stage() -> void:
 	var top_y := TIERS[-1].y
 	var face := ClimbFace.new()
 	face.route_name = "Red Spire"
+	face.seed_value = seed_value
 	face.grade = 2
 	face.width = 3.0
 	face.height = top_y
 	add_child(face)
+
+	# Rest ledges a third and two thirds of the way up.
+	for y: float in [5.5, 11.5]:
+		MapKit.block(self, Vector3(2.4, 0.3, 0.7), Vector3(face.route_x(y), y - 0.15, 0.35), 0.0, TINTS[1])
 
 	# Ramp at the back up to the shoulder.
 	var base := TIERS[0]
@@ -48,4 +54,4 @@ func _build_stage() -> void:
 
 
 func spawn_local() -> Vector3:
-	return Vector3(-2.5, 0.1, 7.0)
+	return Vector3(0.0, 0.1, 7.0)  # lined up with the route

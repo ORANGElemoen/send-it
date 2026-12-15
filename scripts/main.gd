@@ -39,9 +39,18 @@ func _process(delta: float) -> void:
 	if running and not finished:
 		run_time += delta
 	hud.update_stats(height_m(), run_time, best_time)
-	if not finished and player.is_on_floor() and not player.climbing \
-			and player.global_position.y >= summit_height - 0.1:
+	if not finished and player.is_on_floor() and not player.climbing and _at_extraction():
 		_on_summit()
+
+
+## On top of the test wall, or on top of the map's extraction tower. Other
+## high places (like the Red Spire) don't end the run.
+func _at_extraction() -> bool:
+	var p := player.global_position
+	if p.y >= summit_height - 0.1 and Vector2(p.x, p.z).length() < 8.0:
+		return true
+	var map := get_node_or_null("MapStages") as MapStages
+	return map != null and map.is_extraction_top(p)
 
 
 func _unhandled_input(event: InputEvent) -> void:

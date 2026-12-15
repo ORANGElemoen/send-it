@@ -70,7 +70,8 @@ static func ramp(parent: Node3D, top: Vector3, bottom: Vector3, width: float, ti
 
 
 ## A plain coloured box (wood, canvas, crates). Solid unless told otherwise.
-static func box(parent: Node3D, size: Vector3, pos: Vector3, col: Color, rot_y: float = 0.0, solid: bool = true) -> MeshInstance3D:
+## climbable = false puts its body in the climber's "no_climb" group (posts, poles).
+static func box(parent: Node3D, size: Vector3, pos: Vector3, col: Color, rot_y: float = 0.0, solid: bool = true, climbable: bool = true) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var m := BoxMesh.new()
 	m.size = size
@@ -87,6 +88,8 @@ static func box(parent: Node3D, size: Vector3, pos: Vector3, col: Color, rot_y: 
 		shape.shape = bs
 		body.add_child(shape)
 		body.transform = mi.transform
+		if not climbable:
+			body.add_to_group(Climber.NO_CLIMB)
 		parent.add_child(body)
 	return mi
 
@@ -153,7 +156,7 @@ static func sign(parent: Node3D, title: String, subtitle: String, pos: Vector3, 
 	root.position = pos
 	root.rotation.y = rot_y
 	parent.add_child(root)
-	box(root, Vector3(0.14, 1.9, 0.14), Vector3(0, 0.95, -0.05), WOOD)
+	box(root, Vector3(0.14, 1.9, 0.14), Vector3(0, 0.95, -0.05), WOOD, 0.0, true, false)
 	box(root, Vector3(2.0, 1.0, 0.08), Vector3(0, 1.75, 0.04), Color("c98b5e"), 0.0, false)
 	var label := Label3D.new()
 	label.text = title + ("\n" + subtitle if subtitle != "" else "")
@@ -228,6 +231,7 @@ static func tent(parent: Node3D, pos: Vector3, rot_y: float, col: Color, length:
 		var shape := CollisionShape3D.new()
 		shape.shape = prism.create_convex_shape()
 		body.add_child(shape)
+		body.add_to_group(Climber.NO_CLIMB)  # canvas, not rock
 		body.transform = mi.transform
 		parent.add_child(body)
 

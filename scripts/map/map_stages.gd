@@ -16,6 +16,9 @@ var _check_t := 0.0
 var _banner: Label
 var _sub: Label
 var _banner_t := 0.0
+## True after the summit teleport, until you're back near the ground, so a
+## test teleport never counts as extracting.
+var _summit_preview := false
 
 
 func _ready() -> void:
@@ -61,14 +64,31 @@ func teleport(index: int) -> void:
 		rig.set("yaw", facing)
 
 
-## Drop the player on top of the extraction tower to look around.
+## Drop the player on top of the extraction tower to look around. This does
+## not extract: you have to climb there for that.
 func teleport_summit() -> void:
 	if _player == null or _player.climbing:
 		return
 	for s in stages():
 		if s.has_method("summit_point"):
+			_summit_preview = true
 			_player.global_position = s.call("summit_point")
 			_player.velocity = Vector3.ZERO
+
+
+## True when pos is standing on top of an extraction route (and didn't get
+## there by the summit teleport).
+func is_extraction_top(pos: Vector3) -> bool:
+	if _summit_preview:
+		return false
+	for node in get_tree().get_nodes_in_group("climb_faces"):
+		var face := node as ClimbFace
+		if face == null or not face.is_extraction:
+			continue
+		var top := face.top_point()
+		if pos.y > top.y - 0.5 and Vector2(pos.x - top.x, pos.z - top.z).length() < 7.0:
+			return true
+	return false
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -89,6 +109,8 @@ func _process(delta: float) -> void:
 	_check_t -= delta
 	if _check_t <= 0.0:
 		_check_t = 0.3
+		if _summit_preview and _player.global_position.y < 1.0:
+			_summit_preview = false
 		var s := stage_at(_player.global_position)
 		if s != _current:
 			_current = s
