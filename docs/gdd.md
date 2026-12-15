@@ -71,7 +71,7 @@ cost more; wall runs.
 ## 4. Gear and loot [Brief, prototype scope marked]
 Practical items (chalk, shoes, rope, pitons, ice tools, gloves, stamina food) and valuables.
 Better gear should widen options, not make new players helpless.
-- [Built] Three loot boxes on spurs off the main line: Energy bars 2 kg, Lost camera 4 kg, Old ice axe 6 kg.
+- [Built] Three loot items on spurs off the main line: Energy bars 2 kg, Lost camera 4 kg, Old ice axe 6 kg.
 - [Suggestion] First gear set for the prototype: **Chalk** (refill one hand's grip, 3 uses),
   **Climbing shoes** (bigger foot snap radius), **Rope + 3 pitons** (place an anchor; a fall stops
   at the last anchor). Valuables are only worth money.
@@ -143,7 +143,7 @@ buy, barter and gamble, then ride a van out to the open world. Separate scene fr
 Sandstone walls and spires, ravines, arches, caves, abandoned climbing camps, cliffside bridges,
 old lifts, lookout posts, summit platforms. Open and interconnected, with visible landmarks.
 - [Built] One open world: every stage is reachable on foot from the start with no loading or
-  cutscenes (the smoke test walks it). Floating names show the way and the distance.
+  cutscenes (the smoke test walks it). Floating icons (the same as on the compass) show the way and the distance.
 - [Suggestion] Prototype world: one compact canyon (about 150 m across) with three walls of
   rising difficulty and one extraction tower, not an open world.
 - [Built] **Map stages** (`scenes/map/`, one scene per stage, placed in `map_stages.tscn`):
@@ -155,8 +155,8 @@ old lifts, lookout posts, summit platforms. Open and interconnected, with visibl
   | 4 | Red Spire | Medium wall, 17 m stepped spire, rest ledges at 5.5 and 11.5 m. Ramp at the back to the 6 m shoulder. |
   | 5 | Extraction Tower | Hard wall, 30 m, rest ledges every 8 m, landing pad and orange smoke beacon on top. Standing on top ends the run (extraction). |
   Ctrl + 1-5 teleport there for testing (plain 1-5 are the hotbar), Ctrl + 6 to the tower summit (doesn't count as extracting), 0 back
-  to the start. A banner names the stage as you walk in. Every rock is climbable with the new
-  climbing; posts, poles, sign posts and tents are in `no_climb`. Each route is a `ClimbFace`
+  to the start. No signs or banners: the compass names the place you face. Every rock is climbable with the new
+  climbing; posts, poles and tents are in `no_climb`. Each route is a `ClimbFace`
   (group `climb_faces`: grade, height, extraction flag) that fills itself with holds by grade:
   easy = close jugs and edges, medium = edges with some crimps and slopers, hard = far-apart
   crimps and slopers with a rest jug every 6 m. Rest ledges sit on the route line. Only the top

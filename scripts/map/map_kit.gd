@@ -1,7 +1,7 @@
 class_name MapKit
 extends RefCounted
 ## Building blocks shared by the map stages: rock blocks you can stand on,
-## MegaKit props, signs, flags and loot spots. Everything is built in code so
+## MegaKit props, flags and loot spots. Everything is built in code so
 ## the stage scenes stay tiny and text-friendly.
 
 const KIT := "res://assets/nature/stylized_nature_megakit/"
@@ -151,28 +151,6 @@ static func scatter(parent: Node3D, rng: RandomNumberGenerator, models: Array, c
 		prop(parent, models[rng.randi() % models.size()], pos, rng.randf_range(0, TAU), Vector3.ONE * sc, collide)
 
 
-## A wooden sign on a post. Text faces the node's +z.
-static func sign(parent: Node3D, title: String, subtitle: String, pos: Vector3, rot_y: float) -> Node3D:
-	var root := Node3D.new()
-	root.position = pos
-	root.rotation.y = rot_y
-	parent.add_child(root)
-	box(root, Vector3(0.14, 1.9, 0.14), Vector3(0, 0.95, -0.05), WOOD, 0.0, true, false)
-	box(root, Vector3(2.0, 1.0, 0.08), Vector3(0, 1.75, 0.04), Color("c98b5e"), 0.0, false)
-	var label := Label3D.new()
-	label.text = title + ("\n" + subtitle if subtitle != "" else "")
-	label.font_size = 40
-	label.pixel_size = 0.005
-	label.outline_size = 10
-	label.modulate = Color("fff3e0")
-	label.outline_modulate = Color("5a2e1a")
-	label.position = Vector3(0, 1.75, 0.09)
-	label.width = 370.0
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	root.add_child(label)
-	return root
-
-
 ## A pole with a banner. Visible from far away: use it on every top.
 static func flag(parent: Node3D, pos: Vector3, col: Color, height: float = 3.0) -> void:
 	var pole := MeshInstance3D.new()
@@ -217,7 +195,7 @@ static func loot_spot(parent: Node3D, pos: Vector3, tier: int) -> Marker3D:
 	loot.weight_kg = ItemDB.weight(id) * count
 	loot.value = ItemDB.value(id) * count
 	loot.position = Vector3(0, 0.3, 0)
-	loot.scale = Vector3.ONE * (1.4 + tier * 0.4)
+	loot.scale = Vector3.ONE * 1.4
 	spot.add_child(loot)
 	return spot
 

@@ -70,7 +70,6 @@ func _build_stage() -> void:
 		MapKit.prop(self, MapKit.ROCKS[rng.randi() % 3], Vector3(sin(a) * r, -0.5, cos(a) * r - 4.0),
 			rng.randf_range(0, TAU), Vector3(sc, sc * 1.4, sc), "hull")
 	MapKit.scatter(self, rng, MapKit.PEBBLES, 20, Vector3(0, 0, 5), 1, 8, 0.8, 1.6)
-	MapKit.sign(self, stage_name, "Top out here to extract", Vector3(-4.5, 0, 5.0), 0.25)
 
 
 func spawn_local() -> Vector3:

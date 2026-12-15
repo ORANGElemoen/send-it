@@ -18,20 +18,9 @@ const END_OFFSETS: Array[Vector2] = [Vector2(-0.07, 0.1), Vector2(-0.07, 0.1), V
 var _ik: TwoBoneIK3D
 var _targets: Array[Node3D] = []
 var _poles: Array[Node3D] = []
-var _pack: MeshInstance3D
 
 
 func setup(model: Node3D) -> void:
-	_pack = MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(0.3, 0.36, 0.18)
-	_pack.mesh = box
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("8a4f2a")
-	mat.roughness = 0.85
-	_pack.material_override = mat
-	_pack.visible = false
-	model.add_child(_pack)
 	var skeleton := model.find_child("Skeleton3D", true, false) as Skeleton3D
 	if skeleton == null:
 		return
@@ -51,10 +40,6 @@ func setup(model: Node3D) -> void:
 
 
 func update(c: Climber, delta: float) -> void:
-	var s := 0.7 + minf(c.carried_weight, 20.0) * 0.04
-	_pack.visible = c.carried_weight > 0.0
-	_pack.scale = Vector3.ONE * s
-	_pack.position = Vector3(0, Climber.TORSO_HEIGHT + 0.12, -0.1 - 0.2 * s)
 	if _ik == null:
 		return
 	_ik.influence = move_toward(_ik.influence, 1.0 if c.active else 0.0, delta / 0.15)

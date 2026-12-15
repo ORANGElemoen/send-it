@@ -81,9 +81,6 @@ func _rebuild() -> void:
 	tape.position = Vector3(0, 1.0, 0.02)
 	_built.add_child(tape)
 	_add_holds()
-	var title := ("EXTRACTION: " if is_extraction else "") + route_name
-	var sub := "%s  %d m" % [MapKit.GRADE_NAMES[grade], int(height)]
-	MapKit.sign(_built, title, sub, Vector3(width * 0.5 + 1.3, 0, 1.4), -0.35)
 
 
 const HOLD_SCENE := preload("res://scenes/hold.tscn")

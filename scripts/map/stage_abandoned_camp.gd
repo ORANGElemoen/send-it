@@ -68,7 +68,6 @@ func _build_stage() -> void:
 	MapKit.scatter(self, rng, ["Bush_Common", "Plant_1", "Plant_7"], 14, Vector3.ZERO, 9, 15, 0.6, 1.0)
 	MapKit.scatter(self, rng, ["Grass_Wispy_Short", "Grass_Wispy_Tall"], 40, Vector3.ZERO, 3, 15, 0.6, 1.2)
 	MapKit.scatter(self, rng, MapKit.ROCKS, 4, Vector3.ZERO, 13, 16, 1.2, 2.0, "hull")
-	MapKit.sign(self, stage_name, "Loot here, then pick a wall", Vector3(-2.5, 0, 11.0), 0.0)
 
 
 func spawn_local() -> Vector3:
