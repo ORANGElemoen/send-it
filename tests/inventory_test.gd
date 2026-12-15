@@ -89,6 +89,10 @@ func _test_camp() -> void:
 	var player: Node3D = camp.get("player")
 	var bag: Node = camp.get("_bag")
 	_check(bag.get("player") == player, "inventory screen knows the camp player")
+	# Out in the camp the stash is in your tent's chest, out of reach; the tests below
+	# are about the stash itself, so step "into the tent".
+	_check(not inv.stash_reachable(), "outside the tent the stash is out of reach")
+	inv.stash_open = true
 
 	# Drop the ice axe from the stash: it lies at your feet as a pickup.
 	var STASH: int = inv.STASH

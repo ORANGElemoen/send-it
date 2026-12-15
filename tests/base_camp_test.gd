@@ -83,12 +83,14 @@ func _run() -> void:
 	_check(EconomyLink.has_item(&"chalk") and EconomyLink.money() == money - 40, "buying chalk costs 40")
 	_check(shop.stock().any(func(e: Dictionary) -> bool: return e.locked), "higher-tier gear is locked until learned")
 	money = EconomyLink.money()
-	var stash: Array = root.get_node("Inventory").slots(2)
+	# Outside your tent the stash is out of reach, so the chalk went into the pack.
+	var chalk_c := 0
 	var chalk_slot := -1
-	for i in stash.size():
-		if stash[i].id == &"chalk":
+	var pack: Array = root.get_node("Inventory").slots(chalk_c)
+	for i in pack.size():
+		if not pack[i].is_empty() and pack[i].id == &"chalk":
 			chalk_slot = i
-	shop.sell(2, chalk_slot)
+	shop.sell(chalk_c, chalk_slot)
 	_check(not EconomyLink.has_item(&"chalk") and EconomyLink.money() > money, "selling the chalk pays out")
 	shop.close()
 	_camp.talk_to(juniper)

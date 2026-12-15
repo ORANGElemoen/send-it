@@ -136,23 +136,27 @@ func _run() -> void:
 
 	# Juniper sells the new item, and the big pack is a one-off upgrade.
 	box = camp.dialogue
-	camp.talk_to(juniper if is_instance_valid(juniper) else _npc(&"juniper"))
-	box.choose(0)
-	var texts: PackedStringArray = box.choice_texts()
-	var has_liquid := false
+	# Juniper's trade window (drag to buy and sell): locked rows open as you learn.
+	camp.open_shop(&"juniper")
+	var shop: Node = camp.get("_shop")
+	var stock: Array = shop.stock()
+	var liquid_i := -1
 	var pack_i := -1
-	for i in texts.size():
-		has_liquid = has_liquid or texts[i].contains("Liquid chalk")
-		if texts[i].contains("Big pack"):
-			pack_i = i
-	_check(has_liquid, "Juniper sells liquid chalk once learned")
-	_check(not texts[0].contains("Steel axe") and not "Steel axe" in " ".join(texts), "steel axe still locked in the shop")
+	var steel_locked := false
+	for i in stock.size():
+		match stock[i].id:
+			&"liquid_chalk": liquid_i = i
+			&"big_pack": pack_i = i
+			&"steel_axe": steel_locked = stock[i].locked
+	_check(liquid_i >= 0 and not stock[liquid_i].locked, "Juniper sells liquid chalk once learned")
+	_check(steel_locked, "steel axe still locked in the shop")
+	_wallet.money = 5000
 	var slots: int = _inv.capacity(_inv.PACK)
-	if pack_i >= 0:
-		box.choose(pack_i)
-	_check(pack_i >= 0 and _inv.capacity(_inv.PACK) == slots + _inv.tuning.big_pack_slots, "buying the big pack adds pack slots")
+	_check(pack_i >= 0 and shop.buy(pack_i), "Juniper sells the big pack")
+	_check(_inv.capacity(_inv.PACK) == slots + _inv.tuning.big_pack_slots, "buying the big pack adds pack slots")
 	_check(not _inv.has_item(&"big_pack"), "the big pack is an upgrade, not an item in your bags")
-	box.close()
+	shop.close()
+	await _frames(2)
 
 	# New consumables work.
 	_check(ItemDB.info(&"liquid_chalk").get("use") == "grip_big" and ItemDB.info(&"trail_mix").get("use") == "stamina_big",
