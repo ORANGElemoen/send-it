@@ -1,0 +1,245 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/background.gd" id="2_bg"]
+[ext_resource type="Script" path="res://scripts/rock_wall.gd" id="3_wall"]
+[ext_resource type="PackedScene" path="res://scenes/hold.tscn" id="4_hold"]
+[ext_resource type="PackedScene" path="res://scenes/ledge.tscn" id="5_ledge"]
+[ext_resource type="PackedScene" path="res://scenes/loot_cache.tscn" id="6_loot"]
+[ext_resource type="PackedScene" path="res://scenes/climber.tscn" id="7_climber"]
+[ext_resource type="Script" path="res://scripts/summit.gd" id="8_summit"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="9_hud"]
+[ext_resource type="Script" path="res://scripts/debug_panel.gd" id="10_debug"]
+
+[sub_resource type="WorldBoundaryShape2D" id="WorldBoundaryShape2D_ground"]
+
+[node name="TestWall" type="Node2D"]
+script = ExtResource("1_main")
+
+[node name="Background" type="Node2D" parent="."]
+script = ExtResource("2_bg")
+
+[node name="RockWall" type="Node2D" parent="."]
+script = ExtResource("3_wall")
+
+[node name="Ground" type="StaticBody2D" parent="."]
+
+[node name="Collision" type="CollisionShape2D" parent="Ground"]
+shape = SubResource("WorldBoundaryShape2D_ground")
+
+[node name="Ledges" type="Node2D" parent="."]
+
+[node name="Ledge1" parent="Ledges" instance=ExtResource("5_ledge")]
+position = Vector2(-220, -820)
+width = 220.0
+
+[node name="Ledge2" parent="Ledges" instance=ExtResource("5_ledge")]
+position = Vector2(200, -1650)
+width = 220.0
+
+[node name="Holds" type="Node2D" parent="."]
+
+[node name="Hold1" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(-210, -150)
+type = 0
+
+[node name="Hold2" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(-170, -250)
+type = 1
+
+[node name="Hold3" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(-230, -350)
+type = 1
+
+[node name="Hold4" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(-180, -450)
+type = 0
+
+[node name="Hold5" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(-240, -550)
+type = 1
+
+[node name="Hold6" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(-190, -650)
+type = 1
+
+[node name="Hold7" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(-200, -745)
+type = 1
+
+[node name="Hold8" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(-90, -815)
+type = 0
+
+[node name="Hold9" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(-150, -900)
+type = 1
+
+[node name="Hold10" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(150, -170)
+type = 2
+
+[node name="Hold11" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(190, -300)
+type = 2
+
+[node name="Hold12" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(140, -430)
+type = 3
+
+[node name="Hold13" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(200, -560)
+type = 2
+
+[node name="Hold14" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(150, -690)
+type = 1
+
+[node name="Hold15" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(170, -820)
+type = 2
+
+[node name="Hold16" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(120, -950)
+type = 3
+
+[node name="Hold17" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(40, -1060)
+type = 1
+
+[node name="Hold18" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(280, -320)
+type = 2
+
+[node name="Hold19" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(-100, -1010)
+type = 1
+
+[node name="Hold20" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(-30, -1110)
+type = 0
+
+[node name="Hold21" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(20, -1220)
+type = 3
+
+[node name="Hold22" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(-40, -1330)
+type = 1
+
+[node name="Hold23" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(30, -1440)
+type = 2
+
+[node name="Hold24" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(110, -1530)
+type = 1
+
+[node name="Hold25" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(75, -1645)
+type = 0
+
+[node name="Hold26" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(140, -1720)
+type = 1
+
+[node name="Hold27" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(-120, -1230)
+type = 0
+
+[node name="Hold28" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(130, -1200)
+type = 2
+
+[node name="Hold29" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(240, -1185)
+type = 2
+
+[node name="Hold30" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(335, -1195)
+type = 3
+
+[node name="Hold31" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(220, -1800)
+type = 1
+
+[node name="Hold32" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(150, -1900)
+type = 3
+
+[node name="Hold33" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(200, -2010)
+type = 2
+
+[node name="Hold34" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(110, -2110)
+type = 1
+
+[node name="Hold35" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(40, -2200)
+type = 0
+
+[node name="Hold36" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(90, -2310)
+type = 2
+
+[node name="Hold37" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(20, -2400)
+type = 1
+
+[node name="Hold38" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(-40, -2490)
+type = 0
+
+[node name="Hold39" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(50, -2505)
+type = 0
+
+[node name="Hold40" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(0, -2080)
+type = 1
+
+[node name="Hold41" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(-110, -2050)
+type = 3
+
+[node name="Hold42" parent="Holds" instance=ExtResource("4_hold")]
+position = Vector2(-220, -2030)
+type = 2
+
+[node name="Loot" type="Node2D" parent="."]
+
+[node name="Energybars" parent="Loot" instance=ExtResource("6_loot")]
+position = Vector2(285, -288)
+item_name = "Energy bars"
+weight_kg = 2.0
+value = 30
+
+[node name="Lostcamera" parent="Loot" instance=ExtResource("6_loot")]
+position = Vector2(338, -1160)
+item_name = "Lost camera"
+weight_kg = 4.0
+value = 120
+
+[node name="Oldiceaxe" parent="Loot" instance=ExtResource("6_loot")]
+position = Vector2(-222, -1996)
+item_name = "Old ice axe"
+weight_kg = 6.0
+value = 200
+
+[node name="Summit" type="Area2D" parent="."]
+position = Vector2(0, -2470)
+script = ExtResource("8_summit")
+size = Vector2(900, 400)
+
+[node name="Climber" parent="." instance=ExtResource("7_climber")]
+position = Vector2(-120, -24)
+
+[node name="Effects" type="Node2D" parent="."]
+z_index = 6
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("9_hud")
+
+[node name="DebugPanel" type="CanvasLayer" parent="."]
+script = ExtResource("10_debug")
