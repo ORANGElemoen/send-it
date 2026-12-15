@@ -74,27 +74,25 @@ Step 2 adds guns that only fire from a planted stance. Option A stays the fallba
 don't feel good.
 
 ## Prototype [Built]
-`scenes/combat_test.tscn` (open it, press F6). It's the normal test wall plus an AI rival,
-built at runtime by `scripts/combat/`. It doesn't change the climbing or player scripts:
-combat only uses public values (`Player.climbing`, `body_center()`, `landed`, `debug_move`;
-`Climber.grip`, `velocity`), so it follows the climbing as that changes.
-- `combat.gd` (`Combat`): the rules. Every hit drains the target's grip; at 0 on a wall the
-  climber slips off by itself. The axe also shoves a climber along the wall. On the ground
-  a hit leaves you winded (low grip), so you can't jump straight onto a wall. No hits while
-  falling, for `fall_grace_sec` after a real fall, or within `hit_cooldown_sec` of the last hit.
-- `player_combat.gd`: **left mouse** throw a rock, **right mouse** ice axe, **F** flare
-  pistol. On the wall, throwing or swinging costs `wall_attack_grip_cost` grip. The pistol
-  only fires from a planted stance (ground or a ledge, never while climbing). Aim assist locks
-  on to a rival in front of you (above you on the wall). Rocks and flares refill on the ground.
-- `rival_bot.gd` (`RivalBot`): a second Player + Climber steered through `debug_move`, so it
-  climbs, rests on ledges and slips by the same rules as you. `rival_effort` sets its speed.
-  When you're climbing below it, it shouts "ROCK!" for `rival_warn_sec`, then throws.
-- `thrown_rock.gd`: ballistic rock that hits the first player it passes near and stops on rock.
-- Players' capsules are moved to physics layer 2 in this scene so climbing rays (layer 1)
-  don't treat the other climber as a wall.
+Combat is in the main world: press F5. (`scenes/combat_test.tscn` is now just the main scene.)
+`scripts/combat/combat_world.gd` adds it all at runtime: your weapons, and a rival at the foot
+of the start wall, the Practice Slab and the Red Spire. None at the Extraction Tower (rule 5).
+- `combat.gd` (`Combat`): the rules. A hit on the wall drains grip; at 0 the climber slips off by
+  itself. The axe also shoves a climber along the wall. A hit on the ground knocks you back and
+  makes you stumble (`stagger_push`, `stagger_time`). No hits while falling, for `fall_grace_sec`
+  after a real fall, or within `hit_cooldown_sec` of the last hit.
+- `player_combat.gd`: **left mouse** (or G) throws a rock, **right mouse** (or V) swings the ice
+  axe, **F** (or T) fires the flare pistol. On the wall, throwing or swinging costs
+  `wall_attack_cost` grip, and the pistol doesn't work. Aim with the crosshair: shots lock on to a
+  rival within `aim_assist_deg` of it, on the wall to the nearest one, never through rock.
+  Rocks and flares refill on the ground.
+- `rival_bot.gd` (`RivalBot`): steers a second `Player` + `Climber` (`is_bot`) through
+  `debug_move`, so it climbs, rests and slips by your rules. It wakes when you come within
+  `rival_wake_range`, races you up, warns "ROCK!" for `rival_warn_sec` before throwing at you
+  below it, and goes back to the start when you leave.
+- `thrown_rock.gd`: ballistic rock that hits the first climber it passes near and stops on rock.
+- Characters are on physics layer 3 (value 4), so nobody climbs on anybody.
 - All numbers are in the **Combat** and **Rival** groups of `tuning.tres` (F1 panel).
 - Test: `godot --headless --path . --script res://tests/combat_test.gd`.
 
-Not yet: ground health, rivals using the pistol, loot drop on defeat, a crosshair instead of
-aim assist. Known quirk: the rival reads Shift/Ctrl like you do (Player reads those keys
-directly), so it sprints when you sprint on the ground.
+Not yet: ground health, rivals using the pistol or axe, loot drop on defeat.

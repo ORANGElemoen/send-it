@@ -13,16 +13,18 @@ func _build_stage() -> void:
 	# The rock: front face is the climbing plane z = 0, top is flat.
 	MapKit.block(self, Vector3(WIDTH, HEIGHT + 0.5, DEPTH), Vector3(0, (HEIGHT - 0.5) * 0.5, -DEPTH * 0.5), 0.0, MapKit.SAND[0])
 	# Darker band near the top, like the canyon strata.
-	MapKit.block(self, Vector3(WIDTH + 0.4, 1.2, DEPTH + 0.4), Vector3(0, HEIGHT - 0.6, -DEPTH * 0.5), 0.0, MapKit.SAND[3])
-	# Rest ledge halfway up the route.
-	MapKit.block(self, Vector3(2.2, 0.35, 0.8), Vector3(-1.6, 4.4, 0.3), 0.0, MapKit.SAND[3])
+	MapKit.block(self, Vector3(WIDTH + 0.04, 1.2, DEPTH + 0.04), Vector3(0, HEIGHT - 0.6, -DEPTH * 0.5), 0.0, MapKit.SAND[3])
 	var face := ClimbFace.new()
 	face.route_name = "Warm-up Slab"
+	face.seed_value = seed_value
 	face.grade = 1
 	face.width = 6.0
 	face.height = HEIGHT
-	face.position = Vector3(0, 0, 0.21)  # just in front of the strata band
+	face.position = Vector3(0, 0, 0.02)  # on the strata band's surface
 	add_child(face)
+	# Rest ledge halfway up the route.
+	var ledge_x := face.route_x(4.4)
+	MapKit.block(self, Vector3(2.4, 0.35, 0.8), Vector3(ledge_x, 4.4, 0.3), 0.0, MapKit.SAND[3])
 
 	# Walking ramp up the right side (about 35 degrees).
 	MapKit.ramp(self, Vector3(WIDTH * 0.5, HEIGHT, -DEPTH * 0.5), Vector3(WIDTH * 0.5 + HEIGHT / tan(deg_to_rad(35)), 0, -DEPTH * 0.5), 3.0)
@@ -30,7 +32,7 @@ func _build_stage() -> void:
 	# On top: flag, loot, a few boulders for a ragged skyline.
 	MapKit.flag(self, Vector3(3.0, HEIGHT, -1.5), MapKit.GRADE_COLORS[1])
 	MapKit.loot_spot(self, Vector3(-3.0, HEIGHT, -2.0), 2)
-	MapKit.loot_spot(self, Vector3(-1.6, 4.4, 0.25), 1)  # on the rest ledge
+	MapKit.loot_spot(self, Vector3(ledge_x + 0.7, 4.575, 0.25), 1)  # on the rest ledge
 	for x: float in [-5.5, -1.0, 5.0]:
 		MapKit.prop(self, MapKit.ROCKS[rng.randi() % 3], Vector3(x, HEIGHT - 0.4, -DEPTH + 1.5), rng.randf_range(0, TAU), Vector3.ONE * rng.randf_range(1.0, 1.6), "hull")
 	# Boulders framing the foot of the wall, clear of the route.
@@ -41,4 +43,4 @@ func _build_stage() -> void:
 
 
 func spawn_local() -> Vector3:
-	return Vector3(-2.0, 0.1, 7.0)
+	return Vector3(0.0, 0.1, 7.0)  # lined up with the route

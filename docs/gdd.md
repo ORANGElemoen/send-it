@@ -51,7 +51,7 @@ and the limbs place themselves. (The old four-limb version is in git at `f39dd07
 | Foot chip (dark grey) | n/a | Feet only |
 
 - **Weight:** each kg adds `weight_drain_per_kg` (4%) to the drain. Backpack grows with weight.
-  Loot is picked up by climbing close to it.
+  Loot is picked up by climbing or walking close to it.
 - Falls over `hard_landing_m` stun you.
 
 **Next climbing features** [Suggestion]: rope and anchors (a clip point every few metres
@@ -83,35 +83,41 @@ Players can fight, ambush, steal, sabotage, bluff and ally, but climbing must no
 - **Combat: Option B chosen by Orange (15 Dec 2026)**, full design in `docs/combat.md`.
   Guns only from a planted stance (ground, ledges), climbing gear on the wall. On the wall
   hits drain grip instead of health; the fall is the danger.
-- [Built] Combat test scene (`scenes/combat_test.tscn`): thrown rocks (left mouse), ice axe
-  (right mouse) that also shoves a climber, flare pistol (F) from a planted stance, and an AI
-  rival that races up the route and throws telegraphed rocks at you when you're below it.
+- [Built] Combat in the main world: thrown rocks (left mouse), ice axe (right mouse) that also
+  shoves a climber, flare pistol (F) from a planted stance. An AI rival waits at each wall except
+  the extraction, races you up it and throws telegraphed rocks when you're below.
 - [Suggestion] Fairness rules for later PvP: no instant kills on a wall, sabotage only on gear
   (ropes, anchors) with a visible warning, and a grace window after a fall.
 
 ## 6. Extraction and loss [Brief]
-- [Built] Reaching the summit flag ends the run and records time, weight and value.
+- [Built] Standing on top of the Extraction Tower extracts: it records time, weight and value.
+  Nothing stops or locks: you can keep exploring. Other tops count as "SENT".
 - [Suggestion] Extraction route = the hardest climb on the map, with a timed pickup at the top.
   Falling to the ground loses everything in the pack but keeps a small chest pouch.
 
 ## 7. World [Brief]
 Sandstone walls and spires, ravines, arches, caves, abandoned climbing camps, cliffside bridges,
 old lifts, lookout posts, summit platforms. Open and interconnected, with visible landmarks.
+- [Built] One open world: every stage is reachable on foot from the start with no loading or
+  cutscenes (the smoke test walks it). Floating names show the way and the distance.
 - [Suggestion] Prototype world: one compact canyon (about 150 m across) with three walls of
   rising difficulty and one extraction tower, not an open world.
 - [Built] **Map stages** (`scenes/map/`, one scene per stage, placed in `map_stages.tscn`):
   | Key | Stage | What it is |
   |---|---|---|
-  | 1 | Old Base Camp | Abandoned camp: tents, campfire, crates to hop up to a lookout deck. Most loot spots, all low tier. |
+  | 1 | Abandoned Camp | Old climbers' camp (not the Base Camp hub): tents, campfire, crates to hop up to a lookout deck. Most loot spots, all low tier. |
   | 2 | Boulder Field | Jumping line over rock pillars up to Lookout Rock (3.7 m); a riskier sprint-jump line to a rare loot spot. |
   | 3 | Practice Slab | Easy wall, 9 m, rest ledge halfway. Walking ramp to the top. |
-  | 4 | Red Spire | Medium wall, 17 m stepped spire. Ramp at the back to the 6 m shoulder; the rest is climbing only. |
-  | 5 | Extraction Tower | Hard wall, 30 m, landing pad and orange smoke beacon on top. The only extraction route. |
-  Keys 1-5 teleport there for testing, 6 to the tower summit, 0 back to the start. A banner names
-  the stage as you walk in. Walls carry a `ClimbFace` marker (group `climb_faces`: grade, height,
-  extraction flag, face plane = node's x/y, climber on +z) so the climbing system can put holds on
-  them; loot positions are `Marker3D`s in group `loot_spots` with a `tier` (1-3). Neither is wired
-  to climbing or loot pickup yet.
+  | 4 | Red Spire | Medium wall, 17 m stepped spire, rest ledges at 5.5 and 11.5 m. Ramp at the back to the 6 m shoulder. |
+  | 5 | Extraction Tower | Hard wall, 30 m, rest ledges every 8 m, landing pad and orange smoke beacon on top. Standing on top ends the run (extraction). |
+  Keys 1-5 teleport there for testing, 6 to the tower summit (doesn't count as extracting), 0 back
+  to the start. A banner names the stage as you walk in. Every rock is climbable with the new
+  climbing; posts, poles, sign posts and tents are in `no_climb`. Each route is a `ClimbFace`
+  (group `climb_faces`: grade, height, extraction flag) that fills itself with holds by grade:
+  easy = close jugs and edges, medium = edges with some crimps and slopers, hard = far-apart
+  crimps and slopers with a rest jug every 6 m. Rest ledges sit on the route line. Only the top
+  of the Extraction Tower extracts. Loot positions are `Marker3D`s in group `loot_spots` with a
+  `tier` (1-3); `MapKit.LOOT` says what each tier holds.
 - [Suggestion] Stage placement makes a loop: start wall in the middle, easy and medium walls to
   the sides, loot-rich but flat areas behind, extraction tower at the far end so you have to cross
   the map with your pack.

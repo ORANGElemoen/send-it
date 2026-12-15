@@ -7,6 +7,8 @@ extends Node
 
 signal summited
 signal threw_rock
+## About to throw: the target has rival_warn_sec to get out of the way.
+signal warned
 
 var climber: Climber
 var body: Player
@@ -145,6 +147,7 @@ func _update_throw(delta: float) -> void:
 	if _throw_timer <= 0.0 and can_see_target():
 		_warn_timer = combat.tuning.rival_warn_sec
 		_throw_timer = combat.tuning.rival_throw_cooldown
+		warned.emit()
 
 
 ## Throws a rock at a climber right now (also used by tests).

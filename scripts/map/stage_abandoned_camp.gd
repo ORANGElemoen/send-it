@@ -1,6 +1,6 @@
 @tool
 extends MapStage
-## Old Base Camp: an abandoned climbers' camp. Tents, a dead campfire, crates
+## Abandoned Camp: an abandoned climbers' camp. Tents, a dead campfire, crates
 ## to hop on, a lookout deck and the most loot spots on the map (all low tier).
 
 
@@ -41,7 +41,7 @@ func _build_stage() -> void:
 	MapKit.box(self, Vector3(3.0, 0.2, 3.0), deck - Vector3(0, 0.1, 0), Color("9c6a45"))
 	for sx: float in [-1.3, 1.3]:
 		for sz: float in [-1.3, 1.3]:
-			MapKit.box(self, Vector3(0.18, 1.9, 0.18), deck + Vector3(sx, -1.05, sz), MapKit.WOOD)
+			MapKit.box(self, Vector3(0.18, 1.9, 0.18), deck + Vector3(sx, -1.05, sz), MapKit.WOOD, 0.0, true, false)
 	# Railing on the far sides so nobody walks off by accident.
 	MapKit.box(self, Vector3(3.0, 0.8, 0.08), deck + Vector3(0, 0.4, 1.46), MapKit.WOOD)
 	MapKit.box(self, Vector3(0.08, 0.8, 3.0), deck + Vector3(1.46, 0.4, 0), MapKit.WOOD)
@@ -57,8 +57,8 @@ func _build_stage() -> void:
 		MapKit.box(self, Vector3(s, s, s), p + Vector3(0, s * 0.5, 0), Color("b07a4c").darkened(rng.randf_range(0, 0.25)), rng.randf_range(0, 1))
 
 	# Washing line between two poles.
-	MapKit.box(self, Vector3(0.1, 2.0, 0.1), Vector3(-2.0, 1.0, 7.0), MapKit.WOOD)
-	MapKit.box(self, Vector3(0.1, 2.0, 0.1), Vector3(2.0, 1.0, 7.5), MapKit.WOOD)
+	MapKit.box(self, Vector3(0.1, 2.0, 0.1), Vector3(-2.0, 1.0, 7.0), MapKit.WOOD, 0.0, true, false)
+	MapKit.box(self, Vector3(0.1, 2.0, 0.1), Vector3(2.0, 1.0, 7.5), MapKit.WOOD, 0.0, true, false)
 	MapKit.box(self, Vector3(4.03, 0.02, 0.02), Vector3(0, 1.9, 7.25), Color("e8dccb"), -0.124, false)
 	for i in 4:
 		MapKit.box(self, Vector3(0.4, 0.5, 0.02), Vector3(-1.2 + i * 0.8, 1.6, 7.1 + i * 0.1), MapKit.CANVAS[i], -0.124, false)

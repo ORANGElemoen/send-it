@@ -80,11 +80,12 @@ func _add_rival(route: String, foot: Vector3, out: Vector3, height: float) -> vo
 	bot.summited.connect(func() -> void: _hud.flash("The rival topped out %s!" % route, ORANGE))
 	climber.loot_picked.connect(func(item: String, _w: float, _v: int) -> void:
 		_hud.flash("A rival grabbed the %s" % item, ORANGE))
+	bot.warned.connect(func() -> void: _hud.flash("ROCK! Move sideways", ORANGE))
 	bots.append(bot)
 
 
 func _process(_delta: float) -> void:
-	_info.text = "Rocks %d / %d     Flares %d / %d\nLeft click: throw rock   Right click: ice axe   T: flare pistol" % [
+	_info.text = "Rocks %d / %d     Flares %d / %d\nLeft click: throw rock   Right click: ice axe   F: flare pistol" % [
 		player_combat.rocks, int(combat.tuning.rocks_max), player_combat.ammo, int(combat.tuning.gun_ammo)]
 
 

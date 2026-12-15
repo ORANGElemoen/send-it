@@ -169,7 +169,7 @@ func _route_x(player: Player) -> float:
 	var n := 0
 	for node in _main.get_tree().get_nodes_in_group("holds"):
 		var p := (node as Hold).global_position
-		if (node as Hold).for_hands() and absf(p.x) < 0.95 and absf(p.y - y - 2.0) < 0.6:
+		if (node as Hold).for_hands() and absf(p.x) < 0.95 and absf(p.z) < 1.0 and absf(p.y - y - 2.0) < 0.6:
 			sum += p.x
 			n += 1
 	return sum / n if n > 0 else player.global_position.x
@@ -230,6 +230,8 @@ func _check_map(player: Player) -> void:
 		extraction += int((f as ClimbFace).is_extraction)
 	_check(extraction == 1, "exactly one extraction route")
 
+	_check_open_world(player, stages)
+
 	# Boulder Field: no step higher than a jump, no gap wider than a jog jump.
 	var line: Array[Vector4] = load("res://scripts/map/stage_boulder_field.gd").MAIN_LINE
 	var ok := true
@@ -277,6 +279,93 @@ func _check_map(player: Player) -> void:
 	map.teleport_summit()
 	await _frames(30)
 	_check(player.is_on_floor() and player.global_position.y > 29.0, "summit teleport lands on the tower top (y %.1f)" % player.global_position.y)
+	_check(not _main.finished, "the summit teleport doesn't count as extracting")
+	var tower: MapStage = stages[4]
+	map.teleport(-1)
+	await _frames(30)
+	map._summit_preview = false  # as if you'd climbed there
+	_check(map.is_extraction_top(tower.call("summit_point")), "standing on the tower top is extraction")
+	var spire_top: Vector3 = stages[3].global_transform * Vector3(0, 17.0, -1.5)
+	_check(not map.is_extraction_top(spire_top), "the Red Spire top is not extraction")
+
+	# The new walls are climbable with the run-at-it climbing: walk at the
+	# Practice Slab, climb it and pull up onto the top; start up the Red Spire.
+	_c.tuning.infinite_grip = true
+	for i: int in [2, 3]:
+		map.teleport(i)
+		await _frames(20)
+		player.debug_move = Vector2(0, -1)
+		await _until(func() -> bool: return player.climbing, 360)
+		_check(player.climbing, "running at %s starts climbing" % stages[i].stage_name)
+		# Keep pushing up: the slab ends in a pull-up onto its flat top.
+		var target := 9.0 if i == 2 else 8.0
+		await _until(func() -> bool: return player.global_position.y > target - 0.05 and (i == 3 or player.is_on_floor() and not player.climbing), 1800)
+		_check(player.global_position.y > target - 0.05, "climbs %s to %.0f m (y %.2f)" % [stages[i].stage_name, target, player.global_position.y])
+		if i == 2:
+			_check(not player.climbing and player.is_on_floor(), "pulls up onto the top of the Practice Slab")
+		player.debug_move = Vector2.ZERO
+		_c.let_go()
+		map.teleport(-1)
+		await _frames(30)
+	_c.tuning.infinite_grip = false
+	_check(not _main.finished, "the side trips didn't end the run")
+
+	# The easy wall should be easy: real grip, straight up, no resting.
+	map.teleport(2)
+	await _frames(20)
+	_c.grip = _c.tuning.max_grip
+	player.debug_move = Vector2(0, -1)
+	var low := 100.0
+	for k in 60 * 60:
+		await physics_frame
+		low = minf(low, _c.grip)
+		if player.global_position.y > 8.95 and player.is_on_floor() and not player.climbing:
+			break
+	_check(player.global_position.y > 8.95, "Practice Slab climbed with real grip (y %.2f, lowest grip %.0f)" % [player.global_position.y, low])
+	player.debug_move = Vector2.ZERO
+	_c.let_go()
+	map.teleport(-1)
+	await _frames(30)
+	var map_holds := 0
+	for f in _main.get_tree().get_nodes_in_group("climb_faces"):
+		map_holds += (f as Node).find_children("*", "Hold", true, false).size()
+	_check(map_holds > 100, "the map's routes have holds (%d)" % map_holds)
 	map.teleport(-1)
 	await _frames(30)
 	_check(player.is_on_floor() and player.global_position.z > 4.0, "teleport 0 goes back to the start")
+
+
+## You can walk from the start to every stage: floods the floor in 1 m steps,
+## only through spots where a person fits, without climbing or jumping.
+func _check_open_world(player: Player, stages: Array[MapStage]) -> void:
+	var space := player.get_world_3d().direct_space_state
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.35
+	capsule.height = 1.5
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = capsule
+	query.collision_mask = 1
+	var start := Vector2i(0, 8)
+	var steps: Dictionary[Vector2i, int] = {start: 0}
+	var queue: Array[Vector2i] = [start]
+	var at := 0
+	while at < queue.size():
+		var here := queue[at]
+		at += 1
+		for dir: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var next := here + dir
+			if next in steps or absi(next.x) > 130 or absi(next.y) > 150:
+				continue
+			query.transform.origin = Vector3(next.x, 0.85, next.y)
+			if space.intersect_shape(query, 1).is_empty():
+				steps[next] = steps[here] + 1
+				queue.append(next)
+	for s in stages:
+		var nearest := -1
+		var goal := s.spawn_point()
+		for x in range(-2, 3):
+			for z in range(-2, 3):
+				var cell := Vector2i(roundi(goal.x) + x, roundi(goal.z) + z)
+				if cell in steps and (nearest < 0 or steps[cell] < nearest):
+					nearest = steps[cell]
+		_check(nearest >= 0, "you can walk from the start to %s (%d steps)" % [s.stage_name, nearest])

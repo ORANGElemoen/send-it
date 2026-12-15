@@ -18,17 +18,22 @@ func _build_stage() -> void:
 		var t := TIERS[i]
 		MapKit.block(self, Vector3(t.x, t.y - bottom, t.z), Vector3(0, (t.y + bottom) * 0.5, -t.z * 0.5), 0.0, TINTS[i])
 		# Thin dark band at the top of each tier.
-		MapKit.block(self, Vector3(t.x + 0.3, 0.8, t.z + 0.3), Vector3(0, t.y - 1.2, -t.z * 0.5), 0.0, Color("c25b3c"))
+		MapKit.block(self, Vector3(t.x + 0.04, 0.8, t.z + 0.04), Vector3(0, t.y - 1.2, -t.z * 0.5), 0.0, Color("c25b3c"))
 		bottom = t.y - 0.5
 	var top_y := TIERS[-1].y
 	var face := ClimbFace.new()
 	face.route_name = "The Last Pitch"
+	face.seed_value = seed_value
 	face.grade = 3
 	face.width = 4.0
 	face.height = top_y
 	face.is_extraction = true
-	face.position = Vector3(0, 0, 0.16)  # in front of the bands
+	face.position = Vector3(0, 0, 0.02)  # on the bands' surface
 	add_child(face)
+
+	# Small rest ledges on the way up: stand on them to get your grip back.
+	for y: float in [8.0, 16.0, 24.0]:
+		MapKit.block(self, Vector3(2.6, 0.3, 0.7), Vector3(face.route_x(y), y - 0.15, 0.35), 0.0, Color("c25b3c"))
 
 	# Summit: a wide cap with a landing pad.
 	MapKit.block(self, Vector3(8.0, 0.6, 8.0), Vector3(0, top_y + 0.3, -3.5), 0.0, Color("f5b98a"))

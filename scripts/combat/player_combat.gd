@@ -1,7 +1,7 @@
 class_name PlayerCombat
 extends Node
 ## Your weapons: left click (or G) throws a rock, right click (or V) swings the
-## ice axe, T fires the flare pistol. On the wall, throwing or swinging takes a
+## ice axe, F (or T) fires the flare pistol. On the wall, throwing or swinging takes a
 ## hand off the rock for a moment, so it costs some grip. The pistol only works
 ## standing up, on the ground or a ledge.
 ## Rocks and shots lock on to a rival in front of you; on the wall, to the

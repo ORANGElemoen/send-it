@@ -113,7 +113,7 @@ func flash(text: String, color: Color = Color.WHITE) -> void:
 
 func show_win(time_s: float, best_s: float, new_best: bool, weight: float, value: int) -> void:
 	var lines := "EXTRACTED!\n\nTime  %s%s\nBest  %s\nLoot extracted  $%d  (%.1f kg)\n\nPress R for a new run, or keep exploring" % [
-		_fmt_time(time_s), "   NEW BEST" if new_best else "", _fmt_time(best_s), value, weight]
+		_fmt_time(time_s), "   NEW BEST" if new_best else "", "--" if best_s <= 0.0 else _fmt_time(best_s), value, weight]
 	_win_label.text = lines
 	_win_panel.visible = true
 	get_tree().create_timer(10.0).timeout.connect(_win_panel.hide)

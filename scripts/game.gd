@@ -22,7 +22,7 @@ func _enter_tree() -> void:
 	_mouse("throw_rock", MOUSE_BUTTON_LEFT)
 	_keys("axe_swing", [KEY_V])
 	_mouse("axe_swing", MOUSE_BUTTON_RIGHT)
-	_keys("fire_gun", [KEY_T])
+	_keys("fire_gun", [KEY_F, KEY_T])
 
 
 func _keys(name: StringName, keys: Array) -> void:
