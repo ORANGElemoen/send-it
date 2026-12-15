@@ -1,10 +1,13 @@
 extends Node
 ## Autoload "Inventory": what you carry and what you own.
 ##
-## Three containers. PACK is on your back during an expedition and is lost if you
-## go down. POUCH is the secure chalk pouch: a couple of small items that always
-## come home. STASH lives at Base Camp and is never lost.
+## Four containers. PACK is on your back during an expedition and is lost if you
+## go down. BELT is the 5-slot hotbar on your harness (keys 1-5): weapons, tools and
+## quick items; it comes home with you when you extract, but is lost with the pack
+## if you go down. POUCH is the secure chalk pouch: a couple of small items that
+## always come home. STASH lives at Base Camp and is never lost.
 ## Each container is a list of slots; a slot is {"id": StringName, "count": int}.
+## The belt keeps its 5 positions, so an empty belt slot is an empty Dictionary.
 ##
 ## Base Camp traders and quests use the short API at the top (add_item, has_item,
 ## remove_item, add_money, spend_money, get_money, sell_item, buy_item).
@@ -19,19 +22,30 @@ signal money_changed(total: int)
 ## Going down drops the pack as a bag others could loot (AI rivals, later players).
 ## items: [{id, count}], where: world position.
 signal pack_dropped(items: Array, where: Vector3)
+## The hotbar selection changed: the item now in your hands (or &"" for empty hands).
+## Combat listens to this to show and use the right weapon.
+signal equipped_changed(item_id: StringName)
 
-enum { PACK, POUCH, STASH }
+enum { PACK, POUCH, STASH, BELT }
+
+const BELT_SLOTS := 5
+const NAMES: Array[String] = ["pack", "pouch", "stash", "belt"]
 
 const DEFAULT_PROFILE := "user://profile.cfg"
-const STARTER_PACK: Dictionary[StringName, int] = {&"chalk": 2, &"energy_bar": 1, &"bandage": 1}
-const STARTER_STASH: Dictionary[StringName, int] = {&"chalk": 3, &"energy_bar": 2, &"water": 1, &"first_aid": 1}
+const STARTER_PACK: Dictionary[StringName, int] = {&"energy_bar": 1}
+const STARTER_BELT: Array[StringName] = [&"climbing_axe", &"rocks", &"flare_pistol", &"chalk", &"bandage"]
+const STARTER_STASH: Dictionary[StringName, int] = {&"chalk": 3, &"energy_bar": 2, &"water": 1, &"first_aid": 1,
+	&"climbing_axe": 1, &"flare_pistol": 1, &"rocks": 1}
 
 var tuning: Tuning = preload("res://tuning/tuning.tres")
 var profile_path := DEFAULT_PROFILE
 ## True between leaving Base Camp (or starting the test wall) and extracting or going down.
 var in_expedition := false
 
-var _slots: Array[Array] = [[], [], []]
+## Which belt slot (0-4) is in your hands.
+var selected := 0
+
+var _slots: Array[Array] = [[], [], [], _empty_belt()]
 
 
 func _ready() -> void:
@@ -82,7 +96,7 @@ func remove_item(item_id: StringName, count: int = 1) -> bool:
 	if not has_item(item_id, count):
 		return false
 	var left := count
-	for c in [STASH, POUCH, PACK]:
+	for c in [STASH, POUCH, PACK, BELT]:
 		left -= _remove(c, item_id, left)
 		if left <= 0:
 			break
@@ -130,8 +144,14 @@ func item_info(item_id: StringName) -> Dictionary:
 
 # --- Containers ------------------------------------------------------------------
 
+## The slots of a container. The belt always has 5 entries; empty ones are {}.
 func slots(c: int) -> Array:
 	return _slots[c]
+
+
+## Filled slots only.
+func items_in(c: int) -> Array:
+	return _slots[c].filter(func(s: Dictionary) -> bool: return not s.is_empty())
 
 
 func capacity(c: int) -> int:
@@ -140,43 +160,49 @@ func capacity(c: int) -> int:
 			return tuning.pack_slots
 		POUCH:
 			return tuning.pouch_slots
+		BELT:
+			return BELT_SLOTS
 		_:
 			return tuning.stash_slots
 
 
+func used_slots(c: int) -> int:
+	return items_in(c).size()
+
+
 func count_in(c: int, item_id: StringName) -> int:
 	var n := 0
-	for s: Dictionary in _slots[c]:
+	for s: Dictionary in items_in(c):
 		if s.id == item_id:
 			n += int(s.count)
 	return n
 
 
 func count_of(item_id: StringName) -> int:
-	return count_in(PACK, item_id) + count_in(POUCH, item_id) + count_in(STASH, item_id)
+	return count_in(PACK, item_id) + count_in(POUCH, item_id) + count_in(STASH, item_id) + count_in(BELT, item_id)
 
 
 func weight(c: int) -> float:
 	var kg := 0.0
-	for s: Dictionary in _slots[c]:
+	for s: Dictionary in items_in(c):
 		kg += ItemDB.weight(s.id) * int(s.count)
 	return kg
 
 
 func value(c: int) -> int:
 	var v := 0
-	for s: Dictionary in _slots[c]:
+	for s: Dictionary in items_in(c):
 		v += ItemDB.value(s.id) * int(s.count)
 	return v
 
 
-## What you have on your body: pack plus pouch. This is the climber's carried weight.
+## What you have on your body: pack, belt and pouch. This is the climber's carried weight.
 func carried_weight() -> float:
-	return weight(PACK) + weight(POUCH)
+	return weight(PACK) + weight(POUCH) + weight(BELT)
 
 
 func carried_value() -> int:
-	return value(PACK) + value(POUCH)
+	return value(PACK) + value(POUCH) + value(BELT)
 
 
 ## Most of this item one slot of a container can hold. Pouch slots hold one
@@ -193,8 +219,8 @@ func room_for(c: int, item_id: StringName) -> int:
 	var stack := stack_limit(c, item_id)
 	if stack <= 0:
 		return 0
-	var room := (capacity(c) - _slots[c].size()) * stack
-	for s: Dictionary in _slots[c]:
+	var room := (capacity(c) - used_slots(c)) * stack
+	for s: Dictionary in items_in(c):
 		if s.id == item_id:
 			room += stack - int(s.count)
 	return room
@@ -207,39 +233,75 @@ func pack_has_room_for(item_id: StringName, count: int = 1) -> bool:
 ## Moves the stack in a slot (or as much as fits) to another container.
 ## The stash can only be reached at Base Camp, not on an expedition.
 func move(from: int, slot_index: int, to: int) -> bool:
-	if from == to or slot_index < 0 or slot_index >= _slots[from].size():
+	if from == to or slot_index < 0 or slot_index >= _slots[from].size() or _slots[from][slot_index].is_empty():
 		return false
 	if in_expedition and (from == STASH or to == STASH):
 		return false
 	var s: Dictionary = _slots[from][slot_index]
-	var moved := _add(to, s.id, int(s.count))
+	var id: StringName = s.id
+	var moved := _add(to, id, int(s.count))
 	if moved <= 0:
 		return false
 	s.count = int(s.count) - moved
 	if int(s.count) <= 0:
-		_slots[from].remove_at(slot_index)
+		_clear_slot(from, slot_index)
+	if from == BELT or to == BELT:
+		equipped_changed.emit(equipped_item())
 	_changed()
 	return true
 
 
+# --- Belt / hotbar -----------------------------------------------------------------
+
+## The item in your hands: the selected belt slot, or &"" for empty hands.
+func equipped_item() -> StringName:
+	var s: Dictionary = _slots[BELT][selected]
+	return StringName() if s.is_empty() else s.id
+
+
+## Keys 1-5. A consumable (chalk, bandage, food) is used at once and your hands
+## stay as they were; anything else is taken in hand.
+func select_slot(i: int) -> void:
+	if i < 0 or i >= BELT_SLOTS:
+		return
+	var s: Dictionary = _slots[BELT][i]
+	if not s.is_empty() and ItemDB.kind(s.id) == ItemDB.Kind.CONSUMABLE:
+		use_slot(BELT, i)
+		return
+	if i != selected:
+		selected = i
+		equipped_changed.emit(equipped_item())
+		changed.emit()
+
+
+## Mouse wheel: next or previous belt slot that holds something you can hold.
+func cycle_slot(dir: int) -> void:
+	for step in range(1, BELT_SLOTS + 1):
+		var i := posmod(selected + dir * step, BELT_SLOTS)
+		var s: Dictionary = _slots[BELT][i]
+		if not s.is_empty() and ItemDB.kind(s.id) != ItemDB.Kind.CONSUMABLE:
+			select_slot(i)
+			return
+
+
 ## Uses one item from a slot: eat, bandage up, chalk up. Returns true if it did something.
 func use_slot(c: int, slot_index: int) -> bool:
-	if slot_index < 0 or slot_index >= _slots[c].size():
+	if slot_index < 0 or slot_index >= _slots[c].size() or _slots[c][slot_index].is_empty():
 		return false
 	var id: StringName = _slots[c][slot_index].id
 	if not Vitals.apply_item(str(ItemDB.info(id).get("use", ""))):
 		return false
-	_remove(c, id, 1)
+	_take_from(c, slot_index, 1)
 	item_used.emit(id)
 	_changed()
 	return true
 
 
-## Uses the first item of this id found on your body (pouch, then pack).
+## Uses the first item of this id found on your body (belt, pouch, then pack).
 func use_item(item_id: StringName) -> bool:
-	for c in [POUCH, PACK]:
+	for c in [BELT, POUCH, PACK]:
 		for i in _slots[c].size():
-			if _slots[c][i].id == item_id:
+			if not _slots[c][i].is_empty() and _slots[c][i].id == item_id:
 				return use_slot(c, i)
 	return false
 
@@ -263,9 +325,11 @@ func end_expedition() -> Dictionary:
 	var summary := {"value": carried_value(), "weight": carried_weight(), "items": _summary(PACK)}
 	in_expedition = false
 	# Cash you carried out goes into the wallet.
-	var cash := count_in(PACK, &"bolts") + count_in(POUCH, &"bolts")
-	_remove(PACK, &"bolts", cash)
-	_remove(POUCH, &"bolts", cash)
+	var cash := 0
+	for c in [PACK, POUCH, BELT]:
+		var n := count_in(c, &"bolts")
+		_remove(c, &"bolts", n)
+		cash += n
 	summary["bolts"] = cash
 	Wallet.add_money(cash)
 	var left: Array = []
@@ -283,14 +347,16 @@ func extract() -> Dictionary:
 	return end_expedition()
 
 
-## Went down: the pack is gone, the pouch and stash are safe. Returns what was lost.
+## Went down: the pack and belt are gone, the pouch and stash are safe. Returns what was lost.
 ## Pass where it happened to drop the pack as a lootable bag (pack_dropped).
 func lose_pack(where: Variant = null) -> Array:
-	var lost := _summary(PACK)
+	var lost := _summary(PACK) + _summary(BELT)
 	if where is Vector3 and not lost.is_empty():
 		pack_dropped.emit(lost, where)
-	var summary := {"value": value(PACK), "weight": weight(PACK), "items": lost}
+	var summary := {"value": value(PACK) + value(BELT), "weight": weight(PACK) + weight(BELT), "items": lost}
 	_slots[PACK] = []
+	_slots[BELT] = _empty_belt()
+	equipped_changed.emit(StringName())
 	in_expedition = false
 	expedition_ended.emit(false, summary)
 	_changed()
@@ -301,18 +367,25 @@ func lose_pack(where: Variant = null) -> Array:
 
 func load_profile() -> void:
 	var cfg := ConfigFile.new()
-	_slots = [[], [], []]
+	_slots = [[], [], [], _empty_belt()]
 	if cfg.load(profile_path) != OK:
 		_new_profile()
 		return
 	Wallet.money = int(cfg.get_value("wallet", "money", tuning.starting_bolts))
 	for c in 3:
-		for s: Dictionary in cfg.get_value("inventory", ["pack", "pouch", "stash"][c], []):
+		for s: Dictionary in cfg.get_value("inventory", NAMES[c], []):
 			if ItemDB.has(StringName(s.get("id", ""))):
 				_slots[c].append({"id": StringName(s.id), "count": int(s.count)})
+	var belt: Array = cfg.get_value("inventory", "belt", [])
+	for i in mini(belt.size(), BELT_SLOTS):
+		var b: Dictionary = belt[i]
+		if ItemDB.has(StringName(b.get("id", ""))):
+			_slots[BELT][i] = {"id": StringName(b.id), "count": int(b.count)}
+	selected = clampi(int(cfg.get_value("inventory", "selected", 0)), 0, BELT_SLOTS - 1)
 	# Quitting the game mid-expedition counts as not making it out.
 	if bool(cfg.get_value("inventory", "in_expedition", false)):
 		_slots[PACK] = []
+		_slots[BELT] = _empty_belt()
 		save_profile()
 	changed.emit()
 
@@ -321,10 +394,17 @@ func save_profile() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("wallet", "money", Wallet.money)
 	cfg.set_value("inventory", "in_expedition", in_expedition)
-	for c in 3:
-		cfg.set_value("inventory", ["pack", "pouch", "stash"][c], _slots[c].map(
-			func(s: Dictionary) -> Dictionary: return {"id": str(s.id), "count": s.count}))
+	cfg.set_value("inventory", "selected", selected)
+	for c in 4:
+		cfg.set_value("inventory", NAMES[c], _slots[c].map(func(s: Dictionary) -> Dictionary:
+			return {} if s.is_empty() else {"id": str(s.id), "count": s.count}))
 	cfg.save(profile_path)
+
+
+## Empties every container (tests and debugging). Money is untouched.
+func clear_all() -> void:
+	_slots = [[], [], [], _empty_belt()]
+	_changed()
 
 
 ## Fresh start: starting money and a starter kit. Tests use this with their own profile_path.
@@ -333,9 +413,12 @@ func reset_profile() -> void:
 
 
 func _new_profile() -> void:
-	_slots = [[], [], []]
+	_slots = [[], [], [], _empty_belt()]
 	in_expedition = false
+	selected = 0
 	Wallet.money = tuning.starting_bolts
+	for i in STARTER_BELT.size():
+		_slots[BELT][i] = {"id": STARTER_BELT[i], "count": 2 if STARTER_BELT[i] == &"chalk" else 1}
 	for id in STARTER_PACK:
 		_add(PACK, id, STARTER_PACK[id])
 	for id in STARTER_STASH:
@@ -351,14 +434,17 @@ func _add(c: int, item_id: StringName, count: int) -> int:
 		return 0
 	var left := n
 	var stack := stack_limit(c, item_id)
-	for s: Dictionary in _slots[c]:
+	for s: Dictionary in items_in(c):
 		if s.id == item_id and int(s.count) < stack:
 			var put := mini(stack - int(s.count), left)
 			s.count = int(s.count) + put
 			left -= put
 	while left > 0:
 		var put := mini(stack, left)
-		_slots[c].append({"id": item_id, "count": put})
+		if c == BELT:
+			_slots[c][_slots[c].find({})] = {"id": item_id, "count": put}
+		else:
+			_slots[c].append({"id": item_id, "count": put})
 		left -= put
 	return n
 
@@ -369,18 +455,38 @@ func _remove(c: int, item_id: StringName, count: int) -> int:
 		if taken >= count:
 			break
 		var s: Dictionary = _slots[c][i]
-		if s.id != item_id:
+		if s.is_empty() or s.id != item_id:
 			continue
-		var t := mini(int(s.count), count - taken)
-		s.count = int(s.count) - t
-		taken += t
-		if int(s.count) <= 0:
-			_slots[c].remove_at(i)
+		taken += _take_from(c, i, count - taken)
 	return taken
 
 
+## Takes up to count from one slot, emptying it if it runs out.
+func _take_from(c: int, i: int, count: int) -> int:
+	var s: Dictionary = _slots[c][i]
+	var t := mini(int(s.count), count)
+	s.count = int(s.count) - t
+	if int(s.count) <= 0:
+		_clear_slot(c, i)
+	return t
+
+
+func _clear_slot(c: int, i: int) -> void:
+	if c == BELT:
+		_slots[c][i] = {}
+	else:
+		_slots[c].remove_at(i)
+
+
+static func _empty_belt() -> Array:
+	var a: Array = []
+	for i in BELT_SLOTS:
+		a.append({})
+	return a
+
+
 func _summary(c: int) -> Array:
-	return _slots[c].map(func(s: Dictionary) -> Dictionary: return s.duplicate())
+	return items_in(c).map(func(s: Dictionary) -> Dictionary: return s.duplicate())
 
 
 func _changed() -> void:

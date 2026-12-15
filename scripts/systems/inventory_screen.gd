@@ -1,24 +1,26 @@
 class_name InventoryScreen
 extends CanvasLayer
-## I: the inventory screen. Pack, chalk pouch and stash side by side.
-## Click an item to see it, then Use it or move it. The stash can only be
-## reached at Base Camp (between expeditions).
-## Also handles the quick-use keys: Q chalk, H heal (bandage, then first aid).
+## I: the inventory screen. Belt (hotbar), pack and chalk pouch on the left,
+## stash on the right. Click an item to see it, then use it or move it.
+## The stash can only be reached at Base Camp (between expeditions).
+## Also handles the hotbar keys (1-5, mouse wheel) and quick use (Q chalk, H heal).
 
-const KIND_COLS: Array[Color] = [Color("c98a3c"), Color("4f8fb2"), Color("4fb286"), Color("b25fa0")]
-const PANEL_COL := Color(0.1, 0.11, 0.19, 0.95)
-const SLOT_SIZE := Vector2(104, 62)
-const NAMES: Array[String] = ["PACK", "CHALK POUCH", "STASH"]
+const SLOT := 74.0
+const TITLES: Array[String] = ["PACK", "CHALK POUCH", "STASH", "BELT  (hotbar, keys 1-5)"]
+const HEAD_ICONS: Array[String] = ["ui_backpack", "ui_pouch", "ui_stash", "climbing_axe"]
 
 var is_open := false
 ## True while any inventory screen is open, so clicks don't grab the mouse.
 static var any_open := false
 
 var _root: PanelContainer
-var _title: Label
-var _grids: Array[GridContainer] = []
-var _headers: Array[Label] = []
-var _detail: Label
+var _money: Label
+var _status: Label
+var _grids: Array[GridContainer] = [null, null, null, null]
+var _heads: Array[Label] = [null, null, null, null]
+var _detail_icon: TextureRect
+var _detail_name: Label
+var _detail_text: Label
 var _buttons: HBoxContainer
 var _selected := Vector2i(-1, -1)  # (container, slot)
 
@@ -35,14 +37,26 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"inventory"):
 		toggle()
 		get_viewport().set_input_as_handled()
-	elif is_open and event.is_action_pressed(&"free_mouse"):
+		return
+	if is_open and event.is_action_pressed(&"free_mouse"):
 		toggle()
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed(&"quick_chalk"):
+		return
+	if event.is_action_pressed(&"quick_chalk"):
 		Inventory.use_item(&"chalk")
 	elif event.is_action_pressed(&"quick_heal"):
 		if not Inventory.use_item(&"bandage"):
 			Inventory.use_item(&"first_aid")
+	elif not is_open and event.is_action_pressed(&"hotbar_next"):
+		Inventory.cycle_slot(1)
+	elif not is_open and event.is_action_pressed(&"hotbar_prev"):
+		Inventory.cycle_slot(-1)
+	else:
+		for i in Inventory.BELT_SLOTS:
+			if event.is_action_pressed(StringName("hotbar_%d" % (i + 1))):
+				Inventory.select_slot(i)
+				get_viewport().set_input_as_handled()
+				return
 
 
 func toggle() -> void:
@@ -55,134 +69,218 @@ func toggle() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if is_open else Input.MOUSE_MODE_CAPTURED
 
 
+# --- Layout ------------------------------------------------------------------------
+
 func _build() -> void:
 	_root = PanelContainer.new()
-	_root.set_anchors_preset(Control.PRESET_CENTER)
-	_root.custom_minimum_size = Vector2(1000, 560)
-	_root.position = Vector2(-500, -280)
-	var style := StyleBoxFlat.new()
-	style.bg_color = PANEL_COL
-	style.set_corner_radius_all(14)
-	style.set_content_margin_all(18)
-	style.border_color = Color("e4572e")
-	style.set_border_width_all(2)
-	_root.add_theme_stylebox_override("panel", style)
+	var st := UiStyle.panel(Color(0.085, 0.075, 0.13, 0.97), 20, Color(1, 0.95, 0.88, 0.16))
+	st.set_content_margin_all(22)
+	st.shadow_color = Color(0, 0, 0, 0.4)
+	st.shadow_size = 24
+	_root.add_theme_stylebox_override("panel", st)
+	_root.custom_minimum_size = Vector2(1040, 0)
+	_root.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+	_root.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_root.grow_vertical = Control.GROW_DIRECTION_BOTH
 	add_child(_root)
 
 	var outer := VBoxContainer.new()
-	outer.add_theme_constant_override("separation", 10)
+	outer.add_theme_constant_override("separation", 14)
 	_root.add_child(outer)
-	_title = _label(22)
-	outer.add_child(_title)
+
+	# Header: title, where you are, money.
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 12)
+	outer.add_child(head)
+	head.add_child(_label("INVENTORY", 24, UiStyle.CREAM))
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(spacer)
+	_status = _label("", 14, UiStyle.MUTED)
+	head.add_child(_status)
+	head.add_child(_icon("bolts", 26))
+	_money = _label("", 20, UiStyle.STAMINA)
+	head.add_child(_money)
 
 	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 22)
-	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cols.add_theme_constant_override("separation", 26)
 	outer.add_child(cols)
-	var widths := [4, 1, 4]
-	for c in 3:
-		var col := VBoxContainer.new()
-		cols.add_child(col)
-		var head := _label(16)
-		head.add_theme_color_override("font_color", Color("ffb35c"))
-		col.add_child(head)
-		_headers.append(head)
-		var grid := GridContainer.new()
-		grid.columns = widths[c]
-		grid.add_theme_constant_override("h_separation", 6)
-		grid.add_theme_constant_override("v_separation", 6)
-		if c == Inventory.STASH:
-			var scroll := ScrollContainer.new()
-			scroll.custom_minimum_size = Vector2(SLOT_SIZE.x * 4 + 30, SLOT_SIZE.y * 5 + 30)
-			scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-			scroll.add_child(grid)
-			col.add_child(scroll)
-		else:
-			col.add_child(grid)
-		_grids.append(grid)
 
-	_detail = _label(15)
-	_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_detail.custom_minimum_size = Vector2(0, 44)
-	outer.add_child(_detail)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 8)
+	cols.add_child(left)
+	_section(left, Inventory.BELT, 5)
+	_section(left, Inventory.PACK, 6)
+	_section(left, Inventory.POUCH, 2)
+
+	var sep := ColorRect.new()
+	sep.color = UiStyle.LINE
+	sep.custom_minimum_size = Vector2(1, 0)
+	cols.add_child(sep)
+
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 8)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cols.add_child(right)
+	_section(right, Inventory.STASH, 5, true)
+
+	# Detail bar.
+	var detail := PanelContainer.new()
+	detail.add_theme_stylebox_override("panel", UiStyle.panel(Color(1, 1, 1, 0.04), 14))
+	outer.add_child(detail)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	detail.add_child(row)
+	_detail_icon = _icon("unknown", 64)
+	row.add_child(_detail_icon)
+	var text := VBoxContainer.new()
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.add_theme_constant_override("separation", 2)
+	row.add_child(text)
+	_detail_name = _label("", 18, UiStyle.CREAM)
+	text.add_child(_detail_name)
+	_detail_text = _label("", 13, UiStyle.MUTED)
+	_detail_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detail_text.custom_minimum_size = Vector2(420, 0)
+	text.add_child(_detail_text)
 	_buttons = HBoxContainer.new()
 	_buttons.add_theme_constant_override("separation", 8)
-	outer.add_child(_buttons)
+	_buttons.alignment = BoxContainer.ALIGNMENT_END
+	row.add_child(_buttons)
 
+
+func _section(parent: Control, c: int, columns: int, scroll := false) -> void:
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	parent.add_child(head)
+	head.add_child(_icon(HEAD_ICONS[c], 26))
+	_heads[c] = _label("", 13, UiStyle.MUTED)
+	head.add_child(_heads[c])
+	var grid := GridContainer.new()
+	grid.columns = columns
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	_grids[c] = grid
+	if scroll:
+		var sc := ScrollContainer.new()
+		sc.custom_minimum_size = Vector2((SLOT + 6) * columns + 14, (SLOT + 6) * 4.6)
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		sc.add_child(grid)
+		parent.add_child(sc)
+	else:
+		parent.add_child(grid)
+
+
+# --- Refresh -----------------------------------------------------------------------
 
 func _refresh() -> void:
 	if not is_open:
 		return
 	var away := Inventory.in_expedition
-	_title.text = "INVENTORY      %s      %s" % [Wallet.format(Wallet.get_money()),
-		"On expedition: stash is back at Base Camp" if away else "At Base Camp: pack up for the next run"]
-	for c in 3:
-		var kg := Inventory.weight(c)
-		var extra := ""
-		if c == Inventory.PACK:
-			extra = "\n%.1f kg on you   grip drain +%d%%" % [Inventory.carried_weight(),
-				roundi(Inventory.carried_weight() * Inventory.tuning.weight_drain_per_kg * 100.0)]
-		elif c == Inventory.POUCH:
-			extra = "\nnever lost"
-		else:
-			extra = "\n%.1f kg   worth %s" % [kg, Wallet.format(Inventory.value(c))]
-		_headers[c].text = "%s  %d/%d%s" % [NAMES[c], Inventory.slots(c).size(), Inventory.capacity(c), extra]
+	_money.text = str(Wallet.get_money())
+	_status.text = "On expedition: stash is back at Base Camp" if away else "At Base Camp: pack for the next run"
+	for c in 4:
+		_heads[c].text = TITLES[c] + "   " + _head_info(c)
 		for child in _grids[c].get_children():
 			child.queue_free()
 		var list := Inventory.slots(c)
 		for i in Inventory.capacity(c):
-			_grids[c].add_child(_slot_button(c, i, list[i] if i < list.size() else {}, away and c == Inventory.STASH))
+			var s: Dictionary = list[i] if i < list.size() else {}
+			_grids[c].add_child(_slot(c, i, s, away and c == Inventory.STASH))
 	_refresh_detail()
 
 
-func _slot_button(c: int, i: int, s: Dictionary, locked: bool) -> Button:
+func _head_info(c: int) -> String:
+	match c:
+		Inventory.PACK:
+			return "%d/%d   %.1f kg on you   grip drain +%d%%" % [Inventory.used_slots(c), Inventory.capacity(c),
+				Inventory.carried_weight(), roundi(Inventory.carried_weight() * Inventory.tuning.weight_drain_per_kg * 100.0)]
+		Inventory.POUCH:
+			return "never lost"
+		Inventory.BELT:
+			return ""
+		_:
+			return "%d/%d   worth %s" % [Inventory.used_slots(c), Inventory.capacity(c), Wallet.format(Inventory.value(c))]
+
+
+func _slot(c: int, i: int, s: Dictionary, locked: bool) -> Control:
 	var b := Button.new()
-	b.custom_minimum_size = SLOT_SIZE
+	b.custom_minimum_size = Vector2(SLOT, SLOT)
 	b.focus_mode = Control.FOCUS_NONE
-	b.add_theme_font_size_override("font_size", 13)
-	b.clip_text = true
-	var style := StyleBoxFlat.new()
-	style.set_corner_radius_all(6)
-	style.set_content_margin_all(4)
+	var picked := _selected == Vector2i(c, i)
+	var in_hand := c == Inventory.BELT and i == Inventory.selected
+	var fill := Color(1, 1, 1, 0.05)
+	var edge := Color(1, 1, 1, 0.08)
+	if not s.is_empty():
+		fill = UiStyle.KIND_COLS[ItemDB.kind(s.id)].darkened(0.5 if locked else 0.2)
+		edge = UiStyle.KIND_COLS[ItemDB.kind(s.id)].lightened(0.25)
+	if in_hand:
+		edge = UiStyle.STAMINA
+	if picked:
+		edge = Color.WHITE
+	var st := UiStyle.panel(fill, 12, edge)
+	st.set_border_width_all(3 if picked or in_hand else 1)
+	var hover := st.duplicate() as StyleBoxFlat
+	hover.bg_color = fill.lightened(0.12)
+	for n in ["normal", "pressed", "disabled", "focus"]:
+		b.add_theme_stylebox_override(n, st)
+	b.add_theme_stylebox_override("hover", hover)
+	if c == Inventory.BELT:
+		var key := _label(str(i + 1), 12, UiStyle.MUTED)
+		key.position = Vector2(7, 3)
+		b.add_child(key)
 	if s.is_empty():
-		style.bg_color = Color(1, 1, 1, 0.05)
-		b.disabled = true
-	else:
-		var col := KIND_COLS[ItemDB.kind(s.id)]
-		style.bg_color = col.darkened(0.45 if locked else 0.15)
-		style.border_color = Color.WHITE if _selected == Vector2i(c, i) else col.lightened(0.3)
-		style.set_border_width_all(3 if _selected == Vector2i(c, i) else 1)
-		var n := int(s.count)
-		b.text = "%s\n%s" % [ItemDB.display_name(s.id), ("x%d" % n) if n > 1 else "%.1f kg" % ItemDB.weight(s.id)]
-		b.pressed.connect(func() -> void:
-			_selected = Vector2i(c, i)
-			_refresh())
-	for st in ["normal", "hover", "pressed", "disabled"]:
-		b.add_theme_stylebox_override(st, style)
+		b.disabled = c != Inventory.BELT
+		return b
+	b.tooltip_text = ItemDB.display_name(s.id)
+	var pic := _icon(ItemDB.icon_name(s.id), SLOT - 22)
+	pic.position = Vector2(11, 9)
+	pic.modulate.a = 0.5 if locked else 1.0
+	b.add_child(pic)
+	var n := int(s.count)
+	if n > 1:
+		var count := _label("x%d" % n, 13, UiStyle.CREAM)
+		count.add_theme_color_override("font_outline_color", UiStyle.INK)
+		count.add_theme_constant_override("outline_size", 6)
+		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		count.size = Vector2(SLOT - 8, 18)
+		count.position = Vector2(2, SLOT - 22)
+		b.add_child(count)
+	b.pressed.connect(_pick.bind(c, i))
 	return b
+
+
+func _pick(c: int, i: int) -> void:
+	_selected = Vector2i(c, i)
+	_refresh()
 
 
 func _refresh_detail() -> void:
 	for child in _buttons.get_children():
 		child.queue_free()
 	var c := _selected.x
-	if c < 0 or _selected.y >= Inventory.slots(c).size():
-		_detail.text = "Click an item. Pack weight makes every hold drain grip faster. " \
-			+ "Going down loses the pack; the chalk pouch is always safe. Loose Bolts are paid into your wallet when you extract."
+	var list: Array = Inventory.slots(c) if c >= 0 else []
+	if c < 0 or _selected.y >= list.size() or (list[_selected.y] as Dictionary).is_empty():
+		_detail_icon.texture = UiStyle.icon("ui_backpack")
+		_detail_name.text = "Click an item"
+		_detail_text.text = "Pack weight makes every hold drain grip faster. Going down loses your pack and belt; " \
+			+ "the chalk pouch is always safe. Loose Bolts go into your wallet when you extract."
 		return
-	var s: Dictionary = Inventory.slots(c)[_selected.y]
+	var s: Dictionary = list[_selected.y]
 	var info := ItemDB.info(s.id)
-	_detail.text = "%s  (%s)   %.2f kg each   worth %s each   x%d\n%s" % [ItemDB.display_name(s.id),
-		ItemDB.kind_name(ItemDB.kind(s.id)), ItemDB.weight(s.id), Wallet.format(ItemDB.value(s.id)),
-		int(s.count), info.get("desc", "")]
+	_detail_icon.texture = UiStyle.item_icon(s.id)
+	_detail_name.text = "%s%s" % [ItemDB.display_name(s.id), "   x%d" % int(s.count) if int(s.count) > 1 else ""]
+	_detail_text.text = "%s  ·  %.1f kg  ·  worth %s\n%s" % [ItemDB.kind_name(ItemDB.kind(s.id)),
+		ItemDB.weight(s.id), Wallet.format(ItemDB.value(s.id)), info.get("desc", "")]
 	var slot := _selected.y
 	if str(info.get("use", "")) != "" and c != Inventory.STASH:
 		_button("Use", func() -> void: Inventory.use_slot(c, slot))
-	for to in 3:
+	for to: int in [Inventory.BELT, Inventory.PACK, Inventory.POUCH, Inventory.STASH]:
 		if to == c:
 			continue
-		var ok := Inventory.room_for(to, s.id) > 0 and not (Inventory.in_expedition and (to == Inventory.STASH or c == Inventory.STASH))
-		_button("Move to %s" % NAMES[to].to_lower(), _move.bind(c, slot, to), not ok)
+		var ok: bool = Inventory.room_for(to, s.id) > 0 \
+			and not (Inventory.in_expedition and (to == Inventory.STASH or c == Inventory.STASH))
+		_button("To %s" % Inventory.NAMES[to], _move.bind(c, slot, to), not ok)
 
 
 func _move(from: int, slot: int, to: int) -> void:
@@ -196,12 +294,39 @@ func _button(text: String, action: Callable, disabled := false) -> void:
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
 	b.disabled = disabled
+	b.custom_minimum_size = Vector2(0, 36)
+	b.add_theme_font_size_override("font_size", 14)
+	var st := UiStyle.panel(Color(1, 1, 1, 0.08), 10)
+	st.content_margin_left = 14
+	st.content_margin_right = 14
+	var hv := st.duplicate() as StyleBoxFlat
+	hv.bg_color = Color(UiStyle.ORANGE, 0.35)
+	var off := st.duplicate() as StyleBoxFlat
+	off.bg_color = Color(1, 1, 1, 0.02)
+	b.add_theme_stylebox_override("normal", st)
+	b.add_theme_stylebox_override("hover", hv)
+	b.add_theme_stylebox_override("pressed", hv)
+	b.add_theme_stylebox_override("disabled", off)
 	b.pressed.connect(action)
 	_buttons.add_child(b)
 
 
-func _label(font_size: int) -> Label:
+func _label(text: String, size: int, col: Color) -> Label:
 	var l := Label.new()
-	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_color", Color("fff3e0"))
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", col)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
+
+
+func _icon(icon_name: String, px: float) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = UiStyle.icon(icon_name)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.custom_minimum_size = Vector2(px, px)
+	t.size = Vector2(px, px)
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return t

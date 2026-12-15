@@ -30,6 +30,11 @@ func _enter_tree() -> void:
 	_keys("inventory", [KEY_I])
 	_keys("quick_chalk", [KEY_Q])
 	_keys("quick_heal", [KEY_H])
+	# Hotbar: 1-5 pick a belt slot, the mouse wheel cycles weapons and tools.
+	for i in 5:
+		_keys(StringName("hotbar_%d" % (i + 1)), [KEY_1 + i])
+	_mouse("hotbar_next", MOUSE_BUTTON_WHEEL_DOWN)
+	_mouse("hotbar_prev", MOUSE_BUTTON_WHEEL_UP)
 
 
 func _keys(name: StringName, keys: Array) -> void:
@@ -44,6 +49,8 @@ func _keys(name: StringName, keys: Array) -> void:
 
 ## Adds a mouse button to an action made by _keys.
 func _mouse(name: StringName, button: MouseButton) -> void:
+	if not InputMap.has_action(name):
+		InputMap.add_action(name)
 	var ev := InputEventMouseButton.new()
 	ev.button_index = button
 	if not InputMap.action_has_event(name, ev):

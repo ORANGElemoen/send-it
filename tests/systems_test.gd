@@ -117,14 +117,28 @@ func _test_in_game() -> void:
 	_check(vitals.health < hp, "a 10 m fall hurts (%.0f -> %.0f)" % [hp, vitals.health])
 	vitals.heal(100)
 
-	# Stamina caps grip.
+	# Grip and stamina are separate (Orange, 15 Dec).
+	climber.grip = climber.tuning.max_grip
 	vitals.stamina = 0.0
 	await _frames(3)
-	_check(climber.grip <= climber.tuning.max_grip * climber.tuning.grip_cap_at_zero_stamina + 0.5,
-		"no stamina caps grip at %d%% (%.0f)" % [roundi(climber.tuning.grip_cap_at_zero_stamina * 100), climber.grip])
+	_check(climber.grip > climber.tuning.max_grip - 0.5, "no stamina doesn't cap grip (%.0f)" % climber.grip)
 	_check(not player.can_sprint and not player.can_jump, "exhausted: no sprint, no jump")
 	await _frames(int(Engine.physics_ticks_per_second * 3.0))
 	_check(vitals.stamina > 30.0 and player.can_sprint, "stamina comes back standing still (%.0f)" % vitals.stamina)
+
+	# Hotbar: starter belt, keys 1-5.
+	_check(inv.equipped_item() == &"climbing_axe", "starts with the ice axe in hand")
+	var heard: Array[StringName] = []
+	inv.equipped_changed.connect(func(id: StringName) -> void: heard.append(id))
+	inv.select_slot(2)
+	_check(inv.equipped_item() == &"flare_pistol" and heard.has(&"flare_pistol"), "3 takes the flare pistol")
+	var chalk_before: int = inv.count_in(inv.BELT, &"chalk")
+	climber.grip = 20.0
+	inv.select_slot(3)
+	_check(inv.count_in(inv.BELT, &"chalk") == chalk_before - 1 and inv.equipped_item() == &"flare_pistol",
+		"4 uses chalk without changing what's in hand")
+	inv.cycle_slot(1)
+	_check(inv.equipped_item() == &"climbing_axe", "the wheel skips consumables and wraps around")
 
 	# Items.
 	climber.grip = 20.0
