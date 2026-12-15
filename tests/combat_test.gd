@@ -276,8 +276,14 @@ func _look_at_rival(main: Node) -> void:
 ## Turns the camera until the crosshair (screen centre) sits on this point.
 func _aim_camera_at(main: Node, p: Vector3) -> void:
 	var rig: CameraRig = main.get_node("CameraRig")
+	# The camera moves in _process, which runs far less often than physics in the
+	# big world: snap it onto you and wait for real frames, not just physics ticks.
+	rig._focus = rig._target_focus()
+	rig._distance = rig._target_distance()
 	for i in 8:
 		await _frames(6)
+		await process_frame
+		await process_frame
 		var ray: Array = _pc._crosshair_ray()
 		var fwd: Vector3 = ray[1]
 		var to := (p - (ray[0] as Vector3)).normalized()
