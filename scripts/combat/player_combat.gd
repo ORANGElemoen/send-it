@@ -23,7 +23,8 @@ const ICE_AXE := &"climbing_axe"
 const ROCK := &"rocks"
 const FLARE_PISTOL := &"flare_pistol"
 ## Other names for the same things (the "Old ice axe" loot is &"ice_axe").
-const ALIASES: Dictionary[StringName, StringName] = {&"ice_axe": ICE_AXE, &"rock": ROCK}
+const ALIASES: Dictionary[StringName, StringName] = {&"ice_axe": ICE_AXE, &"rock": ROCK,
+	&"steel_axe": ICE_AXE, &"titanium_axe": ICE_AXE}
 ## Fallback slot keys until the hotbar exists.
 const SLOT_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3]
 const SLOT_ITEMS: Array[StringName] = [ICE_AXE, ROCK, FLARE_PISTOL]
@@ -35,6 +36,8 @@ var rocks := 0
 var ammo := 0
 ## What's in your hand.
 var equipped: StringName = &""
+## Which axe is in your hand (ice axe, steel or titanium from the learning bench).
+var axe_item: StringName = ICE_AXE
 var wielder: AxeWielder
 var feel: CombatFeel
 
@@ -65,6 +68,8 @@ func setup(rules: Combat, player_climber: Climber, ground_player: Player, flash:
 ## Hotbar hook: put this item in your hand. Returns false (and leaves your
 ## hands empty) for items that aren't weapons.
 func equip(item_id: StringName) -> bool:
+	if ALIASES.get(item_id, item_id) == ICE_AXE:
+		axe_item = item_id if item_id != &"ice_axe" else ICE_AXE
 	item_id = ALIASES.get(item_id, item_id)
 	var known := item_id in [&"", ICE_AXE, ROCK, FLARE_PISTOL]
 	if not known:
@@ -189,10 +194,11 @@ func throw_rock() -> ThrownRock:
 func swing_axe() -> bool:
 	if combat.time < _axe_ready_at or climber.mantling or _strike_at >= 0.0:
 		return false
-	equip(ICE_AXE)
+	if equipped != ICE_AXE:
+		equip(ICE_AXE)
 	_axe_ready_at = combat.time + combat.tuning.axe_cooldown_sec
 	_pay_grip()
-	var target := _axe_target(combat.tuning.axe_reach + 0.8)
+	var target := _axe_target(axe_reach() + 0.8)
 	if not player.climbing:
 		# Turn into the swing and step forward.
 		var dir := _aim_dir()
@@ -210,8 +216,8 @@ func swing_axe() -> bool:
 ## The moment the blade comes down: hit whoever is in reach in front of you.
 func _strike() -> void:
 	var from := Combat.body_pos(climber)
-	var target := _axe_target(combat.tuning.axe_reach)
-	var hit := target != null and combat.hit(target, Combat.AXE, from)
+	var target := _axe_target(axe_reach())
+	var hit := target != null and combat.hit(target, Combat.AXE, from, axe_damage_scale())
 	if not hit and player.climbing:
 		# Missed on the wall: the pick bites the rock.
 		var tip := wielder.pick_position()
@@ -222,6 +228,21 @@ func _strike() -> void:
 	elif target == null:
 		_flash.call("Swing! (nobody in reach)", Color("fff3e0"))
 	swung.emit(hit)
+
+
+## Reach of the axe in your hand: the titanium axe reaches further.
+func axe_reach() -> float:
+	return combat.tuning.axe_reach + (combat.tuning.titanium_axe_reach if axe_item == &"titanium_axe" else 0.0)
+
+
+## Grip damage multiplier of the axe in your hand (steel and titanium hit harder).
+func axe_damage_scale() -> float:
+	match axe_item:
+		&"steel_axe":
+			return combat.tuning.steel_axe_damage
+		&"titanium_axe":
+			return combat.tuning.titanium_axe_damage
+	return 1.0
 
 
 ## The nearest rival in reach. On foot they must be roughly in front of you

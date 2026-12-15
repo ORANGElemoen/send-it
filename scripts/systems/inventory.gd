@@ -42,6 +42,10 @@ var profile_path := DEFAULT_PROFILE
 ## True between leaving Base Camp (or starting the test wall) and extracting or going down.
 var in_expedition := false
 
+## False while you can't reach the stash: at Base Camp it lives in your tent's chest,
+## so the camp sets this false and the tent interior sets it true.
+var stash_open := true
+
 ## Which belt slot (0-4) is in your hands.
 var selected := 0
 
@@ -157,13 +161,19 @@ func items_in(c: int) -> Array:
 func capacity(c: int) -> int:
 	match c:
 		PACK:
-			return tuning.pack_slots
+			var l := get_node_or_null(^"/root/Learning")
+			return tuning.pack_slots + (int(l.call(&"pack_bonus_slots")) if l != null else 0)
 		POUCH:
 			return tuning.pouch_slots
 		BELT:
 			return BELT_SLOTS
 		_:
 			return tuning.stash_slots
+
+
+## Can you put things in or take things out of the stash right now?
+func stash_reachable() -> bool:
+	return stash_open and not in_expedition
 
 
 func used_slots(c: int) -> int:
@@ -235,7 +245,7 @@ func pack_has_room_for(item_id: StringName, count: int = 1) -> bool:
 func move(from: int, slot_index: int, to: int) -> bool:
 	if from == to or slot_index < 0 or slot_index >= _slots[from].size() or _slots[from][slot_index].is_empty():
 		return false
-	if in_expedition and (from == STASH or to == STASH):
+	if not stash_reachable() and (from == STASH or to == STASH):
 		return false
 	var s: Dictionary = _slots[from][slot_index]
 	var id: StringName = s.id

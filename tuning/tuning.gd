@@ -201,6 +201,28 @@ extends Resource
 ## Money a brand-new profile starts with.
 @export_range(0, 5000, 10) var starting_bolts: int = 250
 
+@export_group("Tent and learning")
+## Price of your own tent at Juniper's (its chest is your stash).
+@export_range(0, 5000, 10) var tent_price: int = 500
+## Bolts to learn one tier 2 / tier 3 entry at the learning bench.
+@export_range(0, 5000, 10) var learn_cost_tier_2: int = 150
+@export_range(0, 5000, 10) var learn_cost_tier_3: int = 400
+## Strong Grip: grip drain cut per level (0.1 = 10% slower).
+@export_range(0, 0.4, 0.01) var strong_grip_per_level: float = 0.1
+## Deep Lungs: extra max stamina per level (0.15 = +15%).
+@export_range(0, 0.5, 0.01) var deep_lungs_per_level: float = 0.15
+## Pack Mule: how much more you carry before a pack counts as heavy.
+@export_range(0, 1, 0.05) var pack_mule_bonus: float = 0.25
+## Extra pack slots from the big pack.
+@export_range(0, 12, 1) var big_pack_slots: int = 4
+## Grip back from liquid chalk (the chalk bucket refills it all).
+@export_range(0, 100, 1) var liquid_chalk_grip: float = 60.0
+@export_range(0, 100, 1) var trail_mix_stamina: float = 80.0
+## Steel and titanium axes: grip damage multiplier and extra reach (m).
+@export_range(1, 3, 0.05) var steel_axe_damage: float = 1.3
+@export_range(1, 3, 0.05) var titanium_axe_damage: float = 1.6
+@export_range(0, 1, 0.05) var titanium_axe_reach: float = 0.3
+
 @export_group("Debug")
 ## Grip never drains. Handy for testing a route layout.
 @export var infinite_grip: bool = false

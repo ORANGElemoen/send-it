@@ -6,7 +6,8 @@ extends RefCounted
 ## A choice is {"text": String, "next": node id ("" ends the talk),
 ## "action": optional action string run before moving on}.
 ## Actions: "accept:<quest>", "turn_in:<quest>", "buy:<item>:<price>",
-## "sell:<item>", "bet:<amount>", "travel".
+## "sell:<item>", "bet:<amount>", "travel", "buy_tent".
+## Juniper only sells what the learning bench has unlocked (Learning.unlocked_items).
 ## Quest lists and the shop are built on the fly from the quest log and stash.
 
 const SHOP := [
@@ -30,6 +31,22 @@ static func node(npc_id: StringName, id: String) -> Dictionary:
 	return {"text": "...", "choices": [_bye()]}
 
 
+## The Learning autoload (tent and learning bench), or null if it isn't loaded.
+static func learning() -> Node:
+	return (Engine.get_main_loop() as SceneTree).root.get_node_or_null(^"Learning")
+
+
+## What Juniper sells right now: [[item id, price], ...].
+static func shop() -> Array:
+	var l := learning()
+	if l == null:
+		return SHOP
+	var out: Array = []
+	for id: StringName in l.call(&"unlocked_items"):
+		out.append([id, LearnTree.price(id)])
+	return out
+
+
 ## Runs an action and returns a line to show the player ("" for none).
 ## `quests` is the Quests autoload.
 static func act(action: String, quests: Node) -> String:
@@ -48,6 +65,12 @@ static func act(action: String, quests: Node) -> String:
 		"buy":
 			var item := StringName(parts[1])
 			var price := int(parts[2])
+			var l := learning()
+			if l != null and bool(l.call(&"is_upgrade", item)):
+				if not EconomyLink.spend_money(price):
+					return "Not enough money for that."
+				l.call(&"grant_upgrade", item)
+				return "Bought the %s. It's yours for good." % EconomyLink.item_name(item)
 			if EconomyLink.buy_item(item, price):
 				return "Bought %s for %d Bolts." % [EconomyLink.item_name(item), price]
 			return "Not enough money for that."
@@ -59,6 +82,15 @@ static func act(action: String, quests: Node) -> String:
 			return "You don't have that."
 		"bet":
 			return _roll(int(parts[1]))
+		"buy_tent":
+			var l := learning()
+			if l == null:
+				return ""
+			if bool(l.get(&"owns_tent")):
+				return "You've already got a tent."
+			if l.call(&"buy_tent"):
+				return "Bought a tent! It's pitched among the south-west tents. Your stash is in its chest."
+			return "Not enough money for a tent."
 	return ""
 
 
@@ -94,16 +126,20 @@ static func _juniper(id: String) -> Dictionary:
 					{"text": "Let me see your gear.", "next": "buy"},
 					{"text": "I've got stuff to sell.", "next": "sell"},
 					{"text": "Need a hand with anything?", "next": "quests"},
+					_tent_choice(),
 					{"text": "Bye.", "next": ""},
 				]}
 		"buy":
 			var choices: Array = []
-			for entry: Array in SHOP:
+			for entry: Array in shop():
 				var item: StringName = entry[0]
 				choices.append({"text": "Buy %s  (%d Bolts)" % [EconomyLink.item_name(item), entry[1]],
 					"next": "buy", "action": "buy:%s:%d" % [item, entry[1]]})
 			choices.append({"text": "Back", "next": "start"})
-			return {"text": "You have %d Bolts. What'll it be?" % EconomyLink.money(), "choices": choices}
+			var intro := "You have %d Bolts. What'll it be?" % EconomyLink.money()
+			if learning() != null:
+				intro += "\nLearn blueprints at the bench in your tent and I'll stock better gear."
+			return {"text": intro, "choices": choices}
 		"sell":
 			var choices: Array = []
 			for item in SELLABLE:
@@ -116,7 +152,19 @@ static func _juniper(id: String) -> Dictionary:
 			return {"text": text, "choices": choices}
 		"quests":
 			return _quest_menu(&"juniper", "Just the one thing.", "start")
+		"tent_owned":
+			return {"text": "Pitched it myself. The chest holds your stash, the cot fixes you up, "
+				+ "and the bench is where you learn the good stuff.",
+				"choices": [{"text": "Back", "next": "start"}]}
 	return _juniper("start")
+
+
+## Juniper's tent offer, or a harmless line once you own one.
+static func _tent_choice() -> Dictionary:
+	var l := learning()
+	if l == null or bool(l.get(&"owns_tent")):
+		return {"text": "How's my tent holding up?", "next": "tent_owned"}
+	return {"text": "Buy a tent  (%d Bolts)" % int(l.call(&"tent_price")), "next": "start", "action": "buy_tent"}
 
 
 # --- Lucky Ray: dice stall ------------------------------------------------------

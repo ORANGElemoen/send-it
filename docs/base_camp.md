@@ -16,7 +16,7 @@ can stand around without crowding.
 | Lucky Ray's Dice | east | Lucky Ray: dice gambling |
 | Canyon Shuttle (van) and road | south-east | Dusty: ride to the canyon |
 | Camp Boulder (4 m, V0) | far north, behind the board | practice climb, a quest |
-| Tents | round the edge | (future: your own tent = stash) |
+| Tents | round the edge | your own tent (south-west), bought from Juniper: stash chest, cot, learning bench. See `docs/tent.md` |
 
 The road leaves camp through a gate you can't walk past: the van is the only way out.
 
@@ -65,7 +65,8 @@ Canyon grades for quests: Practice Slab V1, Start Wall V3, Red Spire V4, Extract
 Base Camp never stores money itself. `EconomyLink` calls the economy system's `Inventory`
 autoload (add_money, spend_money, get_money, add_item, has_item, remove_item, item_info,
 sell_item, buy_item, end_expedition; the canyon scene starts the expedition itself). Money is in **Bolts** everywhere.
-Press I at camp to move things between stash, pack and pouch before a run.
+Your stash is the chest in your own tent (see `docs/tent.md`): pack for a run in there.
+Juniper only sells what the learning bench has unlocked (`Learning.is_unlocked`).
 
 ## A run
 The van starts a run (`main.gd` calls `Expedition.attach`). Only topping out the Extraction Tower
@@ -74,7 +75,6 @@ exploring. Going down, pressing R, or riding back (B twice)
 before extracting loses the pack, never the pouch.
 
 ## Ideas for next [Suggestion]
-- Your own tent as the stash and loadout screen.
 - Quest chains per NPC, and daily "route of the day" bounties on the board.
 - A barter stall that swaps items for items (no money), and rival climbers hanging out in camp.
 - Save quest progress to disk.

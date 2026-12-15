@@ -53,11 +53,11 @@ func bind(p: Player, c: Climber) -> void:
 ## Full health and stamina, e.g. after waking up at Base Camp.
 func reset() -> void:
 	health = tuning.max_health
-	stamina = tuning.max_stamina
+	stamina = max_stamina()
 	exhausted = false
 	is_downed = false
 	health_changed.emit(health, tuning.max_health)
-	stamina_changed.emit(stamina, tuning.max_stamina)
+	stamina_changed.emit(stamina, max_stamina())
 
 
 func health_ratio() -> float:
@@ -65,7 +65,7 @@ func health_ratio() -> float:
 
 
 func stamina_ratio() -> float:
-	return clampf(stamina / tuning.max_stamina, 0.0, 1.0)
+	return clampf(stamina / max_stamina(), 0.0, 1.0)
 
 
 func is_injured() -> bool:
@@ -73,7 +73,7 @@ func is_injured() -> bool:
 
 
 func is_heavy() -> bool:
-	return Inventory.carried_weight() >= tuning.heavy_pack_kg
+	return Inventory.carried_weight() >= tuning.heavy_pack_kg * _learning(&"heavy_pack_scale")
 
 
 ## The most grip you can have right now, as a share of max grip.
@@ -114,6 +114,17 @@ func spend_stamina(amount: float) -> void:
 
 
 ## Effect of using an item (ItemDB "use"). Returns false if it would do nothing.
+## Max stamina, with the Deep Lungs skill from the learning bench.
+func max_stamina() -> float:
+	return tuning.max_stamina * _learning(&"stamina_scale")
+
+
+## A skill multiplier from the Learning autoload (1.0 if it isn't loaded).
+func _learning(method: StringName) -> float:
+	var l := get_node_or_null(^"/root/Learning")
+	return float(l.call(method)) if l != null else 1.0
+
+
 func apply_item(use: String) -> bool:
 	match use:
 		"grip":
@@ -121,11 +132,20 @@ func apply_item(use: String) -> bool:
 				return false
 			climber.grip = minf(climber.grip + tuning.chalk_grip, climber.tuning.max_grip)
 		"stamina":
-			if stamina >= tuning.max_stamina - 0.5:
+			if stamina >= max_stamina() - 0.5:
 				return false
 			restore_stamina(tuning.energy_bar_stamina)
+		"grip_big", "grip_full":
+			if not is_instance_valid(climber) or climber.grip >= climber.tuning.max_grip * grip_cap() - 0.5:
+				return false
+			var add := tuning.liquid_chalk_grip if use == "grip_big" else climber.tuning.max_grip
+			climber.grip = minf(climber.grip + add, climber.tuning.max_grip * grip_cap())
+		"stamina_big":
+			if stamina >= max_stamina() - 0.5:
+				return false
+			restore_stamina(tuning.trail_mix_stamina)
 		"stamina_small":
-			if stamina >= tuning.max_stamina - 0.5:
+			if stamina >= max_stamina() - 0.5:
 				return false
 			restore_stamina(tuning.water_stamina)
 		"heal_small":
@@ -149,7 +169,7 @@ func _physics_process(delta: float) -> void:
 	var was := exhausted
 	if stamina <= 0.0:
 		exhausted = true
-	elif stamina >= tuning.max_stamina * tuning.exhausted_until:
+	elif stamina >= max_stamina() * tuning.exhausted_until:
 		exhausted = false
 	if was != exhausted:
 		exhausted_changed.emit(exhausted)
@@ -193,10 +213,10 @@ func _sync_climber() -> void:
 
 
 func _set_stamina(v: float) -> void:
-	var nv := clampf(v, 0.0, tuning.max_stamina)
+	var nv := clampf(v, 0.0, max_stamina())
 	if not is_equal_approx(nv, stamina):
 		stamina = nv
-		stamina_changed.emit(stamina, tuning.max_stamina)
+		stamina_changed.emit(stamina, max_stamina())
 
 
 func _on_landed(fall_m: float, _hard: bool) -> void:

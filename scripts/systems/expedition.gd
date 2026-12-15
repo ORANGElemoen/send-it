@@ -11,6 +11,7 @@ static func attach(scene: Node, player: Player, climber: Climber, start := true)
 		Inventory.begin_expedition()
 	Vitals.reset()
 	Vitals.bind(player, climber)
+	Expedition.apply_skills(climber)
 	var hud := VitalsHud.new()
 	hud.player = player
 	hud.climber = climber
@@ -29,3 +30,10 @@ static func attach(scene: Node, player: Player, climber: Climber, start := true)
 			Inventory.equipped_changed.connect(Callable(pc, &"equip"))
 			pc.call(&"equip", Inventory.equipped_item())
 	return hud
+
+
+## Skills learned at the tent's learning bench that change how this climber climbs.
+static func apply_skills(climber: Climber) -> void:
+	var learning := climber.get_node_or_null(^"/root/Learning")
+	if learning != null:
+		climber.drain_scale = float(learning.call(&"grip_drain_scale"))

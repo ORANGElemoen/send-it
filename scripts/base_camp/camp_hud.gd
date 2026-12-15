@@ -12,8 +12,24 @@ var _quests: Label
 var _prompt: Label
 var _message: Label
 var _hint: Label
+var _title: Label
 var _grip: Hud.GripMeter
 var _msg_tween: Tween
+
+
+## Big title top-left ("YOUR TENT" inside your tent).
+var title_text := "BASE CAMP"
+## Controls line bottom-left.
+var hint_text := HINT
+
+
+## Changes the title and controls line (the tent uses its own).
+func set_texts(title: String, hint: String) -> void:
+	title_text = title
+	hint_text = hint
+	if _title != null:
+		_title.text = title
+		_hint.text = hint
 
 
 func setup(climber: Climber) -> void:
@@ -27,10 +43,10 @@ func _ready() -> void:
 	_grip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_grip)
 
-	var title := _label(30, HORIZONTAL_ALIGNMENT_LEFT, Color("ffb35c"))
-	title.text = "BASE CAMP"
-	title.position = Vector2(24, 16)
-	add_child(title)
+	_title = _label(30, HORIZONTAL_ALIGNMENT_LEFT, Color("ffb35c"))
+	_title.text = title_text
+	_title.position = Vector2(24, 16)
+	add_child(_title)
 	_money = _label(22, HORIZONTAL_ALIGNMENT_LEFT, Color("f2c14e"))
 	_money.position = Vector2(24, 56)
 	add_child(_money)
@@ -56,7 +72,7 @@ func _ready() -> void:
 	_hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_hint.position = Vector2(24, -86)
 	_hint.size = Vector2(1000, 70)
-	_hint.text = HINT
+	_hint.text = hint_text
 	_hint.modulate.a = 0.75
 	add_child(_hint)
 

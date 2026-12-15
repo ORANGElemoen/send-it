@@ -81,7 +81,9 @@ Full design and API in `docs/systems.md`. Orange confirmed (15 Dec 2026): **goin
 the pack; the 2-slot chalk pouch is always safe.** Cash found on a run is an item ("Loose
 Bolts") in the pack until you extract, so it can be lost; put it in the pouch to keep it.
 - Currency **Bolts**, kept in the wallet (never lost). Starts at 250.
-- Pack 12 slots, pouch 2 slots (max 2 kg each), stash 60 slots at Base Camp.
+- Pack 12 slots, pouch 2 slots (max 2 kg each), stash 60 slots in your tent's chest at Base Camp.
+- [Built] Your own tent (500 Bolts from Juniper): stash chest, cot, and a learning bench where Bolts
+  buy blueprints (unlock better gear in the shop) and skills, in tiers. Details in `docs/tent.md`.
 - Pack weight = climber's carried weight (grip drain), also drains stamina; 18 kg+ = no sprint.
 - Health 100: hard landings hurt, ground combat calls `Vitals.damage()`. Injured under 30%.
 - Stamina 100: sprint, jump, climbing drain it. Grip and stamina are separate (Orange, 15 Dec).

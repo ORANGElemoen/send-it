@@ -74,7 +74,7 @@ func in_grace(c: Climber) -> bool:
 
 
 ## Applies a hit coming from `from`. Returns false if fairness rules blocked it.
-func hit(c: Climber, kind: StringName, from: Vector3) -> bool:
+func hit(c: Climber, kind: StringName, from: Vector3, damage_scale := 1.0) -> bool:
 	var why := protected_reason(c)
 	if why != "":
 		hit_blocked.emit(c, why)
@@ -89,6 +89,7 @@ func hit(c: Climber, kind: StringName, from: Vector3) -> bool:
 		damage = tuning.axe_grip_damage
 	elif kind == GUN:
 		damage = tuning.gun_grip_damage
+	damage *= damage_scale
 	c.grip = maxf(c.grip - damage, 0.0)  # the climber slips by itself at zero
 	if kind == AXE:
 		var side := signf((body_pos(c) - from).dot(c.right))

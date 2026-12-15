@@ -32,6 +32,9 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
   live in `camp_dialogue.gd`, quests in the `Quests` autoload (`quest_log.gd`). Money and
   items only go through `EconomyLink`, which forwards to the economy's `Inventory` autoload.
   Design: `docs/base_camp.md`.
+- `scripts/tent/` + `scenes/tent_interior.tscn`: your tent (bought from Juniper), its stash chest,
+  cot and learning bench; autoload `Learning` owns tent ownership, learned blueprints/skills and
+  `is_unlocked(item_id)` for shops. Tree in `learn_tree.gd`. Design: `docs/tent.md`.
 - `assets/<category>/<pack>/`: third-party assets, one flat folder per pack. Add each to `CREDITS.md`
   with its licence (only CC0 or MIT-style) and to the catalogue in `docs/assets.md`.
 - `scenes/map/` + `scripts/map/`: the 1 km world. `world_terrain.gd` (Terrain node in `main.tscn`)
@@ -74,6 +77,7 @@ godot --headless --path . --script res://tests/smoke_test.gd  # must print SMOKE
 godot --headless --path . --script res://tests/base_camp_test.gd  # BASE CAMP TEST PASSED
 godot --headless --path . --script res://tests/systems_test.gd  # must print SYSTEMS TEST PASSED
 godot --headless --path . --script res://tests/ui_test.gd  # must print UI TEST PASSED
+godot --headless --path . --script res://tests/tent_test.gd  # must print TENT TEST PASSED
 godot --path .                                              # play
 ```
 

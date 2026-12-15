@@ -20,6 +20,9 @@ func _run() -> void:
 	inv.profile_path = "user://test_profile.cfg"
 	inv.reset_profile()
 	inv.clear_all()  # start with nothing, to count what the traders do
+	var learning: Node = root.get_node("Learning")
+	learning.save_path = "user://test_learning.cfg"
+	learning.reset()
 	_quests = root.get_node("Quests")
 	_quests.reset()
 	_camp = load("res://scenes/base_camp.tscn").instantiate()
@@ -112,12 +115,14 @@ func _run() -> void:
 	inv.end_expedition()
 	_check(EconomyLink.has_item(&"lost_camera"), "loot carried out of the canyon lands in the stash")
 
-	# Pack two chalk, then Dusty: ride to the canyon.
+	# Pack two chalk (from the stash, as if in your tent), then Dusty: ride to the canyon.
 	inv.add_item(&"chalk", 2)
+	inv.stash_open = true
 	for i in inv.slots(inv.STASH).size():
 		if inv.slots(inv.STASH)[i].id == &"chalk":
 			inv.move(inv.STASH, i, inv.PACK)
 			break
+	inv.stash_open = false
 	var dusty := _npc(&"dusty")
 	await _walk_to(dusty)
 	_camp.talk_to(dusty)

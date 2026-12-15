@@ -176,9 +176,14 @@ func _section(parent: Control, c: int, columns: int, scroll := false) -> void:
 func _refresh() -> void:
 	if not is_open:
 		return
-	var away := Inventory.in_expedition
+	var away := not Inventory.stash_reachable()
 	_money.text = str(Wallet.get_money())
-	_status.text = "On expedition: stash is back at Base Camp" if away else "At Base Camp: pack for the next run"
+	if Inventory.in_expedition:
+		_status.text = "On expedition: stash is back at Base Camp"
+	elif away:
+		_status.text = "Your stash is in your tent's chest"
+	else:
+		_status.text = "In your tent: pack for the next run"
 	for c in 4:
 		_heads[c].text = TITLES[c] + "   " + _head_info(c)
 		for child in _grids[c].get_children():
@@ -279,7 +284,7 @@ func _refresh_detail() -> void:
 		if to == c:
 			continue
 		var ok: bool = Inventory.room_for(to, s.id) > 0 \
-			and not (Inventory.in_expedition and (to == Inventory.STASH or c == Inventory.STASH))
+			and not (not Inventory.stash_reachable() and (to == Inventory.STASH or c == Inventory.STASH))
 		_button("To %s" % Inventory.NAMES[to], _move.bind(c, slot, to), not ok)
 
 
