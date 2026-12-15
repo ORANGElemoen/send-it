@@ -154,6 +154,12 @@ old lifts, lookout posts, summit platforms. Open and interconnected, with visibl
     the edge is a slog, not a running track.
   - **Three caves** in the ridge (`cave.gd`): a tunnel, a lit chamber with loot, and a 39 m
     climbing shaft up the back wall to a crystal grotto with rare loot.
+    Each chamber also has a hole in the floor with a ramp down to a **pitch-black hall** 26 m
+    underground, with a 17 m climb up its far wall to an alcove with rare loot. Daylight fades out
+    as you go down (`underground.gd`), so you need the **headlamp**: L turns it on, one battery is
+    3 minutes of light and the next goes in by itself (`scripts/systems/headlamp.gd`, numbers in
+    the Headlamp tuning group). A headlamp and batteries lie by each cave entrance; batteries are
+    common loot; new profiles start with a headlamp and two batteries.
   - Forest: about 12,000 MegaKit pines and broadleaf trees with ferns, grass, flowers and
     mushrooms underneath; past 160 m they swap to cheap cone stand-ins.
 - [Built] **Stages and routes** (`scenes/map/`, placed in `map_stages.tscn`; the terrain

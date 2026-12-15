@@ -170,7 +170,7 @@ static func flag(parent: Node3D, pos: Vector3, col: Color, height: float = 3.0) 
 
 ## Loot by tier: [item id in ItemDB, how many].
 const LOOT := {
-	1: [[&"energy_bar", 2], [&"chalk", 2], [&"water", 1], [&"bandage", 2], [&"bolts", 40]],
+	1: [[&"energy_bar", 2], [&"chalk", 2], [&"water", 1], [&"bandage", 2], [&"bolts", 40], [&"battery", 2]],
 	2: [[&"rope", 1], [&"first_aid", 1], [&"old_watch", 1], [&"bolts", 120]],
 	3: [[&"geode", 1], [&"bolts", 350]],
 }
@@ -179,6 +179,17 @@ const LOOT := {
 ## A spot with loot to pick up, in the "loot_spots" group.
 ## tier: 1 common, 2 good, 3 rare.
 static func loot_spot(parent: Node3D, pos: Vector3, tier: int) -> Marker3D:
+	var items: Array = LOOT[tier]
+	var item: Array = items[absi(hash(pos)) % items.size()]
+	return _spot(parent, pos, tier, item[0], item[1])
+
+
+## A loot spot with one particular item (tier 1), like the headlamp in each cave.
+static func item_spot(parent: Node3D, pos: Vector3, id: StringName, count: int) -> Marker3D:
+	return _spot(parent, pos, 1, id, count)
+
+
+static func _spot(parent: Node3D, pos: Vector3, tier: int, id: StringName, count: int) -> Marker3D:
 	var spot := Marker3D.new()
 	spot.position = pos
 	spot.set_meta("tier", tier)
@@ -186,11 +197,7 @@ static func loot_spot(parent: Node3D, pos: Vector3, tier: int) -> Marker3D:
 	parent.add_child(spot)
 	if Engine.is_editor_hint():
 		return spot
-	var items: Array = LOOT[tier]
-	var item: Array = items[absi(hash(pos)) % items.size()]
 	var loot := LootCache.new()
-	var id: StringName = item[0]
-	var count: int = item[1]
 	loot.item_name = "Cash tin" if id == &"bolts" else ItemDB.display_name(id)
 	loot.weight_kg = ItemDB.weight(id) * count
 	loot.value = ItemDB.value(id) * count

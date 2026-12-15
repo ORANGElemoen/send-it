@@ -168,6 +168,7 @@ func build() -> void:
 	var ground := get_node_or_null(ground_path) as Node3D
 	if ground != null:
 		ground.visible = false  # the terrain is the floor now
+		ground.position.y = -300.0  # and its endless plane mustn't cap the caves' dark pitches
 	print_verbose("WorldTerrain: heights %d ms, meshes %d ms, forest %d ms (%d trees)" % [t1 - t0, t2 - t1, Time.get_ticks_msec() - t2, forest.tree_count])
 
 

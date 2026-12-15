@@ -24,6 +24,8 @@ var _pointers: Dictionary[MapStage, Control] = {}
 ## True after the summit teleport, until you're back near the ground, so a
 ## test teleport never counts as extracting.
 var _summit_preview := false
+## Fades the daylight out in the caves' dark pitches.
+var underground: Underground
 
 
 func _ready() -> void:
@@ -33,6 +35,11 @@ func _ready() -> void:
 	if _player != null:
 		_start = _player.global_position
 	_build_pointers()
+	underground = Underground.new()
+	underground.name = "Underground"
+	underground.player = _player
+	underground.stages = self
+	add_child(underground)
 
 
 ## Every stage: this node's children, then any other (the caves).

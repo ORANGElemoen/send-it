@@ -38,6 +38,7 @@ func _run() -> void:
 	_check(player.is_on_floor(), "player stands on the ground")
 	_check_world()
 	await _check_map(player)
+	await _check_dark_pitch(player)
 	player.global_position.x = 0.0  # line up with the route
 	await _frames(5)
 	var p0 := player.global_position
@@ -360,6 +361,54 @@ func _check_map(player: Player) -> void:
 ## on a 2.5 m grid through places a person fits, never stepping up more than
 ## a slope you can walk. The valley, the shelf and the terraces are reachable
 ## on foot; High Camp and the summit are only reachable by climbing.
+## Each cave has a ramp down to a pitch-black hall; the headlamp lights it and eats batteries.
+func _check_dark_pitch(player: Player) -> void:
+	var map: MapStages = _main.get_node("MapStages")
+	var cave: Cave = null
+	for s in map.stages():
+		if s is Cave:
+			cave = s
+			break
+	_check(cave != null and cave.dark_face() != null, "the cave has a climbing route in its dark hall")
+	var rig: CameraRig = _main.get_node("CameraRig")
+	var down := cave.global_basis.z  # the ramp runs towards the cave's +z
+	rig.yaw = atan2(-down.x, -down.z)
+	var x := (Cave.RAMP_X.x + Cave.RAMP_X.y) * 0.5
+	player.teleport(cave.to_global(Vector3(x, 0.1, Cave.RAMP_Z.x + 1.0)))
+	_check(not map.underground.is_underground(player.global_position), "the chamber floor is not underground")
+	player.debug_move = Vector2(0, -1)
+	await _until(func() -> bool: return cave.to_local(player.global_position).y < Cave.DARK_FLOOR + 0.5, 120 * 20)
+	var local := cave.to_local(player.global_position)
+	_check(local.y < Cave.DARK_FLOOR + 0.5 and not player.climbing,
+			"you can walk down the ramp into the dark hall (%.1f m below the cave floor)" % -local.y)
+	_check(map.underground.is_underground(player.global_position), "the dark hall counts as underground")
+	await _frames(240)
+	_check(map.underground.dark > 0.95, "daylight fades out underground (%.2f)" % map.underground.dark)
+	player.debug_move = Vector2.ZERO
+	# The headlamp: new profiles start with one and two batteries.
+	var lamp: Headlamp = _main.find_children("*", "Headlamp", true, false)[0]
+	var inv: Node = root.get_node("Inventory")
+	Headlamp.charge = 0.0
+	var spare: int = inv.carried_count(&"battery")
+	_check(lamp.has_lamp() and spare >= 1, "you carry a headlamp and batteries (%d)" % spare)
+	_check(lamp.toggle() and inv.carried_count(&"battery") == spare - 1, "L turns the headlamp on and puts a battery in")
+	Headlamp.charge = 0.05
+	await _frames(30)
+	_check(lamp.on and inv.carried_count(&"battery") == spare - 2, "a flat battery is swapped for a spare")
+	while inv.consume_carried(&"battery"):
+		pass
+	Headlamp.charge = 0.05
+	await _frames(30)
+	_check(not lamp.on, "with no batteries left the headlamp goes out")
+	_check(not lamp.toggle(), "and won't turn on again without batteries")
+	inv.add_item(&"battery", 2)
+	_check(lamp.toggle(), "a new battery gets it going again")
+	lamp.toggle()
+	map.teleport(-1)
+	await _frames(240)
+	_check(map.underground.dark < 0.05, "daylight comes back outside")
+
+
 func _check_open_world(player: Player, map: MapStages) -> void:
 	const STEP := 2.5
 	var space := player.get_world_3d().direct_space_state

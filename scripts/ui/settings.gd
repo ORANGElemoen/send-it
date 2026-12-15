@@ -34,6 +34,7 @@ const ACTION_NAMES := {
 	&"inventory": "Inventory",
 	&"quick_chalk": "Quick chalk",
 	&"quick_heal": "Quick heal",
+	&"headlamp": "Headlamp on / off",
 	&"throw_rock": "Throw rock",
 	&"axe_swing": "Swing ice axe",
 	&"fire_gun": "Fire flare pistol",

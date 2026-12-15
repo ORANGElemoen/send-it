@@ -30,6 +30,7 @@ func _enter_tree() -> void:
 	_keys("inventory", [KEY_I])
 	_keys("quick_chalk", [KEY_Q])
 	_keys("quick_heal", [KEY_H])
+	_keys("headlamp", [KEY_L])
 	# Hotbar: 1-5 pick a belt slot, the mouse wheel cycles weapons and tools.
 	for i in 5:
 		_keys(StringName("hotbar_%d" % (i + 1)), [KEY_1 + i])

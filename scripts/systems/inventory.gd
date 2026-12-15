@@ -32,7 +32,7 @@ const BELT_SLOTS := 5
 const NAMES: Array[String] = ["pack", "pouch", "stash", "belt"]
 
 const DEFAULT_PROFILE := "user://profile.cfg"
-const STARTER_PACK: Dictionary[StringName, int] = {&"energy_bar": 1}
+const STARTER_PACK: Dictionary[StringName, int] = {&"energy_bar": 1, &"headlamp": 1, &"battery": 2}
 const STARTER_BELT: Array[StringName] = [&"climbing_axe", &"rocks", &"flare_pistol", &"chalk", &"bandage"]
 const STARTER_STASH: Dictionary[StringName, int] = {&"chalk": 3, &"energy_bar": 2, &"water": 1, &"first_aid": 1,
 	&"climbing_axe": 1, &"flare_pistol": 1, &"rocks": 1}
@@ -102,6 +102,22 @@ func remove_item(item_id: StringName, count: int = 1) -> bool:
 			break
 	_changed()
 	return true
+
+
+## How many of an item you carry on this trip (belt, pouch and pack, not the stash).
+func carried_count(item_id: StringName) -> int:
+	return count_in(BELT, item_id) + count_in(POUCH, item_id) + count_in(PACK, item_id)
+
+
+## Uses up one carried item (pack first, then belt, then pouch) without its "use"
+## effect, like a battery going into the headlamp. False if you carry none.
+func consume_carried(item_id: StringName) -> bool:
+	for c in [PACK, BELT, POUCH]:
+		if _remove(c, item_id, 1) > 0:
+			item_used.emit(item_id)
+			_changed()
+			return true
+	return false
 
 
 ## Sells from your things (stash first) at the item's value. Returns money earned.
