@@ -61,6 +61,9 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
 - `scripts/ui/`: pause menu and settings (autoloads `Settings`, `PauseMenu`; shared look in
   `MenuStyle`). Hint labels call `Settings.register_tip(label)` so the tips toggle hides them;
   class_name scripts reach autoloads via `get_node(^"/root/Settings")` so tests compile.
+- World map (M): `scripts/map/world_map_screen.gd` (added by `Expedition.attach` when the scene has a
+  `WorldTerrain`) and autoload `MapData` (`map_memory.gd`: visited places and your pins, `user://map.cfg`).
+  New stages count as visited by name (`stage_name`); the compass and floating markers consult `MapData`.
 - `scripts/game.gd` (autoload `Game`): input actions are registered in code, not project settings.
 
 ## Conventions
@@ -82,6 +85,7 @@ godot --headless --path . --script res://tests/ui_test.gd  # must print UI TEST 
 godot --headless --path . --script res://tests/tent_test.gd  # must print TENT TEST PASSED
 godot --headless --path . --script res://tests/tutorial_test.gd  # TUTORIAL TEST PASSED
 godot --headless --path . --script res://tests/inventory_test.gd  # INVENTORY TEST PASSED
+godot --headless --path . --script res://tests/world_map_test.gd  # WORLD MAP TEST PASSED
 godot --path .                                              # play
 ```
 

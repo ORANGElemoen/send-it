@@ -17,6 +17,17 @@ static func attach(scene: Node, player: Player, climber: Climber, start := true)
 	hud.climber = climber
 	scene.add_child(hud)
 	scene.add_child(InventoryScreen.new())
+	# The world map (M), in scenes with the 1 km world.
+	var terrain := scene.find_children("*", "WorldTerrain", true, false)
+	if not terrain.is_empty():
+		var map := WorldMapScreen.new()
+		map.name = "WorldMap"
+		map.player = player
+		map.terrain = terrain[0] as WorldTerrain
+		var st := scene.find_children("*", "MapStages", true, false)
+		if not st.is_empty():
+			map.stages = st[0] as MapStages
+		scene.add_child(map)
 	# Combat: hits on the ground cost health (on a wall they only drain grip).
 	var world := scene.get_node_or_null(^"CombatWorld") as CombatWorld
 	if world != null and world.combat != null:

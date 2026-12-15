@@ -11,6 +11,9 @@ extends Node3D
 const TELEPORTS: Array[String] = ["Practice Slab", "Abandoned Camp", "Boulder Field", "Red Spire", "Lookout Hut"]
 ## Markers show for places closer than this.
 const POINTER_RANGE := 450.0
+## A stage marker only floats when the place is this close (pixels, sideways)
+## to the middle of the screen.
+const FOCUS_PX := 160.0
 
 @export var player_path: NodePath
 ## Optional: turns the camera to face the stage after a teleport.
@@ -189,15 +192,34 @@ func _build_pointers() -> void:
 		_pointers[s] = mark
 
 
-## Markers float over the stages; ones out of view are not shown.
+## Only one stage marker floats at a time: the place you are looking most
+## straight at (near the middle of the screen), and only if you've been there
+## before (the extraction always counts). Pins from the map (M) float on their own.
 func _update_pointers() -> void:
 	var cam := get_viewport().get_camera_3d()
+	var md := get_node_or_null(^"/root/MapData") as MapMemory
+	var mid := get_viewport().get_visible_rect().size * 0.5
+	var best: MapStage = null
+	var best_off := FOCUS_PX
 	for s in _pointers:
 		var mark := _pointers[s]
+		mark.visible = false
+		if cam == null or _player.climbing:
+			continue
+		if md != null and not md.is_visited(s.stage_name) and not s.has_method("summit_point"):
+			continue
 		var d := Vector2(_player.global_position.x - s.global_position.x, _player.global_position.z - s.global_position.z).length()
 		var pos := s.global_position + Vector3.UP * 9.0
-		mark.visible = cam != null and d > s.radius + 4.0 and d < POINTER_RANGE and not _player.climbing and not cam.is_position_behind(pos)
-		if mark.visible:
-			(mark.get_node(^"Distance") as Label).text = "%d m" % roundi(d)
-			var at := cam.unproject_position(pos)
-			mark.position = Vector2(at.x, maxf(at.y, 150.0))
+		if d <= s.radius + 4.0 or d >= POINTER_RANGE or cam.is_position_behind(pos):
+			continue
+		var off := absf(cam.unproject_position(pos).x - mid.x)
+		if off < best_off:
+			best_off = off
+			best = s
+	if best != null:
+		var mark := _pointers[best]
+		mark.visible = true
+		var d := Vector2(_player.global_position.x - best.global_position.x, _player.global_position.z - best.global_position.z).length()
+		(mark.get_node(^"Distance") as Label).text = "%d m" % roundi(d)
+		var at := cam.unproject_position(best.global_position + Vector3.UP * 9.0)
+		mark.position = Vector2(at.x, maxf(at.y, 150.0))

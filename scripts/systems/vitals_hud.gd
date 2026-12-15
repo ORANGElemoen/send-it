@@ -6,6 +6,8 @@ extends CanvasLayer
 ## you get hurt and the "you went down" card.
 
 const MARGIN := 20.0
+## Found places further than this (metres) stay off the compass; the map (M) has them all.
+const NEAR_PLACES := 250.0
 
 var player: Player
 var climber: Climber
@@ -236,13 +238,18 @@ class HudView extends Control:
 		# Markers: icons only. Off the strip they're hidden (the extraction stays pinned
 		# to the edge), icons that would overlap keep the more important one (extraction,
 		# then the nearest), and only the one you're facing gets its name and distance.
+		# Only places you have found (MapData) and that are near; the extraction always.
 		var me := hud.player.global_position if is_instance_valid(hud.player) else cam.global_position
+		var md := hud.get_node_or_null(^"/root/MapData") as MapMemory
 		var shown: Array[Dictionary] = []
 		for mk in _markers:
 			var node: Node3D = mk.node
 			if not is_instance_valid(node):
 				continue
 			var to: Vector3 = node.global_position - me
+			if not mk.extraction and ((md != null and not md.is_visited(mk.place)) \
+					or Vector2(to.x, to.z).length() > VitalsHud.NEAR_PLACES):
+				continue
 			var d := wrapf(atan2(to.x, -to.z) - heading, -PI, PI)
 			var edge := absf(d) > half
 			if edge and not mk.extraction:
@@ -287,24 +294,54 @@ class HudView extends Control:
 			draw_style_box(UiStyle.panel(UiStyle.INK_SOFT, 10), lr)
 			UiStyle.text(self, Vector2(lr.position.x, lr.position.y + 15), label, 12,
 				col.lightened(0.3), HORIZONTAL_ALIGNMENT_CENTER, lw)
+		# Your map pins (M): always shown, in their colour, each with its distance
+		# (a distance is left out where it would overlap another).
+		if md != null:
+			var used: Array[float] = []
+			if not faced.is_empty():
+				used.append(float(faced.x))
+			for i in md.markers.size():
+				var to: Vector3 = (md.markers[i].pos as Vector3) - me
+				var d := wrapf(atan2(to.x, -to.z) - heading, -PI, PI)
+				var edge := absf(d) > half
+				var x := cx + clampf(d, -half, half) * px_per_rad
+				var col := md.marker_color(i)
+				if edge:
+					col.a = 0.5
+				WorldMapScreen.draw_pin(self, Vector2(x, r.end.y - 2), col, 0.85)
+				var free := not edge
+				for ux in used:
+					if absf(ux - x) < 46.0:
+						free = false
+				if free:
+					used.append(x)
+					UiStyle.text(self, Vector2(x - 40, r.end.y + 16), "%d m" % roundi(Vector2(to.x, to.z).length()), 12,
+						col.lightened(0.2), HORIZONTAL_ALIGNMENT_CENTER, 80)
 		# Centre notch.
 		draw_line(Vector2(cx, r.position.y + 3), Vector2(cx, r.position.y + 9), UiStyle.CREAM, 2.0)
 
 	func _find_markers() -> void:
 		_markers.clear()
+		var stages := get_tree().root.find_children("*", "MapStage", true, false)
 		for node in get_tree().get_nodes_in_group(&"climb_faces"):
 			var face := node as Node3D
 			if face == null:
 				continue
-			_markers.append({"node": face, "name": str(face.get("route_name")), "extraction": bool(face.get("is_extraction"))})
-		var stages := get_tree().root.find_children("*", "MapStage", true, false)
+			# "place": the stage it belongs to, which is what you visit.
+			var place := ""
+			for st in stages:
+				if (st as Node).is_ancestor_of(face):
+					place = str(st.get("stage_name"))
+			_markers.append({"node": face, "name": str(face.get("route_name")), "place": place,
+				"extraction": bool(face.get("is_extraction"))})
 		for st in stages:
 			var has_face := false
 			for mk in _markers:
 				if (st as Node).is_ancestor_of(mk.node):
 					has_face = true
 			if not has_face:
-				_markers.append({"node": st, "name": str(st.get("stage_name")), "extraction": false})
+				_markers.append({"node": st, "name": str(st.get("stage_name")), "place": str(st.get("stage_name")),
+					"extraction": false})
 
 	# Bottom-right: health and stamina.
 	func _draw_vitals() -> void:
