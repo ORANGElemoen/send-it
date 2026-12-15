@@ -31,6 +31,14 @@ and the limbs place themselves. (The old four-limb version is in git at `f39dd07
 - **No climb mode:** run into a wall for a moment (`climb_push_time`) or jump at it and you are
   climbing. Speed carries over. Any steep solid surface works, whatever way it faces, except
   bodies in the group `no_climb` (trees, the cliffs at the edge of the map).
+- **Any mountain, any ledge [Built]:** the whole mountain is climbable, not only the holds routes.
+  Any rock steeper than `walk_max_slope_deg` (45) can be climbed, from low slabs to overhangs; on
+  bare rock your hands and feet smear and drain `rock_drain`, and routes with holds are still the
+  cheap way (jugs rest you) and carry the best loot. Slabs cost less grip than vertical walls
+  (`slab_drain_share`, rising to full at 90 degrees). Gentle ground never throws you off: climbing
+  up or down onto anything walkable stands you up on it, and if you slide onto a slope too steep
+  to walk (up to `slab_catch_max_deg`) you grab on instead of sliding away. Test:
+  `tests/mountain_climb_test.gd` climbs every cliff band at several places round the mountain.
 - **Move:** WASD along the wall. Hands and feet step by themselves to the best hold near where
   they want to be (`hold_magnet`), or smear on bare rock.
 - **Leap:** Space plus a direction, up to `leap_distance`, aimed at a hold if there is one that

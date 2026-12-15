@@ -66,6 +66,17 @@ extends Resource
 ## Bare rock, with no hold under the hand.
 @export_range(0, 6, 0.05) var rock_drain: float = 2.6
 
+@export_group("Slopes")
+## Steepest ground you can walk on (degrees). Anything steeper is climbed, so
+## there's no slope that's neither: climbing onto gentler ground stands you up.
+@export_range(30, 60, 1) var walk_max_slope_deg: float = 45.0
+## Grip drain on a slab just too steep to walk, compared to a vertical wall.
+## Your feet carry you on slabs, so they're easy; it rises to full drain at 90.
+@export_range(0, 1, 0.01) var slab_drain_share: float = 0.25
+## Sliding down a slope too steep to walk, you grab on instead of sliding off,
+## if it's gentler than this (degrees).
+@export_range(45, 90, 1) var slab_catch_max_deg: float = 75.0
+
 @export_group("Air")
 @export_range(1, 40, 0.5) var gravity: float = 18.0
 @export_range(1, 60, 0.5) var max_fall_speed: float = 30.0
@@ -267,6 +278,19 @@ extends Resource
 @export var infinite_grip: bool = false
 ## Health never drops.
 @export var god_mode: bool = false
+
+
+## Grip drain on a surface with this outward normal, compared to a vertical
+## wall: slabs are cheap, walls and overhangs cost the full amount.
+func slope_drain(normal: Vector3) -> float:
+	var deg := rad_to_deg(acos(clampf(normal.y, -1.0, 1.0)))
+	var t := clampf(inverse_lerp(walk_max_slope_deg, 90.0, deg), 0.0, 1.0)
+	return lerpf(slab_drain_share, 1.0, t * t)
+
+
+## Lowest normal.y you can still stand on.
+func walk_min_normal_y() -> float:
+	return cos(deg_to_rad(walk_max_slope_deg))
 
 
 ## hold_type is a Hold.Type, or -1 for bare rock.

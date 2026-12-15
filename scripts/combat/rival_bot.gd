@@ -111,8 +111,8 @@ func _route_x() -> float:
 	var side := Vector3.UP.cross(out)
 	var sum := 0.0
 	var count := 0
-	for node in get_tree().get_nodes_in_group("holds"):
-		var h := node as Hold
+	var around := foot + Vector3.UP * (body.global_position.y - foot.y + 2.0)
+	for h in Hold.near(around, 1.4):
 		var v := h.global_position - foot
 		if h.for_hands() and absf(v.dot(out)) < 0.6 and absf(v.dot(side)) < 1.1 \
 				and absf(v.y - (body.global_position.y - foot.y) - 2.0) < 0.6:

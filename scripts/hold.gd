@@ -50,12 +50,62 @@ const DRAW_RANGE := 60.0
 ## Holds that look the same share one material, so the renderer can batch them.
 static var _mats := {}
 
+## Every hold in the tree, bucketed by GRID_CELL so the climber can find the
+## few near a hand without looking at all of them. Holds don't move once
+## placed; the grid is rebuilt lazily when one is added or removed.
+const GRID_CELL := 2.0
+static var _all: Array[Hold] = []
+static var _grid: Dictionary[Vector3i, Array] = {}
+static var _grid_dirty := true
+
 var _mesh: MeshInstance3D
+
+
+func _enter_tree() -> void:
+	_all.append(self)
+	_grid_dirty = true
+
+
+func _exit_tree() -> void:
+	_all.erase(self)
+	_grid_dirty = true
 
 
 func _ready() -> void:
 	add_to_group("holds")
 	_build()
+
+
+## Holds within `radius` of `pos`, in no particular order.
+static func near(pos: Vector3, radius: float) -> Array[Hold]:
+	if _grid_dirty:
+		_rebuild_grid()
+	var found: Array[Hold] = []
+	var lo := _cell_of(pos - Vector3.ONE * radius)
+	var hi := _cell_of(pos + Vector3.ONE * radius)
+	var r2 := radius * radius
+	for x in range(lo.x, hi.x + 1):
+		for y in range(lo.y, hi.y + 1):
+			for z in range(lo.z, hi.z + 1):
+				var bucket: Array = _grid.get(Vector3i(x, y, z), [])
+				for h: Hold in bucket:
+					if h.global_position.distance_squared_to(pos) <= r2:
+						found.append(h)
+	return found
+
+
+static func _cell_of(p: Vector3) -> Vector3i:
+	return Vector3i((p / GRID_CELL).floor())
+
+
+static func _rebuild_grid() -> void:
+	_grid.clear()
+	for h in _all:
+		var key := _cell_of(h.global_position)
+		if not _grid.has(key):
+			_grid[key] = []
+		_grid[key].append(h)
+	_grid_dirty = false
 
 
 func for_hands() -> bool:

@@ -1,7 +1,9 @@
 class_name Climber
 extends Node3D
-## Climbing for the Player. Works on any steep solid surface: push along it and
-## the hands and feet find holds by themselves, or smear on bare rock.
+## Climbing for the Player. Works on any solid surface too steep to walk on
+## (Tuning.walk_max_slope_deg), from low-angle slabs to overhangs: push along it
+## and the hands and feet find holds by themselves, or smear on bare rock.
+## Climbing onto ground gentle enough to walk on stands you up on it.
 ##
 ## The Player asks try_grab() / try_mantle() when it runs or jumps at
 ## something, then calls tick() every physics frame while `active`. Good holds
@@ -130,6 +132,7 @@ func grip_rate() -> float:
 	var still := velocity.length() < 0.15
 	if still and big_holds == 2:
 		return tuning.jug_rest_per_sec
+	load *= tuning.slope_drain(normal)
 	return -tuning.climb_drain_per_sec * drain_scale * load * weight_factor() * (tuning.hang_drain_share if still else 1.0)
 
 
@@ -150,10 +153,17 @@ func try_grab(dir: Vector3, tall_only: bool) -> bool:
 		return false
 	var chest := player.global_position + Vector3.UP * TORSO_HEIGHT
 	var hit := _wall(chest, dir * tuning.climb_reach)
-	if hit.is_empty() or dir.dot(-(hit["normal"] as Vector3)) < 0.4:
+	if hit.is_empty():
+		# A slab leans away from you: reach for it lower down.
+		hit = _wall(player.global_position + Vector3.UP * 0.5, dir * (tuning.climb_reach + 0.6))
+	if hit.is_empty() or dir.dot(-_flat(hit["normal"])) < 0.4:
 		return false
-	if tall_only and _wall(chest + Vector3.UP, dir * (tuning.climb_reach + 0.5)).is_empty():
-		return false
+	if tall_only:
+		# Worth climbing: there's still rock to climb a metre further up it.
+		var n: Vector3 = hit["normal"]
+		var above: Vector3 = hit["position"] + (Vector3.UP - n * n.y).normalized() * 1.0
+		if (above.y < chest.y + 0.9 and hit["position"].y > chest.y - 0.3) or _wall(above + n * 0.4, -n * 0.8).is_empty():
+			return false
 	var v := player.velocity
 	if v.y < -3.0:
 		_spend(tuning.catch_cost * -v.y / 8.0)
@@ -296,11 +306,14 @@ func _move_vertically(dist: float) -> void:
 		return
 	if dist < 0.0:
 		var floor_hit := _ray(_center, Vector3.DOWN * (TORSO_HEIGHT + 0.03))
-		if not floor_hit.is_empty():
-			if _standable(floor_hit):
-				_step_off(floor_hit["position"])
-			else:
-				velocity.y = 0.0
+		if not floor_hit.is_empty() and _standable(floor_hit):
+			_step_off(floor_hit["position"])
+		# At the foot of a slab or wall, with level ground just in front: stand on it.
+		elif _foot_of_slope():
+			pass
+		elif not floor_hit.is_empty() and not _climbable(floor_hit):
+			velocity.y = 0.0
+		# On a slab the ray down finds the slab itself: keep climbing down it.
 		elif not _follow_wall(_center + up * dist, -up):
 			velocity.y = 0.0
 		return
@@ -317,10 +330,26 @@ func _move_vertically(dist: float) -> void:
 		velocity.y = 0.0
 
 
+## Level ground just in front of the body, under the feet: stands on it.
+func _foot_of_slope() -> bool:
+	for out in [0.5, 0.9]:
+		var ground := _ray(_center + _flat(normal) * out, Vector3.DOWN * (TORSO_HEIGHT + 0.1))
+		if not ground.is_empty() and _standable(ground):
+			_step_off(ground["position"], true)
+			return true
+	return false
+
+
 ## Moves the body to `to` and keeps it hugging the rock. `dir` is the way we're
 ## going, for wrapping around outside corners.
 func _follow_wall(to: Vector3, dir: Vector3) -> bool:
-	var hit := _wall(to, -normal * 1.0)
+	var hit := _ray(to, -normal * 1.0)
+	if not hit.is_empty() and _standable(hit):
+		# The rock eases off into ground you can walk on: stand up on it.
+		_step_off(hit["position"], true)
+		return true
+	if not hit.is_empty() and not _climbable(hit):
+		hit = {}
 	if hit.is_empty():
 		hit = _wall(to - normal * (BODY_DIST + 0.25), -dir * 0.9)
 		if hit.is_empty():
@@ -343,8 +372,10 @@ func _set_normal(n: Vector3) -> void:
 	right = up.cross(n)
 
 
-func _step_off(floor_point: Vector3) -> void:
-	player.move_smoothly(Vector3(torso().x, floor_point.y + 0.01, torso().z))
+## Stand up on the ground here: below the body, or `exact` at that point.
+func _step_off(floor_point: Vector3, exact := false) -> void:
+	var feet := floor_point if exact else Vector3(torso().x, floor_point.y, torso().z)
+	player.move_smoothly(feet + Vector3.UP * 0.01)
 	_finish()
 	player.left_wall(Vector3.ZERO)
 
@@ -476,9 +507,8 @@ func _plant(limb: int, lead: Vector3) -> void:
 	_holds[limb] = null
 	var best_d := tuning.hold_magnet * (1.0 if is_hand(limb) else 0.8)
 	var other := _holds[limb ^ 1]
-	for node in get_tree().get_nodes_in_group("holds"):
-		var h := node as Hold
-		if h == null or h == other or (is_hand(limb) and not h.for_hands()):
+	for h in Hold.near(want, best_d):
+		if h == other or (is_hand(limb) and not h.for_hands()):
 			continue
 		var pos := h.global_position
 		var d := pos.distance_to(want)
@@ -501,9 +531,9 @@ func _plant(limb: int, lead: Vector3) -> void:
 func _leap_target(dir: Vector2) -> Hold:
 	var best: Hold = null
 	var best_score := 0.0
-	for node in get_tree().get_nodes_in_group("holds"):
-		var h := node as Hold
-		if h == null or not h.for_hands() or absf((h.global_position - _center).dot(normal) + BODY_DIST) > 0.3:
+	var reach_from := _center + up * (ROOTS[0].y + REST[0].y)
+	for h in Hold.near(reach_from, tuning.leap_distance + 0.5):
+		if not h.for_hands() or absf((h.global_position - _center).dot(normal) + BODY_DIST) > 0.3:
 			continue
 		var v := _leap_vector(h)
 		var dist := v.length()
@@ -572,14 +602,15 @@ func _wall(from: Vector3, along: Vector3) -> Dictionary:
 	return hit if not hit.is_empty() and _climbable(hit) else {}
 
 
-static func _climbable(hit: Dictionary) -> bool:
+## Too steep to walk on, not too far overhanging, and not marked no_climb.
+func _climbable(hit: Dictionary) -> bool:
 	var n: Vector3 = hit["normal"]
-	return n.y > -0.5 and n.y < 0.7 and not (hit["collider"] as Node).is_in_group(NO_CLIMB)
+	return n.y > -0.5 and n.y < tuning.walk_min_normal_y() and not (hit["collider"] as Node).is_in_group(NO_CLIMB)
 
 
 ## Flat enough to stand on, with room to stand.
 func _standable(hit: Dictionary) -> bool:
-	if (hit["normal"] as Vector3).y < 0.75:
+	if (hit["normal"] as Vector3).y < tuning.walk_min_normal_y():
 		return false
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.25
