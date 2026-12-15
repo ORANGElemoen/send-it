@@ -4,7 +4,8 @@
 sandstone canyon. Loot gear and valuables, climb dangerous routes, and send the extraction
 route before rival climbers do.
 
-Status: **prototype**. One open canyon with five places to visit on foot, loot
+Status: **prototype**. Start in **Base Camp**, the safe hub: talk to people, take quests,
+trade and gamble, then ride the van to one open canyon with five places to visit on foot, loot
 to grab, rivals to race and fight, and a 30 m tower to climb to extract.
 Design: [`docs/gdd.md`](docs/gdd.md). Pitch: [`docs/pitch.md`](docs/pitch.md).
 
@@ -12,6 +13,15 @@ Design: [`docs/gdd.md`](docs/gdd.md). Pitch: [`docs/pitch.md`](docs/pitch.md).
 1. Install [Godot 4.8](https://godotengine.org/download) (the standard version, not .NET).
 2. Open Godot, click **Import**, pick this folder's `project.godot`, then **Import & Edit**.
 3. Press **F5** (or the play button top right). The mouse is captured; Esc frees it.
+
+## Base Camp
+| Action | Control |
+|---|---|
+| Talk to someone | Walk up to them, press E |
+| Pick an answer | Click it, or press its number (1, 2, 3...) |
+| Stop talking | Esc |
+| Ride to the canyon | Talk to Dusty by the van, pick "Let's go" |
+| Ride back to camp | B, after topping out in the canyon |
 
 ## Controls on the ground
 | Action | Control |
@@ -68,4 +78,5 @@ Character and animations: Universal Animation Library by Quaternius (CC0). See `
 ```
 godot --headless --path . --script res://tests/smoke_test.gd
 godot --headless --path . --script res://tests/combat_test.gd
+godot --headless --path . --script res://tests/base_camp_test.gd
 ```

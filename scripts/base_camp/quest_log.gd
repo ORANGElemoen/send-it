@@ -1,0 +1,227 @@
+extends Node
+## Autoload "Quests": the quest list, what you've taken on, and progress.
+##
+## Quests come from NPCs in Base Camp. Gameplay reports what happened
+## (a route sent, loot carried out) and quests that are met become "ready";
+## you hand them in to the NPC who gave them for the reward.
+## Progress lasts for this play session only (no save file yet).
+
+signal quest_changed(id: StringName)
+## A route was topped out. `difficulty` is 0 (V0, green circle) and up.
+signal route_sent(route_name: String, difficulty: int)
+
+enum State { LOCKED, AVAILABLE, ACTIVE, READY, DONE }
+
+## Every quest. type is "send" (top out a route of at least min_difficulty,
+## optionally in one area), "fetch" (bring back an item) or "extract"
+## (carry loot worth at least min_value out in one run).
+## Add new quests here; the NPC with that giver id offers them.
+const QUESTS := {
+	&"warm_up": {
+		"title": "Warm-up",
+		"giver": &"mags",
+		"text": "Top out the Camp Boulder behind the fire. Feet on top counts.",
+		"type": "send", "area": "camp", "min_difficulty": 0,
+		"reward_money": 50,
+	},
+	&"first_send": {
+		"title": "First Send",
+		"giver": &"mags",
+		"text": "Take the shuttle to the canyon and top out the red wall at the flag.",
+		"type": "send", "area": "canyon", "min_difficulty": 0,
+		"reward_money": 150, "reward_items": {&"chalk": 2},
+		"requires": &"warm_up",
+	},
+	&"lost_axe": {
+		"title": "The Lost Axe",
+		"giver": &"juniper",
+		"text": "My old ice axe is stuck somewhere on the canyon wall. Bring it back.",
+		"type": "fetch", "item": &"ice_axe",
+		"reward_money": 250, "reward_items": {&"rope": 1},
+	},
+	&"pack_mule": {
+		"title": "Pack Mule",
+		"giver": &"mags",
+		"text": "Carry out loot worth $300 or more in a single run.",
+		"type": "extract", "min_value": 300,
+		"reward_money": 200,
+		"requires": &"first_send",
+	},
+	&"black_diamond": {
+		"title": "Black Diamond",
+		"giver": &"mags",
+		"text": "Send a black diamond route (V5 or harder).",
+		"type": "send", "area": "", "min_difficulty": 5,
+		"reward_money": 400,
+		"requires": &"first_send",
+	},
+	&"project_v7": {
+		"title": "The V7 Project",
+		"giver": &"mags",
+		"text": "Send a V7. Only the strongest in camp have done it.",
+		"type": "send", "area": "", "min_difficulty": 7,
+		"reward_money": 800, "reward_items": {&"chalk": 5},
+		"requires": &"black_diamond",
+	},
+}
+
+## Display names of quest givers.
+const GIVERS := {&"mags": "Old Mags", &"juniper": "Juniper"}
+
+var _state: Dictionary = {}
+## Loot names picked up on the current run (cleared when it ends).
+var run_loot: Array[String] = []
+var run_value := 0
+
+
+func _ready() -> void:
+	reset()
+	_hook_inventory.call_deferred()  # after every autoload is in the tree
+
+
+func _hook_inventory() -> void:
+	var inv := EconomyLink.inventory()
+	if inv != null and inv.has_signal(&"item_added"):
+		inv.connect(&"item_added", func(_id: StringName, _n: int) -> void: refresh())
+
+
+func reset() -> void:
+	_state.clear()
+	for id: StringName in QUESTS:
+		_state[id] = State.AVAILABLE if not QUESTS[id].has("requires") else State.LOCKED
+	run_loot.clear()
+	run_value = 0
+
+
+func state(id: StringName) -> State:
+	return _state.get(id, State.LOCKED)
+
+
+func info(id: StringName) -> Dictionary:
+	return QUESTS.get(id, {})
+
+
+## Quests this NPC has for you in a given state.
+func quests_from(giver: StringName, s: State) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for id: StringName in QUESTS:
+		if QUESTS[id]["giver"] == giver and state(id) == s:
+			out.append(id)
+	return out
+
+
+## Active and ready quests, for the tracker on screen.
+func tracked() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for id: StringName in QUESTS:
+		if state(id) == State.ACTIVE or state(id) == State.READY:
+			out.append(id)
+	return out
+
+
+func accept(id: StringName) -> bool:
+	if state(id) != State.AVAILABLE:
+		return false
+	_set_state(id, State.ACTIVE)
+	refresh()
+	return true
+
+
+## Hand in a ready quest: takes any fetched item and pays the reward.
+## Returns a line describing the reward, or "" if it isn't ready.
+func turn_in(id: StringName) -> String:
+	refresh()
+	if state(id) != State.READY:
+		return ""
+	var q: Dictionary = QUESTS[id]
+	if q["type"] == "fetch":
+		if not EconomyLink.remove_item(q["item"]):
+			_set_state(id, State.ACTIVE)
+			return ""
+	var reward: int = q.get("reward_money", 0)
+	EconomyLink.add_money(reward)
+	var parts: PackedStringArray = ["$%d" % reward]
+	var items: Dictionary = q.get("reward_items", {})
+	for item: StringName in items:
+		EconomyLink.add_item(item, items[item])
+		parts.append("%d x %s" % [items[item], EconomyLink.item_name(item)])
+	_set_state(id, State.DONE)
+	for other: StringName in QUESTS:
+		if QUESTS[other].get("requires", &"") == id and state(other) == State.LOCKED:
+			_set_state(other, State.AVAILABLE)
+	return ", ".join(parts)
+
+
+## One line for the tracker or dialogue: "Warm-up: top out ... (ready!)".
+func describe(id: StringName) -> String:
+	var q := info(id)
+	var tail := "  [hand in to %s]" % GIVERS.get(q["giver"], "") if state(id) == State.READY else ""
+	return "%s%s" % [q["title"], tail]
+
+
+# --- Reports from gameplay ------------------------------------------------------
+
+## A route was topped out. area: "camp" or "canyon" for now.
+func report_send(route_name: String, area: String, difficulty: int) -> void:
+	route_sent.emit(route_name, difficulty)
+	for id: StringName in QUESTS:
+		var q: Dictionary = QUESTS[id]
+		if state(id) != State.ACTIVE or q["type"] != "send":
+			continue
+		if difficulty >= int(q["min_difficulty"]) and (q["area"] == "" or q["area"] == area):
+			_set_state(id, State.READY)
+
+
+func report_loot(item_name: String, value: int) -> void:
+	run_loot.append(item_name)
+	run_value += value
+
+
+## You made it out of the canyon with your loot.
+func report_extract() -> void:
+	EconomyLink.bank_loot(run_loot)
+	for id: StringName in QUESTS:
+		var q: Dictionary = QUESTS[id]
+		if state(id) == State.ACTIVE and q["type"] == "extract" and run_value >= int(q["min_value"]):
+			_set_state(id, State.READY)
+	run_loot.clear()
+	run_value = 0
+	refresh()
+
+
+## The run ended without extracting (restart or ride back early).
+func clear_run() -> void:
+	run_loot.clear()
+	run_value = 0
+
+
+## Re-checks "fetch" quests against what you own.
+func refresh() -> void:
+	for id: StringName in QUESTS:
+		var q: Dictionary = QUESTS[id]
+		if q["type"] != "fetch":
+			continue
+		var has := EconomyLink.has_item(q["item"])
+		if state(id) == State.ACTIVE and has:
+			_set_state(id, State.READY)
+		elif state(id) == State.READY and not has:
+			_set_state(id, State.ACTIVE)
+
+
+func _set_state(id: StringName, s: State) -> void:
+	if _state.get(id) == s:
+		return
+	_state[id] = s
+	quest_changed.emit(id)
+
+
+## Grade names for a difficulty: V-grade plus the trail-style mark.
+static func grade_name(difficulty: int) -> String:
+	var mark := "green circle"
+	if difficulty >= 7:
+		mark = "double black"
+	elif difficulty >= 5:
+		mark = "black diamond"
+	elif difficulty >= 3:
+		mark = "blue square"
+	return "V%d (%s)" % [difficulty, mark]

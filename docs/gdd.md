@@ -95,6 +95,20 @@ Players can fight, ambush, steal, sabotage, bluff and ally, but climbing must no
 - [Suggestion] Extraction route = the hardest climb on the map, with a timed pickup at the top.
   Falling to the ground loses everything in the pack but keeps a small chest pouch.
 
+## 6b. Base Camp hub [Built, see `docs/base_camp.md`]
+Orange (15 Dec 2026): a safe, neutral climbing village where new players start, collect quests,
+buy, barter and gamble, then ride a van out to the open world. Separate scene from the map.
+- [Built] `scenes/base_camp.tscn`, the game's start scene: plaza with campfire, Juniper's Gear
+  Loft (buy and sell), Old Mags at the Route Board (quests), Lucky Ray's Dice (gamble), Dusty's
+  Canyon Shuttle (ride to `main.tscn`), tents, prayer flags and a 4 m Camp Boulder (V0). About
+  90 m across, plaza 30 m wide: room for ~20 players.
+- [Built] Talk with E, choose with number keys or the mouse. Quests: Warm-up, First Send,
+  The Lost Axe, Pack Mule, Black Diamond, The V7 Project. Progress lasts one play session.
+- [Built] Topping out the canyon wall is the extraction: `main.gd` reports it to quests, and B
+  rides back to camp.
+- [Suggestion] Grades: V-grades for every route plus a trail-style mark (green circle V0-2,
+  blue square V3-4, black diamond V5-6, double black V7+). The test wall counts as V3.
+
 ## 7. World [Brief]
 Sandstone walls and spires, ravines, arches, caves, abandoned climbing camps, cliffside bridges,
 old lifts, lookout posts, summit platforms. Open and interconnected, with visible landmarks.
