@@ -42,6 +42,7 @@ godot --path .                                              # play
 ```
 
 ## Workflow
+- Follow @docs/workflow.md (task, build, fresh review, playtest loop).
 - Branch per feature, small PRs, Orange reviews and merges. Never push to `main` directly.
 - When a mechanic changes, update `docs/gdd.md` in the same PR.
 - After a change Orange will play, say exactly what to try and what to look for.
