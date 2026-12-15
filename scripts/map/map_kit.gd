@@ -1,0 +1,253 @@
+class_name MapKit
+extends RefCounted
+## Building blocks shared by the map stages: rock blocks you can stand on,
+## MegaKit props, signs, flags and loot spots. Everything is built in code so
+## the stage scenes stay tiny and text-friendly.
+
+const KIT := "res://assets/nature/stylized_nature_megakit/"
+const ROCKS: Array[String] = ["Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3"]
+const PEBBLES: Array[String] = ["Pebble_Round_1", "Pebble_Round_2", "Pebble_Round_3", "Pebble_Square_1", "Pebble_Square_2", "Pebble_Square_3"]
+## Sandstone tints, same family as the canyon.
+const SAND := [Color("ffc9a0"), Color("f5b98a"), Color("ffd2ae"), Color("e8a57a"), Color("f0b48e")]
+const WOOD := Color("8a5a3c")
+const CANVAS := [Color("e4572e"), Color("2fb89a"), Color("8a7be0"), Color("f2c14e")]
+## Route tape colour per grade (1 easy, 2 medium, 3 hard).
+const GRADE_COLORS := {1: Color("2fb89a"), 2: Color("8a7be0"), 3: Color("e0457b")}
+const GRADE_NAMES := {1: "Easy", 2: "Medium", 3: "Hard"}
+
+static var _materials := {}
+
+
+## A sandstone block with a solid collider. Its top is at pos.y + size.y / 2.
+## tilt is in degrees around the block's own x axis (leans the top back).
+static func block(parent: Node3D, size: Vector3, pos: Vector3, rot_y: float = 0.0, tint: Color = SAND[0], tilt: float = 0.0) -> MeshInstance3D:
+	var basis := Basis(Vector3.UP, rot_y) * Basis(Vector3.RIGHT, deg_to_rad(tilt))
+	var mi := MeshInstance3D.new()
+	var m := BoxMesh.new()
+	m.size = size
+	mi.mesh = m
+	mi.material_override = rock_material(tint)
+	mi.transform = Transform3D(basis, pos)
+	parent.add_child(mi)
+	if not Engine.is_editor_hint():
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = size
+		shape.shape = bs
+		body.add_child(shape)
+		body.transform = mi.transform
+		parent.add_child(body)
+	return mi
+
+
+## A walkable sandstone ramp whose top surface runs straight from top to bottom.
+## Keep it under 40 degrees (the player can't walk up steeper than 45).
+## The low end is pushed 1 m into the floor so there is no lip to trip on.
+static func ramp(parent: Node3D, top: Vector3, bottom: Vector3, width: float, tint: Color = SAND[1]) -> void:
+	const THICK := 1.0
+	var dir := (bottom - top).normalized()
+	var low := bottom + dir * 1.0
+	var length := top.distance_to(low)
+	var basis := Basis.looking_at(dir, Vector3.UP)
+	var center := (top + low) * 0.5 - basis.y * THICK * 0.5
+	var mi := MeshInstance3D.new()
+	var m := BoxMesh.new()
+	m.size = Vector3(width, THICK, length)
+	mi.mesh = m
+	mi.material_override = rock_material(tint)
+	mi.transform = Transform3D(basis, center)
+	parent.add_child(mi)
+	if not Engine.is_editor_hint():
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = m.size
+		shape.shape = bs
+		body.add_child(shape)
+		body.transform = mi.transform
+		parent.add_child(body)
+
+
+## A plain coloured box (wood, canvas, crates). Solid unless told otherwise.
+static func box(parent: Node3D, size: Vector3, pos: Vector3, col: Color, rot_y: float = 0.0, solid: bool = true) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var m := BoxMesh.new()
+	m.size = size
+	mi.mesh = m
+	mi.material_override = flat(col)
+	mi.position = pos
+	mi.rotation.y = rot_y
+	parent.add_child(mi)
+	if solid and not Engine.is_editor_hint():
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = size
+		shape.shape = bs
+		body.add_child(shape)
+		body.transform = mi.transform
+		parent.add_child(body)
+	return mi
+
+
+## Places a MegaKit model. collide: "hull" (follows the model's shape),
+## "trunk" (thin cylinder) or "" (walk through it: grass, pebbles).
+static func prop(parent: Node3D, model: String, pos: Vector3, rot_y: float, scl: Vector3, collide: String = "") -> Node3D:
+	var packed := load(KIT + model + ".gltf") as PackedScene
+	if packed == null:
+		return null
+	var node := packed.instantiate() as Node3D
+	node.position = pos
+	node.rotation.y = rot_y
+	node.scale = scl
+	parent.add_child(node)
+	if collide != "" and not Engine.is_editor_hint():
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		if collide == "hull":
+			shape.shape = _hull(node, scl)
+		else:
+			var cs := CylinderShape3D.new()
+			cs.radius = 0.6 * scl.x
+			cs.height = 4.0 * scl.y
+			shape.shape = cs
+			shape.position = Vector3(0, 2.0 * scl.y, 0)
+		body.add_child(shape)
+		body.position = pos
+		body.rotation.y = rot_y
+		parent.add_child(body)
+	return node
+
+
+## Convex shape around a model with the scale baked in.
+static func _hull(node: Node3D, scl: Vector3) -> ConvexPolygonShape3D:
+	var points := PackedVector3Array()
+	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		var xf := Transform3D.IDENTITY
+		var n: Node = mi
+		while n != node:
+			xf = (n as Node3D).transform * xf
+			n = n.get_parent()
+		for p in mi.mesh.create_convex_shape().points:
+			points.append((xf * p) * scl)
+	var hull := ConvexPolygonShape3D.new()
+	hull.points = points
+	return hull
+
+
+## Scatter MegaKit models in a ring between r_min and r_max around centre.
+static func scatter(parent: Node3D, rng: RandomNumberGenerator, models: Array, count: int, center: Vector3,
+		r_min: float, r_max: float, min_s: float, max_s: float, collide: String = "") -> void:
+	for i in count:
+		var a := rng.randf_range(0, TAU)
+		var r := sqrt(rng.randf_range(r_min * r_min, r_max * r_max))
+		var pos := center + Vector3(sin(a) * r, 0, cos(a) * r)
+		var sc := rng.randf_range(min_s, max_s)
+		prop(parent, models[rng.randi() % models.size()], pos, rng.randf_range(0, TAU), Vector3.ONE * sc, collide)
+
+
+## A wooden sign on a post. Text faces the node's +z.
+static func sign(parent: Node3D, title: String, subtitle: String, pos: Vector3, rot_y: float) -> Node3D:
+	var root := Node3D.new()
+	root.position = pos
+	root.rotation.y = rot_y
+	parent.add_child(root)
+	box(root, Vector3(0.14, 1.9, 0.14), Vector3(0, 0.95, -0.05), WOOD)
+	box(root, Vector3(2.0, 1.0, 0.08), Vector3(0, 1.75, 0.04), Color("c98b5e"), 0.0, false)
+	var label := Label3D.new()
+	label.text = title + ("\n" + subtitle if subtitle != "" else "")
+	label.font_size = 40
+	label.pixel_size = 0.005
+	label.outline_size = 10
+	label.modulate = Color("fff3e0")
+	label.outline_modulate = Color("5a2e1a")
+	label.position = Vector3(0, 1.75, 0.09)
+	label.width = 370.0
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	root.add_child(label)
+	return root
+
+
+## A pole with a banner. Visible from far away: use it on every top.
+static func flag(parent: Node3D, pos: Vector3, col: Color, height: float = 3.0) -> void:
+	var pole := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.05
+	cyl.bottom_radius = 0.05
+	cyl.height = height
+	pole.mesh = cyl
+	pole.material_override = flat(Color("f3e9dc"))
+	pole.position = pos + Vector3(0, height * 0.5, 0)
+	parent.add_child(pole)
+	var banner := box(parent, Vector3(1.0, 0.65, 0.04), pos + Vector3(0.55, height - 0.4, 0), col, 0.0, false)
+	(banner.material_override as StandardMaterial3D).emission_enabled = true
+	(banner.material_override as StandardMaterial3D).emission = col
+	(banner.material_override as StandardMaterial3D).emission_energy_multiplier = 0.3
+
+
+## A spot where loot will spawn. For now it shows a glowing supply crate; the
+## loot system can find every spot in the "loot_spots" group.
+## tier: 1 common, 2 good, 3 rare (bigger and brighter).
+static func loot_spot(parent: Node3D, pos: Vector3, tier: int) -> Marker3D:
+	var spot := Marker3D.new()
+	spot.position = pos
+	spot.set_meta("tier", tier)
+	spot.add_to_group("loot_spots")
+	parent.add_child(spot)
+	var s := 0.35 + tier * 0.1
+	var crate := box(spot, Vector3(s * 1.4, s, s), Vector3(0, s * 0.5, 0), Color("c0763c"), 0.3, false)
+	var mat := crate.material_override as StandardMaterial3D
+	mat.emission_enabled = true
+	mat.emission = Color("f2c14e")
+	mat.emission_energy_multiplier = 0.25 + tier * 0.2
+	box(spot, Vector3(s * 1.45, 0.05, s * 1.05), Vector3(0, s * 0.75, 0), Color("f2c14e"), 0.3, false)
+	return spot
+
+
+## A 3-sided tent. Its door faces +z.
+static func tent(parent: Node3D, pos: Vector3, rot_y: float, col: Color, length: float = 2.4) -> void:
+	var mi := MeshInstance3D.new()
+	var prism := PrismMesh.new()
+	prism.size = Vector3(2.0, 1.4, length)
+	mi.mesh = prism
+	mi.material_override = flat(col)
+	mi.position = pos + Vector3(0, 0.7, 0)
+	mi.rotation.y = rot_y
+	parent.add_child(mi)
+	# Dark doorway on the front.
+	var door := MeshInstance3D.new()
+	var dp := PrismMesh.new()
+	dp.size = Vector3(0.8, 0.9, 0.02)
+	door.mesh = dp
+	door.material_override = flat(Color("3a2418"))
+	door.position = Vector3(0, -0.25, length * 0.5 + 0.005)
+	mi.add_child(door)
+	if not Engine.is_editor_hint():
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		shape.shape = prism.create_convex_shape()
+		body.add_child(shape)
+		body.transform = mi.transform
+		parent.add_child(body)
+
+
+static func rock_material(tint: Color) -> StandardMaterial3D:
+	var key := "rock" + tint.to_html()
+	if not _materials.has(key):
+		var mat := StandardMaterial3D.new()
+		mat.albedo_texture = load(KIT + "Rocks_Desert_Diffuse.png")
+		mat.albedo_color = tint
+		mat.uv1_triplanar = true
+		mat.uv1_world_triplanar = true
+		mat.uv1_scale = Vector3.ONE * 0.25
+		mat.roughness = 1.0
+		_materials[key] = mat
+	return _materials[key]
+
+
+static func flat(col: Color) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	mat.roughness = 0.9
+	return mat
