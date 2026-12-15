@@ -7,7 +7,7 @@ extends Node3D
 
 @export var stage_name: String = "Stage"
 @export_multiline var blurb: String = ""
-## Rough size of the stage on the floor, for the "now entering" banner.
+## Rough size of the stage on the floor, for knowing when you are in it.
 @export_range(4, 40, 1) var radius: float = 14.0
 ## Float this stage's name over it when you're far away.
 @export var show_pointer := true

@@ -64,7 +64,7 @@ Design: [`docs/gdd.md`](docs/gdd.md). Pitch: [`docs/pitch.md`](docs/pitch.md).
 - The **grip ring** beside the character drains while you climb, slowly on good holds and
   fast on bare rock. Leaping costs extra. At zero you slip off.
 - Stand on a ledge to recover quickly, or hang still on two big teal holds to recover slowly.
-- Climb or walk close to loot (orange boxes) to take it. It adds weight, and weight drains grip faster.
+- Climb or walk close to loot to take it. It adds weight, and weight drains grip faster.
 
 | Hold | Colour | Notes |
 |---|---|---|

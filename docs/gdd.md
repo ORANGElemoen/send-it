@@ -71,7 +71,7 @@ cost more; wall runs.
 ## 4. Gear and loot [Brief, prototype scope marked]
 Practical items (chalk, shoes, rope, pitons, ice tools, gloves, stamina food) and valuables.
 Better gear should widen options, not make new players helpless.
-- [Built] Three loot boxes on spurs off the main line: Energy bars 2 kg, Lost camera 4 kg, Old ice axe 6 kg.
+- [Built] Three loot items on spurs off the main line: Energy bars 2 kg, Lost camera 4 kg, Old ice axe 6 kg.
 - [Suggestion] First gear set for the prototype: **Chalk** (refill one hand's grip, 3 uses),
   **Climbing shoes** (bigger foot snap radius), **Rope + 3 pitons** (place an anchor; a fall stops
   at the last anchor). Valuables are only worth money.
@@ -99,7 +99,9 @@ Players can fight, ambush, steal, sabotage, bluff and ally, but climbing must no
   Guns only from a planted stance (ground, ledges), climbing gear on the wall. On the wall
   hits drain grip instead of health; the fall is the danger.
 - [Built] Combat in the main world: thrown rocks (left mouse), ice axe (right mouse) that also
-  shoves a climber, flare pistol (F) from a planted stance. An AI rival waits at each wall except
+  shoves a climber, flare pistol (F) from a planted stance. The ice axe is a visible 3D tool:
+  on your back, in your hand when equipped from the hotbar, with a real swing animation, freeze
+  frame, camera shake, flinch, sparks, damage numbers and sounds. An AI rival waits at each wall except
   the extraction, races you up it and throws telegraphed rocks when you're below.
 - [Suggestion] Fairness rules for later PvP: no instant kills on a wall, sabotage only on gear
   (ropes, anchors) with a visible warning, and a grace window after a fall.
@@ -168,9 +170,8 @@ old lifts, lookout posts, summit platforms. Open and interconnected, with visibl
   Climbing routes up the cliff bands (`route_wall.gd`: a buttress with holds for its grade, a
   rest ledge every 8 m, its top level with the plateau): Shelf Route (easy, 28 m, valley to
   shelf), Terrace Crack (medium, 46 m), High Wall (medium, 49 m), Summit Headwall (hard, 45 m).
-  Ctrl+0 goes back to the start. A banner names each place as you walk in; a small coloured marker
-  with the distance (no name) floats over places within 450 m: orange stages, blue caves, green
-  extraction. Big signs only where truly needed (just the extraction tower). Each route is a `ClimbFace` (group `climb_faces`) that fills itself with
+  Ctrl+0 goes back to the start. No signs or banners: the compass names the place you face, and a
+  floating icon with the distance (the same as on the compass) shows places within 450 m. Each route is a `ClimbFace` (group `climb_faces`) that fills itself with
   holds by grade; rivals wait at every route but the extraction. Loot positions are `Marker3D`s
   in group `loot_spots` with a `tier` (1-3); `MapKit.LOOT` says what each tier holds.
 - [Suggestion] Next for the world: a map screen (M) with your position, a few rope bridges

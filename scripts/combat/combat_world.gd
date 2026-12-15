@@ -15,6 +15,7 @@ const CREAM := Color("fff3e0")
 
 var combat: Combat
 var player_combat: PlayerCombat
+var feel: CombatFeel
 var bots: Array[RivalBot] = []
 ## The weapons text line; the systems HUD turns it off and shows weapons in its hotbar.
 var show_info := true
@@ -32,8 +33,12 @@ func _ready() -> void:
 	combat.name = "Combat"
 	combat.tuning = _climber.tuning
 	add_child(combat)
+	feel = CombatFeel.new(_climber.tuning)
+	feel.name = "CombatFeel"
+	add_child(feel)
 	player_combat = PlayerCombat.new()
 	player_combat.name = "PlayerCombat"
+	player_combat.feel = feel
 	add_child(player_combat)
 	player_combat.fired.connect(_on_fired)
 	combat.hit_landed.connect(_on_hit)
@@ -87,13 +92,28 @@ func _add_rival(route: String, foot: Vector3, out: Vector3, height: float) -> vo
 
 func _process(_delta: float) -> void:
 	_info.visible = show_info
-	_info.text = "Rocks %d / %d     Flares %d / %d\nLeft click: throw rock   Right click: ice axe   F: flare pistol" % [
-		player_combat.rocks, int(combat.tuning.rocks_max), player_combat.ammo, int(combat.tuning.gun_ammo)]
+	var held := {PlayerCombat.ICE_AXE: "Ice axe", PlayerCombat.ROCK: "Rocks", PlayerCombat.FLARE_PISTOL: "Flare pistol"}
+	_info.text = "In hand: %s     Rocks %d / %d     Flares %d / %d\nLeft click: use   Right click: ice axe   F: flare pistol   G: throw rock" % [
+		held.get(player_combat.equipped, "Empty"), player_combat.rocks, int(combat.tuning.rocks_max),
+		player_combat.ammo, int(combat.tuning.gun_ammo)]
 
 
 func _on_hit(target: Climber, kind: StringName, slipped: bool) -> void:
-	_puff(Combat.body_pos(target) + Vector3(0, 0.3, 0), ORANGE if kind == Combat.AXE else Color("c9a27e"))
+	var where := Combat.body_pos(target) + Vector3(0, 0.3, 0)
 	var you := target == _climber
+	var heavy := kind == Combat.AXE or slipped
+	var text := "STAGGERED"
+	if target.active:
+		var damage := combat.tuning.rock_grip_damage
+		if kind == Combat.AXE:
+			damage = combat.tuning.axe_grip_damage
+		elif kind == Combat.GUN:
+			damage = combat.tuning.gun_grip_damage
+		text = "-%d grip" % roundi(damage)
+	if slipped:
+		text = "KNOCKED OFF!"
+	feel.hit(AxeWielder.model_of(target.player), where, heavy, text, ORANGE if you or heavy else YELLOW)
+	CombatSfx.play(self, &"thunk" if kind == Combat.AXE else &"crunch", where, 0.0 if heavy else -4.0)
 	if slipped:
 		_hud.flash("You got knocked off!" if you else "Rival knocked off the wall!", ORANGE)
 		return
@@ -142,27 +162,3 @@ func _build_info() -> void:
 	_info.position = Vector2(24, 168)
 	layer.add_child(_info)
 
-
-func _puff(pos: Vector3, col: Color) -> void:
-	var p := CPUParticles3D.new()
-	p.one_shot = true
-	p.amount = 14
-	p.lifetime = 0.6
-	p.explosiveness = 0.95
-	p.direction = Vector3.UP
-	p.spread = 80.0
-	p.initial_velocity_min = 0.6
-	p.initial_velocity_max = 1.4
-	p.gravity = Vector3(0, -3, 0)
-	var s := SphereMesh.new()
-	s.radius = 0.035
-	s.height = 0.07
-	p.mesh = s
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = col
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	p.material_override = mat
-	p.finished.connect(p.queue_free)
-	add_child(p)
-	p.global_position = pos
-	p.emitting = true

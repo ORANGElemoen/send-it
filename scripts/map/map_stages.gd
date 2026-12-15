@@ -2,10 +2,10 @@
 class_name MapStages
 extends Node3D
 ## Holds every map stage (children of this node; the caves are built by the
-## terrain and join in). Shows a "now entering" banner as you walk into a
-## stage, small distance markers over far-off places, and has test teleports:
+## terrain and join in). Floats a marker with the distance over each stage
+## (same icons as the compass), and has test teleports:
 ## Ctrl + 1-5 the stages in TELEPORTS, Ctrl + 6 the extraction summit,
-## Ctrl + 7-9 the caves, Ctrl + 0 back to the start.
+## Ctrl + 7-9 the caves, Ctrl + 0 back to the start. (Plain 1-5 pick hotbar slots.)
 
 ## Stages for keys 1-5, by name.
 const TELEPORTS: Array[String] = ["Practice Slab", "Abandoned Camp", "Boulder Field", "Red Spire", "Lookout Hut"]
@@ -18,12 +18,8 @@ const POINTER_RANGE := 450.0
 
 var _player: Player
 var _start := Vector3.ZERO
-var _current: MapStage
 var _check_t := 0.0
-var _banner: Label
-var _sub: Label
-var _banner_t := 0.0
-## Floating name and distance of each stage, so you can find your way on foot.
+## Floating icon and distance of each stage, so you can find your way on foot.
 var _pointers: Dictionary[MapStage, Control] = {}
 ## True after the summit teleport, until you're back near the ground, so a
 ## test teleport never counts as extracting.
@@ -36,7 +32,6 @@ func _ready() -> void:
 	_player = get_node_or_null(player_path) as Player
 	if _player != null:
 		_start = _player.global_position
-	_build_banner()
 	_build_pointers()
 
 
@@ -151,27 +146,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		teleport(-1)
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	if Engine.is_editor_hint() or _player == null:
 		return
 	_update_pointers()
-	_check_t -= delta
+	_check_t -= _delta
 	if _check_t <= 0.0:
 		_check_t = 0.3
 		if _summit_preview and (_player.climbing or _player.global_position.y < _extraction_height() - 20.0):
 			_summit_preview = false
-		var s := stage_at(_player.global_position)
-		if s != _current:
-			_current = s
-			if s != null:
-				_banner.text = s.stage_name.to_upper()
-				_sub.text = s.blurb
-				_banner_t = 3.5
-	if _banner_t > 0.0:
-		_banner_t -= delta
-	var a := clampf(_banner_t, 0.0, 1.0)
-	_banner.modulate.a = a
-	_sub.modulate.a = a
 
 
 func _build_pointers() -> void:
@@ -181,76 +164,40 @@ func _build_pointers() -> void:
 	for s in stages():
 		if not s.show_pointer:
 			continue
-		# A small coloured marker with the distance under it, no name.
-		var box := Control.new()
-		box.size = Vector2(80, 40)
-		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var gem := ColorRect.new()
-		gem.color = _marker_color(s)
-		gem.size = Vector2(11, 11)
-		gem.pivot_offset = gem.size * 0.5
-		gem.rotation = PI * 0.25
-		gem.position = Vector2(40 - 5.5, 2)
-		box.add_child(gem)
+		var extraction := s.has_method("summit_point")
+		var mark := Control.new()
+		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.add_child(mark)
+		var icon := TextureRect.new()
+		icon.texture = UiStyle.icon("ui_best" if extraction else "ui_height")
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.size = Vector2(36, 36)
+		icon.position = Vector2(-18, -36)
+		mark.add_child(icon)
 		var l := Label.new()
 		l.name = "Distance"
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.add_theme_font_size_override("font_size", 14)
+		l.add_theme_font_size_override("font_size", 16)
 		l.add_theme_color_override("font_color", Color("fff3e0"))
 		l.add_theme_color_override("font_outline_color", Color(0.25, 0.12, 0.07, 0.9))
-		l.add_theme_constant_override("outline_size", 6)
-		l.position = Vector2(0, 16)
-		l.size = Vector2(80, 22)
-		box.add_child(l)
-		layer.add_child(box)
-		_pointers[s] = box
-
-
-## Caves blue, the extraction green, everything else warm orange.
-func _marker_color(s: MapStage) -> Color:
-	if s is Cave:
-		return Color("7fd8ff")
-	if s == stage_named("Extraction Tower"):
-		return Color("6fdc8c")
-	return Color("ffb347")
+		l.add_theme_constant_override("outline_size", 8)
+		l.size = Vector2(100, 24)
+		l.position = Vector2(-50, 0)
+		mark.add_child(l)
+		_pointers[s] = mark
 
 
 ## Markers float over the stages; ones out of view are not shown.
 func _update_pointers() -> void:
 	var cam := get_viewport().get_camera_3d()
 	for s in _pointers:
-		var box := _pointers[s]
+		var mark := _pointers[s]
 		var d := Vector2(_player.global_position.x - s.global_position.x, _player.global_position.z - s.global_position.z).length()
 		var pos := s.global_position + Vector3.UP * 9.0
-		box.visible = cam != null and d > s.radius + 4.0 and d < POINTER_RANGE and not _player.climbing and not cam.is_position_behind(pos)
-		if box.visible:
-			(box.get_node("Distance") as Label).text = "%d m" % roundi(d)
-			var at := cam.unproject_position(pos) - Vector2(40, 10)
-			box.position = Vector2(at.x, maxf(at.y, 70.0))
-
-
-func _build_banner() -> void:
-	var layer := CanvasLayer.new()
-	layer.layer = 5
-	add_child(layer)
-	var box := VBoxContainer.new()
-	box.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	box.offset_top = 70.0
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(box)
-	_banner = _label(40, Color("fff3e0"))
-	_sub = _label(20, Color("f2c14e"))
-	box.add_child(_banner)
-	box.add_child(_sub)
-
-
-func _label(size: int, col: Color) -> Label:
-	var l := Label.new()
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", col)
-	l.add_theme_color_override("font_outline_color", Color("5a2e1a"))
-	l.add_theme_constant_override("outline_size", 8)
-	l.modulate.a = 0.0
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return l
+		mark.visible = cam != null and d > s.radius + 4.0 and d < POINTER_RANGE and not _player.climbing and not cam.is_position_behind(pos)
+		if mark.visible:
+			(mark.get_node(^"Distance") as Label).text = "%d m" % roundi(d)
+			var at := cam.unproject_position(pos)
+			mark.position = Vector2(at.x, maxf(at.y, 150.0))

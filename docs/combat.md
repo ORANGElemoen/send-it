@@ -86,6 +86,23 @@ of the start wall, the Practice Slab and the Red Spire. None at the Extraction T
   `wall_attack_cost` grip, and the pistol doesn't work. Aim with the crosshair: shots lock on to a
   rival within `aim_assist_deg` of it, on the wall to the nearest one, never through rock.
   Rocks and flares refill on the ground.
+- **The ice axe** (`ice_axe_model.gd`, `axe_wielder.gd`): a stylized 3D axe built from simple
+  meshes (orange shaft, steel curved pick and adze, wrist leash). It rides on your back, right
+  shoulder, and moves to your right hand when equipped. A swing plays the rig's own
+  `Sword_Attack` clip on the upper body only (`action_layer.gd`, a `SkeletonModifier3D` that
+  blends a clip over whatever you're doing, running or climbing). The blade lands
+  ~0.23 s in (`axe_swing_speed`); on foot you turn to where you look and step in
+  (`axe_lunge`), and only rivals within `axe_arc_deg` of your aim get hit. On the wall a miss
+  bites the rock: sparks and a clink.
+- **Equipping** (hotbar hook): `PlayerCombat.equip(item_id)` with `&"climbing_axe"`,
+  `&"rocks"`, `&"flare_pistol"` or `&""`. Left click uses what's in your hand (rocks when it's
+  empty); right click always swings the axe. Without a hotbar (no `hotbar_1` action), keys 1-3
+  equip here.
+- **Hit feel** (`combat_feel.gd`, `combat_sfx.gd`): a heavy hit freezes the game for
+  `hit_stop_sec`, shakes the camera (`hit_shake`), flashes the target white, plays a flinch
+  (`Hit_Chest`) on its upper body, throws sparks and pops up the damage ("-45 grip",
+  "STAGGERED", "KNOCKED OFF!"). Sounds (whoosh, thunk, clink, crunch, pop) are synthesized in
+  code at startup, so there are no sound files to license.
 - `rival_bot.gd` (`RivalBot`): steers a second `Player` + `Climber` (`is_bot`) through
   `debug_move`, so it climbs, rests and slips by your rules. It wakes when you come within
   `rival_wake_range`, races you up, warns "ROCK!" for `rival_warn_sec` before throwing at you
@@ -95,4 +112,5 @@ of the start wall, the Practice Slab and the Red Spire. None at the Extraction T
 - All numbers are in the **Combat** and **Rival** groups of `tuning.tres` (F1 panel).
 - Test: `godot --headless --path . --script res://tests/combat_test.gd`.
 
-Not yet: health for rivals, rivals using the pistol or axe, loot drop on defeat.
+Not yet: health for rivals, rivals using the pistol or axe, loot drop on defeat, a held
+model for the flare pistol.
