@@ -75,8 +75,8 @@ func _process(_delta: float) -> void:
 	var aim := "none"
 	if climber.aim_hold != null:
 		aim = Hold.Type.keys()[climber.aim_hold.type]
-	_readout.text = "state %s   grip %.1f   drain %.1f/s\nweight x%.2f   aim %s   fps %d" % [
-		Climber.State.keys()[climber.state], climber.grip, climber.current_drain_per_sec(),
+	_readout.text = "state %s   grip L %.0f  R %.0f\nfeet on holds %d   weight x%.2f   aim %s   fps %d" % [
+		Climber.State.keys()[climber.state], climber.grip[0], climber.grip[1], climber.feet_on_holds(),
 		climber.weight_factor(), aim, Engine.get_frames_per_second()]
 
 

@@ -22,8 +22,8 @@ func setup(c: Climber) -> void:
 func _ready() -> void:
 	layer = 5
 	_grip_meter = GripMeter.new()
-	_grip_meter.position = Vector2(24, 24)
-	_grip_meter.size = Vector2(300, 64)
+	_grip_meter.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_grip_meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_grip_meter)
 
 	_stats = _label(20, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -41,11 +41,11 @@ func _ready() -> void:
 
 	_hint = _label(15, HORIZONTAL_ALIGNMENT_LEFT)
 	_hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_hint.position = Vector2(24, -96)
-	_hint.size = Vector2(900, 80)
-	_hint.text = "Arrows / WASD / stick: reach for the next hold (hold to keep climbing)\n" \
-		+ "Space: dyno from a hold, jump from a ledge. Hold Space in the air to catch a hold\n" \
-		+ "X: let go     R: restart     F1: tuning panel"
+	_hint.position = Vector2(24, -86)
+	_hint.size = Vector2(1000, 70)
+	_hint.text = "Hold a limb, move the mouse, release on a hold:  Left mouse = left hand   Right mouse = right hand\n" \
+		+ "Q = left foot   E = right foot   (hold a hand button while falling to catch)   A/D walk on ledges\n" \
+		+ "R restart   F1 tuning   Esc free the mouse"
 	_hint.modulate.a = 0.75
 	add_child(_hint)
 
@@ -68,6 +68,7 @@ func update_stats(height_m: float, time_s: float, best_s: float) -> void:
 	if climber == null:
 		return
 	var best := "--" if best_s <= 0.0 else _fmt_time(best_s)
+	_hint.modulate.a = 0.85 if time_s < 20.0 else 0.4
 	_stats.text = "Height  %.1f m\nTime  %s   Best  %s\nPack  %.1f kg   Loot  $%d" % [
 		height_m, _fmt_time(time_s), best, climber.carried_weight, climber.carried_value]
 
@@ -105,6 +106,8 @@ func _label(font_size: int, align: HorizontalAlignment) -> Label:
 
 
 class GripMeter extends Control:
+	## Two grip rings at the screen centre (left and right hand) and a small
+	## body diagram at the bottom showing which limbs are on holds.
 	var climber: Climber
 	var _t := 0.0
 
@@ -115,32 +118,40 @@ class GripMeter extends Control:
 	func _draw() -> void:
 		if climber == null:
 			return
-		var ratio := climber.grip_ratio()
-		var pumped := climber.is_pumped()
-		var shake := Vector2.ZERO
-		if pumped:
-			shake = Vector2(sin(_t * 60.0), cos(_t * 47.0)) * 3.0
-		# Hand icon
-		var hc := Vector2(22, 24) + shake
-		var hand_col := Color("e4572e") if pumped else Color("f3e9dc")
-		draw_circle(hc + Vector2(0, 6), 12.0, hand_col)
+		var c := size * 0.5 + Vector2(0, -20)
+		for hand in 2:
+			var ratio := climber.grip_ratio(hand)
+			var pumped := climber.is_pumped(hand)
+			var side := -1.0 if hand == 0 else 1.0
+			var centre := c + Vector2(side * 150, 0)
+			var shake := Vector2.ZERO
+			if pumped and climber.hold_of(hand) != null:
+				shake = Vector2(sin(_t * 60.0 + hand), cos(_t * 47.0)) * 3.0
+			centre += shake
+			var col := Color("4fb286").lerp(Color("f2c14e"), 1.0 - ratio)
+			if pumped:
+				col = Color("ff5a36")
+			var start := PI * 0.5 + side * PI * 0.15
+			var sweep := PI * 1.1 * ratio * -side
+			draw_arc(centre, 34, start, start - PI * 1.1 * side, 40, Color(0, 0, 0, 0.35), 7.0)
+			if ratio > 0.0:
+				draw_arc(centre, 34, start, start + sweep, 40, col, 7.0)
+			var font := ThemeDB.fallback_font
+			var label := "L" if hand == 0 else "R"
+			var drain := climber.drain_of(hand)
+			var text := label + ("  -%.0f/s" % drain if drain > 0.0 else "")
+			draw_string(font, centre + Vector2(-20, 52), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.85))
+		# Body diagram: torso line, 4 limb dots.
+		var b := Vector2(size.x * 0.5, size.y - 130)
+		draw_line(b + Vector2(0, -18), b + Vector2(0, 14), Color(1, 1, 1, 0.6), 4.0)
+		draw_circle(b + Vector2(0, -28), 7, Color(1, 1, 1, 0.6))
+		var spots: Array[Vector2] = [Vector2(-26, -34), Vector2(26, -34), Vector2(-18, 40), Vector2(18, 40)]
+		var joints: Array[Vector2] = [Vector2(-6, -14), Vector2(6, -14), Vector2(-4, 14), Vector2(4, 14)]
 		for i in 4:
-			draw_rect(Rect2(hc.x - 11 + i * 6, hc.y - 14, 5, 14), hand_col)
-		draw_rect(Rect2(hc.x + 9, hc.y - 2, 6, 10), hand_col)
-		# Bar
-		var bar := Rect2(50, 12, 240, 22)
-		draw_rect(bar.grow(3), Color(0, 0, 0, 0.5))
-		var fill_col := Color("4fb286").lerp(Color("f2c14e"), 1.0 - ratio)
-		if pumped:
-			fill_col = Color("e4572e")
-		draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), fill_col)
-		var warn_x := bar.position.x + bar.size.x * climber.tuning.pump_warning
-		draw_line(Vector2(warn_x, bar.position.y), Vector2(warn_x, bar.end.y), Color(1, 1, 1, 0.5), 1.0)
-		var font := ThemeDB.fallback_font
-		var drain := climber.current_drain_per_sec()
-		var sub := "GRIP %d" % int(climber.grip)
-		if drain > 0.0:
-			sub += "   -%.1f/s" % drain
-		elif climber.state == Climber.State.STANDING:
-			sub += "   resting"
-		draw_string(font, Vector2(52, 54), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.85))
+			var col := Color(1, 1, 1, 0.3)
+			if i == climber.active_limb:
+				col = Color.WHITE
+			elif climber.is_attached(i):
+				col = Color("4fb286")
+			draw_line(b + joints[i], b + spots[i], col, 3.0)
+			draw_circle(b + spots[i], 7, col)

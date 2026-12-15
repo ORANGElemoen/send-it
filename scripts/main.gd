@@ -1,15 +1,16 @@
-extends Node2D
-## Week 1 test wall. Wires the climber to the HUD, camera, effects and summit,
+extends Node3D
+## 3D test wall. Wires the climber to the HUD and effects, handles the mouse,
 ## and keeps the run timer and best time.
 
 const RECORDS_PATH := "user://records.cfg"
 
+## The run ends when the climber's body gets this high (metres).
+@export var summit_height := 12.2
+
 @onready var climber: Climber = $Climber
-@onready var camera: ShakeCamera = $Climber/Camera
 @onready var hud: Hud = $HUD
 @onready var debug_panel: DebugPanel = $DebugPanel
-@onready var summit: Summit = $Summit
-@onready var effects: Node2D = $Effects
+@onready var effects: Node3D = $Effects
 
 var run_time := 0.0
 var running := false
@@ -19,92 +20,133 @@ var _start_y := 0.0
 
 
 func _ready() -> void:
-	_start_y = climber.global_position.y
+	_start_y = climber.torso.y
 	best_time = _load_best()
 	hud.setup(climber)
 	debug_panel.setup(climber)
+	debug_panel.visibility_changed.connect(_on_debug_toggled)
 	climber.started_climbing.connect(func() -> void: running = true)
 	climber.grabbed.connect(_on_grabbed)
-	climber.released.connect(_on_released)
+	climber.hand_slipped.connect(_on_hand_slipped)
 	climber.landed.connect(_on_landed)
 	climber.loot_picked.connect(_on_loot_picked)
-	summit.reached.connect(_on_summit)
-	hud.flash("Climb to the flag", Color("f3e9dc"))
+	_build_summit()
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	hud.flash("Climb to the flag", Color("fff3e0"))
 
 
 func _process(delta: float) -> void:
 	if running and not finished:
 		run_time += delta
 	hud.update_stats(height_m(), run_time, best_time)
+	if not finished and climber.torso.y >= summit_height:
+		_on_summit()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("restart"):
+	if event.is_action_pressed(&"restart"):
 		get_tree().reload_current_scene()
+	elif event.is_action_pressed(&"free_mouse"):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED \
+			and not debug_panel.visible:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		climber.block_input_until_msec = Time.get_ticks_msec() + 250
 
 
 func height_m() -> float:
-	return maxf((_start_y - climber.global_position.y) / Game.PX_PER_METRE, 0.0)
+	return maxf(climber.torso.y - _start_y, 0.0)
 
 
-func _on_grabbed(hold: Hold) -> void:
-	_chalk_puff(hold.global_position, 10 if hold.type == Hold.Type.CRIMP else 6)
+func _on_debug_toggled() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if debug_panel.visible else Input.MOUSE_MODE_CAPTURED
+	climber.block_input_until_msec = Time.get_ticks_msec() + 250
 
 
-func _on_released(reason: String) -> void:
-	if reason == "pumped":
-		hud.flash("Pumped out!", Color("e4572e"))
-		camera.add_trauma(0.25)
+func _on_grabbed(_limb: int, hold: Hold) -> void:
+	_chalk_puff(hold.global_position + Vector3(0, 0, 0.1), 10 if hold.type == Hold.Type.CRIMP else 6)
 
 
-func _on_landed(fall_px: float, hard: bool) -> void:
-	_chalk_puff(climber.global_position + Vector2(0, 24), 8)
+func _on_hand_slipped(limb: int) -> void:
+	hud.flash("%s slipped!" % Climber.LIMB_NAMES[limb], Color("ff6b3d"))
+
+
+func _on_landed(fall_m: float, hard: bool) -> void:
+	_chalk_puff(Vector3(climber.torso.x, climber.torso.y - 1.0, 0.3), 10)
 	if hard:
-		camera.add_trauma(climber.tuning.landing_shake)
-		hud.flash("Big fall: %.0f m" % (fall_px / Game.PX_PER_METRE), Color("f2c14e"))
+		hud.flash("Big fall: %.1f m" % fall_m, Color("f2c14e"))
 
 
 func _on_loot_picked(item_name: String, weight_kg: float, value: int) -> void:
 	hud.flash("+ %s  $%d  (+%.1f kg)" % [item_name, value, weight_kg], Color("f2c14e"))
 
 
-func _on_summit(_c: Climber) -> void:
-	if finished:
-		return
+func _on_summit() -> void:
 	finished = true
 	running = false
 	climber.input_enabled = false
 	# Runs with the infinite grip cheat on don't count as records.
-	var cheated := climber.tuning.infinite_grip
-	var new_best := not cheated and (best_time <= 0.0 or run_time < best_time)
+	var new_best := not climber.tuning.infinite_grip and (best_time <= 0.0 or run_time < best_time)
 	if new_best:
 		best_time = run_time
 		_save_best(best_time)
-	camera.add_trauma(0.3)
-	for i in 5:
-		_chalk_puff(climber.global_position + Vector2(randf_range(-60, 60), randf_range(-60, 20)), 12)
+	for i in 6:
+		_chalk_puff(Vector3(climber.torso.x + randf_range(-0.6, 0.6), climber.torso.y + randf_range(0, 0.8), 0.3), 14)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hud.show_win(run_time, best_time, new_best, climber.carried_weight, climber.carried_value)
 
 
-func _chalk_puff(pos: Vector2, amount: int) -> void:
-	var p := CPUParticles2D.new()
+func _build_summit() -> void:
+	# Flag pole and banner on top of the wall: the "send" point.
+	var top := summit_height + 0.9
+	var pole := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.04
+	cyl.bottom_radius = 0.04
+	cyl.height = 3.0
+	pole.mesh = cyl
+	pole.position = Vector3(0.9, top + 1.5, -0.6)
+	pole.material_override = _flat(Color("f3e9dc"))
+	add_child(pole)
+	var banner := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.9, 0.6, 0.03)
+	banner.mesh = box
+	banner.position = Vector3(1.35, top + 2.6, -0.6)
+	banner.material_override = _flat(Color("e4572e"))
+	add_child(banner)
+
+
+static func _flat(col: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	return m
+
+
+func _chalk_puff(pos: Vector3, amount: int) -> void:
+	var p := CPUParticles3D.new()
 	p.position = pos
 	p.one_shot = true
 	p.amount = amount
-	p.lifetime = 0.6
+	p.lifetime = 0.7
 	p.explosiveness = 0.9
-	p.direction = Vector2.UP
-	p.spread = 80.0
-	p.initial_velocity_min = 30.0
-	p.initial_velocity_max = 80.0
-	p.gravity = Vector2(0, 60)
-	p.scale_amount_min = 3.0
-	p.scale_amount_max = 6.0
-	p.color = Color(1, 1, 1, 0.8)
-	var fade := Gradient.new()
-	fade.set_color(0, Color(1, 1, 1, 0.9))
-	fade.set_color(1, Color(1, 1, 1, 0))
-	p.color_ramp = fade
+	p.direction = Vector3(0, 0.3, 1)
+	p.spread = 70.0
+	p.initial_velocity_min = 0.2
+	p.initial_velocity_max = 0.6
+	p.gravity = Vector3(0, -0.4, 0)
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.2
+	var quad := SphereMesh.new()
+	quad.radius = 0.02
+	quad.height = 0.04
+	p.mesh = quad
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1, 1, 1, 0.8)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	p.material_override = mat
 	p.finished.connect(p.queue_free)
 	effects.add_child(p)
 	p.emitting = true
@@ -114,11 +156,11 @@ func _load_best() -> float:
 	var cfg := ConfigFile.new()
 	if cfg.load(RECORDS_PATH) != OK:
 		return 0.0
-	return float(cfg.get_value("test_wall", "best_time", 0.0))
+	return float(cfg.get_value("test_wall_3d", "best_time", 0.0))
 
 
 func _save_best(t: float) -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(RECORDS_PATH)
-	cfg.set_value("test_wall", "best_time", t)
+	cfg.set_value("test_wall_3d", "best_time", t)
 	cfg.save(RECORDS_PATH)

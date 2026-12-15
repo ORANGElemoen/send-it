@@ -1,36 +1,53 @@
-# Send It
+# VERTEX (working title)
 
-A 2D climbing race extraction game. Loot the mountain, race rival climbers to the summit,
-and top out before the storm hits. Every item you carry makes your grip drain faster.
+**Climb · Loot · Extract.** A stylized 3D rock-climbing extraction game set in a warm
+sandstone canyon. Loot gear and valuables, climb dangerous routes, and send the extraction
+route before rival climbers do.
 
-Status: **week 1 prototype**, a single test wall to get climbing to feel good.
+Status: **prototype**, one 3D test wall to get limb-by-limb climbing to feel good.
+Design: [`docs/gdd.md`](docs/gdd.md). Pitch: [`docs/pitch.md`](docs/pitch.md).
 
 ## Play it
 1. Install [Godot 4.8](https://godotengine.org/download) (the standard version, not .NET).
 2. Open Godot, click **Import**, pick this folder's `project.godot`, then **Import & Edit**.
-3. Press **F5** (or the play button top right).
+3. Press **F5** (or the play button top right). The mouse is captured; Esc frees it.
 
-## Controls
-| Action | Keyboard | Gamepad |
+## Controls (keyboard and mouse)
+| Action | Control |
+|---|---|
+| Move the left hand | Hold **left mouse**, move the mouse, release over a hold |
+| Move the right hand | Hold **right mouse**, move the mouse, release over a hold |
+| Move the left foot | Hold **Q** (or Shift), move the mouse, release over a hold |
+| Move the right foot | Hold **E** (or Space), move the mouse, release over a hold |
+| Look around | Move the mouse with nothing held |
+| Catch a hold while falling | Hold a hand button |
+| Walk on a ledge | A / D |
+| Restart / tuning panel / free mouse | R / F1 / Esc |
+
+While a limb is lifted, a disc shows its reach and a marker shows where it's going: green
+means releasing will grab a hold, red means it won't.
+
+## How climbing works
+- Your body settles between the holds you're on. **Legs push you up**: to gain height, step
+  your feet up, then reach higher with your hands.
+- Each hand has its own **grip ring** (centre of the screen). A loaded hand drains; a free
+  hand recovers. Feet on holds take weight off your hands. Standing on a ledge recovers both.
+- If a hand runs out it slips. Lift your last hand with no feet on a ledge and you fall.
+- Loot (orange boxes) is picked up by releasing a hand over it. It adds weight, and weight
+  drains grip faster.
+
+| Hold | Colour | Notes |
 |---|---|---|
-| Reach for the next hold (hold to keep climbing) | Arrows / WASD | Left stick / D-pad |
-| Dyno from a hold, jump from a ledge | Space | A |
-| Catch a hold in the air | hold Space | hold A |
-| Let go | X or Shift | B |
-| Restart | R | Start |
-| Tuning panel | F1 or Tab | Back |
-
-## Holds
-- Green **jug**: drains slowly. Stay still on it for a moment to shake out and recover grip.
-- Yellow **edge**: normal.
-- Red **crimp**: tiny, drains fast.
-- Blue **sloper**: round, drains fairly fast.
-- **Ledges** let you stand and recover fully.
+| Jug | Teal | Big, forgiving to grab, drains slowly |
+| Edge | Pale grey | Normal |
+| Crimp | Pink-red | Tiny: release precisely. Drains fast |
+| Sloper | Purple | Round, drains fairly fast |
+| Foot chip | Dark grey | Feet only |
 
 ## Tuning
 Press F1 in game for live sliders on every feel number. "Save to tuning.tres" writes them
 back to `tuning/tuning.tres` when you run from the editor. "Infinite grip" is handy for
-testing route layouts (those runs don't count as a best time).
+testing routes (those runs don't count as a best time).
 
 ## Tests
 ```

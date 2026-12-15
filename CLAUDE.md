@@ -1,7 +1,10 @@
-# Send It: notes for Claude
+# VERTEX: notes for Claude
 
-2D side-view climbing race extraction game, built in **Godot 4.8** with **GDScript**.
-Solo vs AI rival climbers, free assets only, ~4-week hobby build (started 15 Dec 2026).
+Stylized 3D rock-climbing extraction game (working title VERTEX, repo name send-it), built in
+**Godot 4.8** with **GDScript**. Orange's concept brief is the foundation (summarised in
+`docs/gdd.md`). Prototype is solo vs AI rivals first, free assets only, hobby build
+(started 15 Dec 2026). Don't copy any existing game's art, characters or UI; references are
+for mood only.
 Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding systems.
 
 ## Roles
@@ -10,10 +13,12 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
   Every change should end with something Orange can play and judge.
 
 ## Project layout
-- `scenes/main.tscn`: the week 1 test wall. Holds, ledges and loot are hand-placed instances,
-  so routes are edited in the Godot editor (2D view), not in code.
+- `scenes/main.tscn`: the 3D test wall. Holds, ledges and loot are hand-placed instances
+  on the wall plane (z = 0), so routes are edited in the Godot editor, not in code.
+- `scripts/climber.gd`: four-limb climbing logic on the wall plane (Vector2 metres, y up).
+  `climber_rig.gd` draws the placeholder body; `camera_rig.gd` is the third-person camera;
+  `canyon.gd` builds the placeholder world, sky and light.
 - `scenes/*.tscn`: small reusable scenes (hold, ledge, loot cache, climber).
-- `scripts/`: one script per node type. `climber.gd` is the core of the game.
 - `tuning/tuning.gd` + `tuning.tres`: every feel number. New gameplay numbers go here as
   `@export_range` vars in a group, never as magic numbers in scripts. The F1 panel picks them
   up automatically.
@@ -22,9 +27,10 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
 
 ## Conventions
 - Godot 4 GDScript, static typing everywhere (`var x: int`, `:=`, typed returns), tabs.
-- Placeholder art is drawn in code with `_draw()` (flat shapes, small palette). Swap for free
+- Placeholder art is primitive meshes built in code (boxes, capsules, spheres), warm
+  sandstone palette from the brief. Swap for free
   assets (Kenney, OpenGameArt, freesound) later; keep every asset's licence in `CREDITS.md`.
-- Units: 40 px = 1 metre (`Game.PX_PER_METRE`). y goes down; the wall climbs to negative y.
+- Units are metres, y up. Climbing happens on the wall plane; the body hangs in front at z ≈ 0.34.
 - Keep scenes text-friendly: build small helper nodes in code rather than giant .tscn files.
 - Prefer signals from the climber to the main scene over the climber knowing about UI.
 

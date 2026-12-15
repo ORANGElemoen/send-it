@@ -1,51 +1,45 @@
 @tool
 class_name LootCache
-extends Area2D
-## Loot on the wall. Picking it up adds value and weight, and weight makes
-## every hold drain faster. That's the greed decision.
+extends Node3D
+## Loot on the wall. Grab it with a hand (release over it) to take it.
+## It adds value and weight, and weight makes every hold drain faster.
 
 @export var item_name: String = "Supply bag"
-@export_range(0, 30, 0.5) var weight_kg: float = 3.0:
-	set(value):
-		weight_kg = value
-		queue_redraw()
+@export_range(0, 30, 0.5) var weight_kg: float = 3.0
 @export_range(0, 1000, 5) var value: int = 50
 
+var _mesh: MeshInstance3D
+var _label: Label3D
 var _t := 0.0
 
 
 func _ready() -> void:
-	if Engine.is_editor_hint():
-		return
-	var shape := CircleShape2D.new()
-	shape.radius = 20.0
-	var col := CollisionShape2D.new()
-	col.shape = shape
-	add_child(col)
-	body_entered.connect(_on_body_entered)
+	add_to_group("loot")
+	_mesh = MeshInstance3D.new()
+	var box := BoxMesh.new()
+	var s := 0.14 + weight_kg * 0.012
+	box.size = Vector3(s, s * 1.2, s * 0.8)
+	_mesh.mesh = box
+	_mesh.position = Vector3(0, 0, 0.12)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("c0763c")
+	mat.emission_enabled = true
+	mat.emission = Color("f2c14e")
+	mat.emission_energy_multiplier = 0.4
+	_mesh.material_override = mat
+	add_child(_mesh)
+	_label = Label3D.new()
+	_label.text = "%s  %d kg" % [item_name, int(weight_kg)]
+	_label.pixel_size = 0.0025
+	_label.font_size = 48
+	_label.outline_size = 12
+	_label.position = Vector3(0, 0.22, 0.15)
+	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	add_child(_label)
 
 
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
 	_t += delta
-	queue_redraw()
-
-
-func _on_body_entered(body: Node2D) -> void:
-	if body is Climber:
-		(body as Climber).add_loot(self)
-		queue_free()
-
-
-func _draw() -> void:
-	var bob := sin(_t * 3.0) * 2.0
-	var s := 10.0 + weight_kg * 0.8
-	var glow := 0.25 + 0.15 * sin(_t * 4.0)
-	draw_circle(Vector2(0, bob), s + 8, Color(1, 0.85, 0.4, glow))
-	draw_rect(Rect2(-s * 0.7, bob - s * 0.6, s * 1.4, s * 1.4), Color("8a4f2a"))
-	draw_rect(Rect2(-s * 0.7, bob - s * 0.6, s * 1.4, s * 0.45), Color("c0763c"))
-	draw_rect(Rect2(-2, bob - s * 0.2, 4, 6), Color("f2c14e"))
-	var font := ThemeDB.fallback_font
-	var label := "%s  %d kg" % [item_name, int(weight_kg)]
-	draw_string(font, Vector2(-60, bob - s - 8), label, HORIZONTAL_ALIGNMENT_CENTER, 120, 12, Color(1, 1, 1, 0.9))
+	_mesh.rotation.y = sin(_t * 1.5) * 0.4

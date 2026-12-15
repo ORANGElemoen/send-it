@@ -1,337 +1,442 @@
 class_name Climber
-extends CharacterBody2D
-## The player climber.
+extends Node3D
+## The player climber: four limbs, each on its own button.
 ##
-## Hold-to-hold climbing: press a direction and the climber reaches for the best
-## hold in that direction (within max_reach). Keep holding to keep moving.
-## Grip stamina drains while hanging, faster on bad holds and with more weight.
-## Space dynos (jumps) from a hold; hold Space in the air to catch a hold.
-## X lets go. Stand on ledges to recover grip.
+## Hold a limb's button (left mouse = left hand, right mouse = right hand,
+## Q = left foot, E = right foot) to lift it off its hold, move the mouse to
+## steer it, and release over a hold to grab it. The body settles between the
+## holds you're on, so to go up you walk your feet up as well as your hands.
+##
+## Each hand has its own grip stamina. It drains while the hand holds weight,
+## faster on bad holds, with heavy loot, and with fewer feet on. A free hand
+## recovers. If a hand runs out it slips off; with nothing left holding you, you
+## fall. Hold a hand button while falling to try to catch a hold.
+##
+## Everything happens on the wall plane: positions are Vector2(x, y) in metres,
+## y up. Holds sit at z = 0 and the body hangs in front of the wall.
 
-signal grabbed(hold: Hold)
-signal released(reason: String)
-signal landed(fall_px: float, hard: bool)
+signal grabbed(limb: int, hold: Hold)
+signal hand_slipped(limb: int)
+signal fell
+signal landed(fall_m: float, hard: bool)
 signal loot_picked(item_name: String, weight_kg: float, value: int)
 signal started_climbing
 
-enum State { STANDING, HANGING, REACHING, AIRBORNE, STUNNED }
+enum Limb { LEFT_HAND, RIGHT_HAND, LEFT_FOOT, RIGHT_FOOT }
+enum State { CLIMBING, FALLING, STUNNED }
 
-## Body centre sits this far below the hand while hanging.
-const HANG_OFFSET := Vector2(0, 36)
-## Where the hand reaches from while standing.
-const STAND_HAND_OFFSET := Vector2(0, -38)
+const LIMB_ACTIONS: Array[StringName] = [&"left_hand", &"right_hand", &"left_foot", &"right_foot"]
+const LIMB_NAMES: Array[String] = ["Left hand", "Right hand", "Left foot", "Right foot"]
+## Shoulders and hips relative to the torso centre.
+const ROOTS: Array[Vector2] = [Vector2(-0.19, 0.42), Vector2(0.19, 0.42), Vector2(-0.11, -0.28), Vector2(0.11, -0.28)]
+const BODY_Z := 0.34
+const LIMB_Z := 0.07
 
 @export var tuning: Tuning
 
-var state: State = State.AIRBORNE
-var grip := 100.0
+var state: State = State.CLIMBING
+var torso := Vector2.ZERO
+var grip: Array[float] = [100.0, 100.0]
 var carried_weight := 0.0
 var carried_value := 0
-var current_hold: Hold = null
+## The limb being moved right now, or -1.
+var active_limb := -1
+## Where the active limb is being steered to.
+var aim := Vector2.ZERO
+## The hold the active limb would grab if released now.
 var aim_hold: Hold = null
-var hand_pos := Vector2.ZERO
-var facing := 1.0
-## Set false to freeze input (win screen, tests).
 var input_enabled := true
-## Tests can set this instead of reading the real input.
-var debug_input_override := Vector2.INF
+## Limb buttons are ignored until this time (ms), e.g. right after the click
+## that recaptures the mouse.
+var block_input_until_msec := 0
 
-var _reach_from_hand := Vector2.ZERO
-var _reach_from_body := Vector2.ZERO
-var _reach_target: Hold = null
-var _reach_t := 0.0
-var _reach_time := 0.2
-var _idle_on_hold := 0.0
-var _move_cooldown := 0.0
-var _last_hold: Hold = null
-var _last_hold_block := 0.0
-var _fall_top_y := 0.0
+var _holds: Array[Hold] = [null, null, null, null]
+var _surfaces: Array[Ledge] = [null, null, null, null]
+var _ends: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
+var _anchors: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
+var _vel_y := 0.0
+var _fall_top := 0.0
 var _stun_left := 0.0
-var _lag := Vector2.ZERO
-var _lag_vel := Vector2.ZERO
 var _started := false
 var _anim_t := 0.0
+var _last_highlight: Hold = null
+var _rig: ClimberRig
 
 
 func _ready() -> void:
 	if tuning == null:
 		tuning = Tuning.new()
-	grip = tuning.max_grip
-	hand_pos = global_position + STAND_HAND_OFFSET
-	_fall_top_y = global_position.y
+	grip = [tuning.max_grip, tuning.max_grip]
+	torso = Vector2(global_position.x, global_position.y)
+	global_position = Vector3.ZERO
+	for i in 4:
+		_ends[i] = _rest_pos(i)
+	_rig = ClimberRig.new()
+	add_child(_rig)
+	_stand_on_surface_below.call_deferred()
 
 
-func _physics_process(delta: float) -> void:
-	_anim_t += delta
-	_move_cooldown = maxf(_move_cooldown - delta, 0.0)
-	_last_hold_block = maxf(_last_hold_block - delta, 0.0)
-	var dir := _read_dir()
-	match state:
-		State.STANDING:
-			_process_standing(delta, dir)
-		State.HANGING:
-			_process_hanging(delta, dir)
-		State.REACHING:
-			_process_reaching(delta)
-		State.AIRBORNE:
-			_process_airborne(delta, dir)
-		State.STUNNED:
-			_process_stunned(delta)
-	_update_aim_highlight()
-	_update_lag(delta)
-	queue_redraw()
+# --- Queries ------------------------------------------------------------------
+
+func is_hand(limb: int) -> bool:
+	return limb <= Limb.RIGHT_HAND
 
 
-# --- Public helpers -----------------------------------------------------------
+func hold_of(limb: int) -> Hold:
+	return _holds[limb]
 
-func grip_ratio() -> float:
-	return clampf(grip / tuning.max_grip, 0.0, 1.0)
+
+func is_attached(limb: int) -> bool:
+	return _holds[limb] != null or _surfaces[limb] != null
+
+
+func end_of(limb: int) -> Vector2:
+	return _ends[limb]
+
+
+func root_of(limb: int) -> Vector2:
+	return torso + ROOTS[limb]
+
+
+func reach_of(limb: int) -> float:
+	return tuning.arm_length if is_hand(limb) else tuning.leg_length
+
+
+func hands_on() -> int:
+	return int(_holds[0] != null) + int(_holds[1] != null)
+
+
+func feet_on_holds() -> int:
+	return int(_holds[2] != null) + int(_holds[3] != null)
+
+
+func is_standing() -> bool:
+	return _surfaces[2] != null or _surfaces[3] != null
+
+
+func is_supported() -> bool:
+	return hands_on() > 0 or is_standing()
+
+
+func grip_ratio(hand: int) -> float:
+	return clampf(grip[hand] / tuning.max_grip, 0.0, 1.0)
+
+
+func is_pumped(hand: int) -> bool:
+	return grip_ratio(hand) < tuning.pump_warning
 
 
 func weight_factor() -> float:
 	return 1.0 + carried_weight * tuning.weight_drain_per_kg
 
 
-func is_pumped() -> bool:
-	return grip_ratio() < tuning.pump_warning
-
-
-func current_drain_per_sec() -> float:
-	if state != State.HANGING or current_hold == null:
+## Grip drain per second on this hand right now (0 if it isn't loaded).
+func drain_of(hand: int) -> float:
+	if state != State.CLIMBING or _holds[hand] == null or is_standing():
 		return 0.0
-	return tuning.hang_drain_per_sec * tuning.drain_for(current_hold.type) * weight_factor()
+	var load := weight_factor() * maxf(0.1, 1.0 - tuning.foot_support * feet_on_holds()) / hands_on()
+	return tuning.hang_drain_per_sec * tuning.drain_for(_holds[hand].type) * load
 
 
-func add_loot(cache: LootCache) -> void:
-	carried_weight += cache.weight_kg
-	carried_value += cache.value
-	loot_picked.emit(cache.item_name, cache.weight_kg, cache.value)
-
-
-## Best hold to reach from `from` in direction `dir`, or null.
-func find_hold(from: Vector2, dir: Vector2, max_dist: float, exclude: Hold = null) -> Hold:
+## Nearest hold this limb could grab at `point`, or null.
+func find_hold_near(point: Vector2, limb: int, radius_scale: float = 1.0) -> Hold:
 	var best: Hold = null
-	var best_score := INF
-	var ndir := dir.normalized()
+	var best_d := INF
 	for node in get_tree().get_nodes_in_group("holds"):
 		var h := node as Hold
-		if h == null or h == exclude or not h.is_inside_tree():
+		if h == null or (is_hand(limb) and not h.for_hands()):
 			continue
-		var to := h.global_position - from
-		var d := to.length()
-		if d < 4.0 or d > max_dist:
-			continue
-		var score := d
-		if ndir != Vector2.ZERO:
-			var dot := to.normalized().dot(ndir)
-			if dot < tuning.aim_cone_dot:
-				continue
-			score = d * (1.0 + (1.0 - dot) * tuning.aim_angle_weight)
-		if score < best_score:
-			best_score = score
+		var d := point.distance_to(_xy(h.global_position))
+		if d <= h.snap_radius(tuning) * radius_scale and d < best_d:
+			best_d = d
 			best = h
 	return best
 
 
-# --- States -------------------------------------------------------------------
+# --- Actions (called from input, and directly by tests) ----------------------
 
-func _process_standing(delta: float, dir: Vector2) -> void:
-	velocity.x = dir.x * tuning.walk_speed if absf(dir.x) > 0.2 else 0.0
-	velocity.y += tuning.gravity * delta
-	move_and_slide()
-	hand_pos = global_position + STAND_HAND_OFFSET
-	if dir.x != 0.0:
-		facing = signf(dir.x)
-	if not is_on_floor():
-		_enter_airborne()
+func lift_limb(limb: int) -> void:
+	if state != State.CLIMBING:
 		return
-	_gain_grip(tuning.ledge_recover_per_sec * delta)
-	aim_hold = null
-	if dir.y < -0.4:
-		aim_hold = find_hold(hand_pos, dir, tuning.max_reach)
-		if aim_hold != null and _move_cooldown <= 0.0:
-			_start_reach(aim_hold)
-			return
-	if _just_pressed("dyno"):
-		velocity.y = -tuning.jump_speed
-		_enter_airborne()
+	if active_limb >= 0:
+		place_limb(active_limb)
+	_holds[limb] = null
+	_surfaces[limb] = null
+	active_limb = limb
+	aim = _ends[limb]
+	_mark_started()
+	if not is_supported():
+		_start_fall()
 
 
-func _process_hanging(delta: float, dir: Vector2) -> void:
-	global_position = hand_pos + HANG_OFFSET
-	velocity = Vector2.ZERO
-	if dir == Vector2.ZERO:
-		_idle_on_hold += delta
-	else:
-		_idle_on_hold = 0.0
-	if current_hold.is_rest() and _idle_on_hold >= tuning.shake_out_delay:
-		_gain_grip(tuning.jug_recover_per_sec * delta)
-	else:
-		_spend_grip(current_drain_per_sec() * delta)
-	if grip <= 0.0:
-		_release("pumped")
+func place_limb(limb: int) -> void:
+	if limb != active_limb:
 		return
-	if _just_pressed("let_go"):
-		_release("let go")
+	active_limb = -1
+	_set_highlight(null)
+	var h := find_hold_near(aim, limb)
+	if is_hand(limb):
+		_try_take_loot(aim)
+	if h != null:
+		_attach(limb, h)
+		if is_hand(limb):
+			_spend(limb, tuning.grab_cost)
+		grabbed.emit(limb, h)
 		return
-	if _just_pressed("dyno"):
-		_dyno(dir)
-		return
-	aim_hold = find_hold(hand_pos, dir, tuning.max_reach, current_hold) if dir != Vector2.ZERO else null
-	if aim_hold != null:
-		if _move_cooldown <= 0.0:
-			_start_reach(aim_hold)
-	elif dir.y > 0.5 and _floor_below(70.0):
-		_release("step down")
+	if not is_hand(limb):
+		for node in get_tree().get_nodes_in_group("surfaces"):
+			var s := node as Ledge
+			if s.contains_x(aim.x) and absf(aim.y - s.top_y()) < 0.18:
+				_surfaces[limb] = s
+				_anchors[limb] = Vector2(aim.x, s.top_y())
+				return
 
 
-func _process_reaching(delta: float) -> void:
-	_reach_t += delta / _reach_time
-	var t := clampf(_reach_t, 0.0, 1.0)
-	var e := 1.0 - pow(1.0 - t, 3.0)  # ease out cubic
-	var target := _reach_target.global_position
-	hand_pos = _reach_from_hand.lerp(target, e)
-	global_position = _reach_from_body.lerp(target + HANG_OFFSET, e)
-	if _reach_t >= 1.0:
-		if grip <= 0.0:
-			_release("pumped")
+func set_aim(point: Vector2) -> void:
+	if active_limb < 0:
+		return
+	var root := root_of(active_limb)
+	aim = root + (point - root).limit_length(reach_of(active_limb))
+
+
+# --- Frame update -------------------------------------------------------------
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _can_control():
+		return
+	if event is InputEventMouseMotion and active_limb >= 0:
+		var rel := (event as InputEventMouseMotion).relative
+		set_aim(aim + Vector2(rel.x, -rel.y) * tuning.mouse_sensitivity)
+
+
+func _physics_process(delta: float) -> void:
+	_anim_t += delta
+	match state:
+		State.CLIMBING:
+			_read_limb_buttons()
+			_walk(delta)
+			if state == State.CLIMBING:
+				_solve_body(delta)
+			if state == State.CLIMBING:
+				_update_grip(delta)
+		State.FALLING:
+			_fall(delta)
+		State.STUNNED:
+			_stun_left -= delta
+			if _stun_left <= 0.0:
+				state = State.CLIMBING
+	_move_ends(delta)
+	if active_limb >= 0:
+		set_aim(aim)  # keep the aim inside reach as the body moves
+		_set_highlight(find_hold_near(aim, active_limb))
+	_rig.update_pose(self)
+
+
+func _can_control() -> bool:
+	return input_enabled and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED \
+		and Time.get_ticks_msec() >= block_input_until_msec
+
+
+func _read_limb_buttons() -> void:
+	if not _can_control():
+		return
+	for i in 4:
+		if Input.is_action_just_pressed(LIMB_ACTIONS[i]):
+			lift_limb(i)
+			if state != State.CLIMBING:
+				return
+		elif Input.is_action_just_released(LIMB_ACTIONS[i]) and active_limb == i:
+			place_limb(i)
+
+
+func _walk(delta: float) -> void:
+	if not is_standing() or hands_on() > 0 or not _can_control():
+		return
+	var dir := Input.get_axis(&"walk_left", &"walk_right")
+	if dir == 0.0:
+		return
+	var s: Ledge = _surfaces[2] if _surfaces[2] != null else _surfaces[3]
+	var nx := clampf(torso.x + dir * tuning.walk_speed * delta, s.left_x() + 0.15, s.right_x() - 0.15)
+	var dx := nx - torso.x
+	torso.x = nx
+	for i in [2, 3]:
+		if _surfaces[i] != null:
+			_anchors[i].x += dx
+
+
+## Moves the body to where the attached limbs put it, then keeps every limb
+## within reach. Feet that end up too stretched slip off.
+func _solve_body(delta: float) -> void:
+	var sum := Vector2.ZERO
+	var weight := 0.0
+	var feet_on := int(is_attached(2)) + int(is_attached(3))
+	# With feet on, the legs hold the body up and the hands mostly steady it.
+	# With no feet on, you hang straight from your hands.
+	var hand_w := 1.0 if feet_on == 0 else tuning.hand_pull_with_feet
+	for i in 4:
+		if not is_attached(i):
+			continue
+		if is_hand(i):
+			sum += (_anchors[i] - ROOTS[i] - Vector2(0, tuning.arm_length * 0.92)) * hand_w
+			weight += hand_w
 		else:
-			_grab(_reach_target)
-
-
-func _process_airborne(delta: float, dir: Vector2) -> void:
-	velocity.y = minf(velocity.y + tuning.gravity * delta, tuning.max_fall_speed)
-	if absf(dir.x) > 0.2:
-		velocity.x = move_toward(velocity.x, dir.x * tuning.walk_speed, tuning.air_control * delta)
-	_fall_top_y = minf(_fall_top_y, global_position.y)
-	move_and_slide()
-	hand_pos = global_position - HANG_OFFSET
-	if is_on_floor():
-		_land()
+			sum += _anchors[i] - ROOTS[i] + Vector2(0, tuning.leg_length * 0.86)
+			weight += tuning.foot_weight
+	if weight == 0.0:
 		return
-	if _is_pressed("dyno") and grip > 0.0 and velocity.y > -tuning.catch_max_rise_speed:
-		var excluded: Hold = _last_hold if _last_hold_block > 0.0 else null
-		var h := find_hold(hand_pos, Vector2.ZERO, tuning.catch_radius, excluded)
-		if h != null:
-			var speed_scale := clampf(velocity.length() / tuning.dyno_speed, 0.3, 1.5)
-			_spend_grip(tuning.catch_cost * speed_scale * weight_factor())
-			_lag_vel += velocity * 0.35
-			_grab(h)
+	var target := sum / weight
+	for _iter in 6:
+		for i in 4:
+			if not is_attached(i):
+				continue
+			var d := _anchors[i] - (target + ROOTS[i])
+			var excess := d.length() - reach_of(i)
+			if excess > 0.0:
+				target += d.normalized() * excess
+	torso = torso.lerp(target, 1.0 - exp(-tuning.body_follow * delta))
+	for i in [2, 3]:
+		if _holds[i] != null and _anchors[i].distance_to(root_of(i)) > tuning.leg_length * 1.2:
+			_holds[i] = null  # foot slipped off
+	if not is_supported():
+		_start_fall()
 
 
-func _process_stunned(delta: float) -> void:
-	_stun_left -= delta
-	velocity.x = move_toward(velocity.x, 0.0, 2000.0 * delta)
-	velocity.y += tuning.gravity * delta
-	move_and_slide()
-	hand_pos = global_position + STAND_HAND_OFFSET
-	if _stun_left <= 0.0:
-		state = State.STANDING
+func _update_grip(delta: float) -> void:
+	for hand in 2:
+		if is_standing():
+			_gain(hand, tuning.ledge_recover_per_sec * delta)
+		elif _holds[hand] == null:
+			_gain(hand, tuning.free_hand_recover_per_sec * delta)
+		else:
+			_spend(hand, drain_of(hand) * delta)
+	for hand in 2:
+		if _holds[hand] != null and grip[hand] <= 0.0:
+			_holds[hand] = null
+			hand_slipped.emit(hand)
+	if not is_supported():
+		_start_fall()
 
 
-# --- Transitions --------------------------------------------------------------
-
-func _start_reach(h: Hold) -> void:
-	var dist := hand_pos.distance_to(h.global_position)
-	var dist_ratio := dist / tuning.max_reach
-	_spend_grip(tuning.reach_cost * (0.5 + 0.5 * dist_ratio) * weight_factor())
-	_reach_from_hand = hand_pos
-	_reach_from_body = global_position
-	_reach_target = h
-	_reach_t = 0.0
-	_reach_time = tuning.reach_time * (0.55 + 0.45 * dist_ratio)
-	if absf(h.global_position.x - hand_pos.x) > 4.0:
-		facing = signf(h.global_position.x - hand_pos.x)
-	state = State.REACHING
-	velocity = Vector2.ZERO
-	_mark_started()
-
-
-func _grab(h: Hold) -> void:
-	var move_dir := (h.global_position - _reach_from_hand).normalized()
-	state = State.HANGING
-	current_hold = h
-	hand_pos = h.global_position
-	global_position = hand_pos + HANG_OFFSET
-	velocity = Vector2.ZERO
-	h.chalked = true
-	_idle_on_hold = 0.0
-	_move_cooldown = tuning.move_repeat_delay
-	_lag_vel += move_dir * tuning.swing_kick
-	_mark_started()
-	grabbed.emit(h)
+func _fall(delta: float) -> void:
+	_vel_y = maxf(_vel_y - tuning.gravity * delta, -tuning.max_fall_speed)
+	var foot_before := torso.y + _stand_offset()
+	torso.y += _vel_y * delta
+	var foot_now := torso.y + _stand_offset()
+	# Desperate catch: hold a hand button as you pass a hold.
+	if _can_control():
+		for hand in 2:
+			if Input.is_action_pressed(LIMB_ACTIONS[hand]) and grip[hand] > 0.0:
+				var reach_pt := root_of(hand) + Vector2(0, tuning.arm_length * 0.8)
+				var h := find_hold_near(reach_pt, hand, tuning.catch_radius / tuning.snap_radius)
+				if h != null:
+					_spend(hand, tuning.catch_cost * clampf(-_vel_y / 8.0, 0.3, 1.5) * weight_factor())
+					state = State.CLIMBING
+					_vel_y = 0.0
+					_attach(hand, h)
+					grabbed.emit(hand, h)
+					return
+	for node in get_tree().get_nodes_in_group("surfaces"):
+		var s := node as Ledge
+		if s.contains_x(torso.x) and foot_before >= s.top_y() - 0.001 and foot_now <= s.top_y():
+			_land_on(s)
+			return
 
 
-func _release(reason: String) -> void:
-	_last_hold = current_hold
-	_last_hold_block = 0.25
-	current_hold = null
-	_enter_airborne()
-	released.emit(reason)
-
-
-func _dyno(dir: Vector2) -> void:
-	var d := dir.normalized() if dir != Vector2.ZERO else Vector2.UP
-	if d.y > 0.0:
-		d.y = 0.0  # no dynoing downwards, that's just letting go
-		d = d.normalized() if d != Vector2.ZERO else Vector2.UP
-	_spend_grip(tuning.dyno_cost * weight_factor())
-	_last_hold = current_hold
-	_last_hold_block = 0.3
-	current_hold = null
-	_enter_airborne()
-	velocity = d * tuning.dyno_speed
-	_mark_started()
-
-
-func _enter_airborne() -> void:
-	state = State.AIRBORNE
-	aim_hold = null
-	_fall_top_y = global_position.y
-
-
-func _land() -> void:
-	var fall := global_position.y - _fall_top_y
-	var hard := fall > tuning.hard_landing_px
-	velocity = Vector2.ZERO
+func _land_on(s: Ledge) -> void:
+	var fall_m := _fall_top - torso.y
+	torso.y = s.top_y() - _stand_offset()
+	torso.x = clampf(torso.x, s.left_x() + 0.15, s.right_x() - 0.15)
+	_vel_y = 0.0
+	for i in [2, 3]:
+		_surfaces[i] = s
+		_anchors[i] = Vector2(torso.x + ROOTS[i].x, s.top_y())
+	var hard := fall_m > tuning.hard_landing_m
 	if hard:
 		state = State.STUNNED
 		_stun_left = tuning.stun_time
 	else:
-		state = State.STANDING
-	landed.emit(fall, hard)
+		state = State.CLIMBING
+	landed.emit(fall_m, hard)
 
 
-# --- Internals ----------------------------------------------------------------
-
-func _read_dir() -> Vector2:
-	if not input_enabled:
-		return Vector2.ZERO
-	if debug_input_override != Vector2.INF:
-		return debug_input_override
-	return Input.get_vector("climb_left", "climb_right", "climb_up", "climb_down")
-
-
-func _just_pressed(action: StringName) -> bool:
-	return input_enabled and Input.is_action_just_pressed(action)
-
-
-func _is_pressed(action: StringName) -> bool:
-	return input_enabled and Input.is_action_pressed(action)
-
-
-func _spend_grip(amount: float) -> void:
-	if tuning.infinite_grip:
+func _start_fall() -> void:
+	if state == State.FALLING:
 		return
-	grip = maxf(grip - amount, 0.0)
+	state = State.FALLING
+	active_limb = -1
+	_set_highlight(null)
+	for i in 4:
+		_holds[i] = null
+		_surfaces[i] = null
+	_vel_y = 0.0
+	_fall_top = torso.y
+	fell.emit()
 
 
-func _gain_grip(amount: float) -> void:
-	grip = minf(grip + amount, tuning.max_grip)
+func _stand_on_surface_below() -> void:
+	var best: Ledge = null
+	for node in get_tree().get_nodes_in_group("surfaces"):
+		var s := node as Ledge
+		if s.contains_x(torso.x) and s.top_y() <= torso.y and (best == null or s.top_y() > best.top_y()):
+			best = s
+	if best != null:
+		_fall_top = torso.y
+		_land_on(best)
 
 
-func _floor_below(distance: float) -> bool:
-	return test_move(global_transform, Vector2(0, distance))
+func _move_ends(delta: float) -> void:
+	var step := tuning.limb_speed * delta
+	for i in 4:
+		var target: Vector2
+		var speed := step
+		if i == active_limb:
+			target = aim
+		elif is_attached(i):
+			target = _anchors[i]
+		else:
+			target = _rest_pos(i)
+			speed = step * 2.0
+		_ends[i] = _ends[i].move_toward(target, speed)
+
+
+func _rest_pos(limb: int) -> Vector2:
+	var side := -1.0 if limb % 2 == 0 else 1.0
+	if is_hand(limb):
+		if state == State.FALLING:
+			return root_of(limb) + Vector2(side * 0.2, tuning.arm_length * 0.8)
+		return root_of(limb) + Vector2(side * 0.12, -tuning.arm_length * 0.85)
+	return root_of(limb) + Vector2(side * 0.05, -tuning.leg_length * 0.92)
+
+
+func _stand_offset() -> float:
+	return ROOTS[2].y - tuning.leg_length * 0.86
+
+
+func _attach(limb: int, h: Hold) -> void:
+	_holds[limb] = h
+	_surfaces[limb] = null
+	_anchors[limb] = _xy(h.global_position)
+	h.chalked = true
+
+
+func _try_take_loot(point: Vector2) -> void:
+	for node in get_tree().get_nodes_in_group("loot"):
+		var loot := node as LootCache
+		if loot != null and not loot.is_queued_for_deletion() and point.distance_to(_xy(loot.global_position)) < 0.3:
+			carried_weight += loot.weight_kg
+			carried_value += loot.value
+			loot_picked.emit(loot.item_name, loot.weight_kg, loot.value)
+			loot.queue_free()
+
+
+func _spend(hand: int, amount: float) -> void:
+	if tuning.infinite_grip or hand > 1:
+		return
+	grip[hand] = maxf(grip[hand] - amount, 0.0)
+
+
+func _gain(hand: int, amount: float) -> void:
+	grip[hand] = minf(grip[hand] + amount, tuning.max_grip)
 
 
 func _mark_started() -> void:
@@ -340,86 +445,24 @@ func _mark_started() -> void:
 		started_climbing.emit()
 
 
-var _last_highlight: Hold = null
-
-func _update_aim_highlight() -> void:
-	if _last_highlight == aim_hold:
+func _set_highlight(h: Hold) -> void:
+	aim_hold = h
+	if _last_highlight == h:
 		return
 	if is_instance_valid(_last_highlight):
 		_last_highlight.highlighted = false
-	if aim_hold != null:
-		aim_hold.highlighted = true
-	_last_highlight = aim_hold
+	if h != null:
+		h.highlighted = true
+	_last_highlight = h
 
 
-func _update_lag(delta: float) -> void:
-	var accel := -_lag * tuning.body_spring - _lag_vel * tuning.body_damping
-	_lag_vel += accel * delta
-	_lag += _lag_vel * delta
-	_lag = _lag.limit_length(28.0)
+static func _xy(v: Vector3) -> Vector2:
+	return Vector2(v.x, v.y)
 
 
-# --- Drawing (placeholder art, all shapes) ------------------------------------
-
-func _draw() -> void:
-	var jacket := Color("e4572e")
-	var pants := Color("2e3a59")
-	var skin := Color("f1c9a5")
-	var helmet := Color("f2c14e")
-	var shake := Vector2.ZERO
-	if is_pumped() and (state == State.HANGING or state == State.REACHING):
-		var amp := 2.5 * (1.0 - grip_ratio() / maxf(tuning.pump_warning, 0.01)) + 0.5
-		shake = Vector2(sin(_anim_t * 70.0), cos(_anim_t * 53.0)) * amp
-	var lag := _lag * 0.6 + shake
-	var hand := to_local(hand_pos) + shake * 0.3
-	var shoulder := Vector2(0, -14) + lag * 0.5
-	var hip := Vector2(0, 8) + lag
-	var head := Vector2(0, -25) + lag * 0.4
-
-	# Backpack grows with weight.
-	if carried_weight > 0.0:
-		var s := 7.0 + minf(carried_weight, 25.0) * 0.6
-		draw_rect(Rect2(shoulder.x - facing * (s + 4) - s * 0.5 * (1 - facing), shoulder.y, s, s * 1.6), Color("8a4f2a"))
-
-	# Legs
-	var foot_l: Vector2
-	var foot_r: Vector2
-	match state:
-		State.STANDING, State.STUNNED:
-			var stride := sin(_anim_t * 12.0) * 5.0 if absf(velocity.x) > 1.0 else 0.0
-			foot_l = Vector2(-6 + stride, 24)
-			foot_r = Vector2(6 - stride, 24)
-		State.AIRBORNE:
-			foot_l = hip + Vector2(-9, 16)
-			foot_r = hip + Vector2(9, 12)
-		_:
-			var swing := sin(_anim_t * 2.0) * 2.0
-			foot_l = hip + Vector2(-8 + lag.x * 0.5 + swing, 17)
-			foot_r = hip + Vector2(8 + lag.x * 0.5 - swing, 14)
-	draw_line(hip, foot_l, pants, 5.0)
-	draw_line(hip, foot_r, pants, 5.0)
-
-	# Torso and head
-	draw_line(shoulder, hip, jacket, 11.0)
-	draw_circle(head, 7.5, skin)
-	draw_arc(head + Vector2(0, -1), 8.0, PI, TAU, 10, helmet, 5.0)
-
-	# Arms
-	var arm_col := jacket.darkened(0.15)
-	match state:
-		State.HANGING:
-			draw_line(shoulder, hand + Vector2(-3, 0), arm_col, 4.0)
-			draw_line(shoulder, hand + Vector2(3, 0), arm_col, 4.0)
-		State.REACHING:
-			draw_line(shoulder, to_local(_reach_from_hand), arm_col, 4.0)
-			draw_line(shoulder, hand, arm_col, 4.0)
-		State.AIRBORNE:
-			draw_line(shoulder, hand + Vector2(-6, 6), arm_col, 4.0)
-			draw_line(shoulder, hand + Vector2(6, 6), arm_col, 4.0)
-		_:
-			draw_line(shoulder, shoulder + Vector2(-8, 18), arm_col, 4.0)
-			draw_line(shoulder, shoulder + Vector2(8, 18), arm_col, 4.0)
-	if state == State.STUNNED:
-		for i in 3:
-			var a := _anim_t * 6.0 + i * TAU / 3.0
-			draw_circle(head + Vector2(cos(a) * 12.0, -14 + sin(a) * 4.0), 2.0, helmet)
+## Small shake offset for a pumped hand, used by the rig.
+func pump_shake(hand: int) -> Vector2:
+	if not is_pumped(hand) or _holds[hand] == null:
+		return Vector2.ZERO
+	var amp := 0.012 * (1.0 - grip_ratio(hand) / maxf(tuning.pump_warning, 0.01)) + 0.004
+	return Vector2(sin(_anim_t * 70.0 + hand), cos(_anim_t * 53.0 + hand)) * amp

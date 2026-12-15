@@ -1,36 +1,37 @@
 extends Node
-## Autoload "Game": sets up input actions in code so they're easy to read and
-## change in one place, and works with keyboard and gamepad.
+## Autoload "Game": input actions are registered here in code so they are easy
+## to read and change in one place.
 
-const PX_PER_METRE := 40.0
+## Holds sit on the wall plane z = 0; the climber hangs in front of it.
+const WALL_Z := 0.0
 
 
 func _enter_tree() -> void:
-	_action("climb_left", [KEY_A, KEY_LEFT], [JOY_BUTTON_DPAD_LEFT], JOY_AXIS_LEFT_X, -1.0)
-	_action("climb_right", [KEY_D, KEY_RIGHT], [JOY_BUTTON_DPAD_RIGHT], JOY_AXIS_LEFT_X, 1.0)
-	_action("climb_up", [KEY_W, KEY_UP], [JOY_BUTTON_DPAD_UP], JOY_AXIS_LEFT_Y, -1.0)
-	_action("climb_down", [KEY_S, KEY_DOWN], [JOY_BUTTON_DPAD_DOWN], JOY_AXIS_LEFT_Y, 1.0)
-	## Space: dyno from a hold, jump from a ledge, and hold it in the air to catch.
-	_action("dyno", [KEY_SPACE], [JOY_BUTTON_A])
-	_action("let_go", [KEY_X, KEY_SHIFT], [JOY_BUTTON_B])
-	_action("restart", [KEY_R], [JOY_BUTTON_START])
-	_action("debug_panel", [KEY_F1, KEY_TAB], [JOY_BUTTON_BACK])
+	_mouse("left_hand", MOUSE_BUTTON_LEFT)
+	_mouse("right_hand", MOUSE_BUTTON_RIGHT)
+	_keys("left_foot", [KEY_Q, KEY_SHIFT])
+	_keys("right_foot", [KEY_E, KEY_SPACE])
+	_keys("walk_left", [KEY_A, KEY_LEFT])
+	_keys("walk_right", [KEY_D, KEY_RIGHT])
+	_keys("restart", [KEY_R])
+	_keys("debug_panel", [KEY_F1, KEY_TAB])
+	_keys("free_mouse", [KEY_ESCAPE])
 
 
-func _action(name: StringName, keys: Array, buttons: Array, axis: int = -1, axis_dir: float = 0.0) -> void:
+func _keys(name: StringName, keys: Array) -> void:
 	if InputMap.has_action(name):
 		return
-	InputMap.add_action(name, 0.35)
+	InputMap.add_action(name)
 	for key: int in keys:
 		var ev := InputEventKey.new()
 		ev.physical_keycode = key
 		InputMap.action_add_event(name, ev)
-	for button: int in buttons:
-		var jb := InputEventJoypadButton.new()
-		jb.button_index = button
-		InputMap.action_add_event(name, jb)
-	if axis >= 0:
-		var jm := InputEventJoypadMotion.new()
-		jm.axis = axis
-		jm.axis_value = axis_dir
-		InputMap.action_add_event(name, jm)
+
+
+func _mouse(name: StringName, button: MouseButton) -> void:
+	if InputMap.has_action(name):
+		return
+	InputMap.add_action(name)
+	var ev := InputEventMouseButton.new()
+	ev.button_index = button
+	InputMap.action_add_event(name, ev)
