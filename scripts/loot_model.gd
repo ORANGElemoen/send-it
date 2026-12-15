@@ -1,23 +1,36 @@
 class_name LootModel
 extends RefCounted
-## The 3D model for each item lying around in the world. Coins, rope, bottle and
-## pouch come from the CC0 packs; things no pack has are built from simple shapes.
+## The 3D model for each item lying around in the world. Coins and pebbles come
+## from the CC0 packs; everything else is built from simple shapes in the warm,
+## flat-coloured VERTEX style.
 ## Every model is centred on its origin and about SIZE metres across.
+## Inventory icons are rendered from these same models by tools/item_icons.gd
+## (assets/ui/item_icons/), so re-run that tool after changing a model.
 
 const SIZE := 0.34
 const PROPS := "res://assets/props/fantasy_props_megakit/"
+const PEBBLES := "res://assets/nature/stylized_nature_megakit/"
 ## Items with a ready-made model.
 const MODELS: Dictionary[StringName, String] = {
 	&"bolts": "res://assets/third_party/kaykit_dungeon_remastered/coin_stack_small.glb",
-	&"rope": PROPS + "Rope_1.gltf",
-	&"water": PROPS + "Bottle_1.gltf",
-	&"chalk": PROPS + "Pouch_Large.gltf",
+}
+
+## Icon angles that differ from the default three-quarter view.
+const ICON_TURNS: Dictionary[StringName, Vector3] = {
+	&"rocks": Vector3(40, -20, 0),
+	&"geode": Vector3(10, -35, 0),
 }
 
 const WHITE := Color("f7f2e8")
 const RED := Color("d8412f")
 const DARK := Color("2b2d42")
 const STEEL := Color("aeb8c2")
+const STEEL_DARK := Color("6c7a89")
+const ORANGE := Color("e4572e")
+const TEAL := Color("2a9d8f")
+const TEAL_DARK := Color("1f7268")
+const SAND := Color("e9c46a")
+const NET := Color("8d8579")
 const GOLD := Color("f2c14e")
 
 
@@ -29,7 +42,7 @@ static func build(id: StringName) -> Node3D:
 		body.add_child((load(MODELS[id]) as PackedScene).instantiate())
 	else:
 		match id:
-			&"ice_axe", &"climbing_axe":
+			&"climbing_axe":
 				body.add_child(IceAxeModel.new())
 				body.position.y = -0.16
 				body.rotation.z = 0.6
@@ -42,13 +55,25 @@ static func build(id: StringName) -> Node3D:
 			&"old_watch": _watch(body)
 			&"geode": _geode(body)
 			&"pitons": _pitons(body)
+			&"chalk": _chalk_ball(body)
+			&"water": _water_bottle(body)
+			&"rope": _rope(body)
+			&"rocks": _rocks(body)
+			&"flare_pistol": _flare_pistol(body)
+			&"ice_axe": _old_axe(body)
 			_: body.add_child((load(PROPS + "Bag.gltf") as PackedScene).instantiate())
 	_fit(body)
 	return root
 
 
+## How an item is turned for its inventory icon (degrees): a three-quarter view
+## from slightly above unless the item reads better from another side.
+static func icon_turn(id: StringName) -> Vector3:
+	return ICON_TURNS.get(id, Vector3(22, -32, 0))
+
+
 ## Scales and centres whatever is in body.
-static func _fit(body: Node3D) -> void:
+static func _fit(body: Node3D, size := SIZE) -> void:
 	var box := AABB()
 	var first := true
 	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
@@ -62,7 +87,7 @@ static func _fit(body: Node3D) -> void:
 		first = false
 	if first:
 		return
-	var s := SIZE / maxf(box.get_longest_axis_size(), 0.001)
+	var s := size / maxf(box.get_longest_axis_size(), 0.001)
 	body.scale = Vector3.ONE * s
 	body.position = -box.get_center() * s
 
@@ -152,21 +177,114 @@ static func _geode(p: Node3D) -> void:
 
 
 static func _pitons(p: Node3D) -> void:
+	# Three knife-blade pitons fanned out, each with an eye for the carabiner.
 	for i in 3:
 		var one := Node3D.new()
-		one.rotation_degrees = Vector3(0, 0, -20 + 20 * i)
-		one.position.z = 0.02 * i
+		one.rotation_degrees = Vector3(0, 0, -24 + 24 * i)
+		one.position = Vector3(-0.04 + 0.04 * i, 0, 0.02 * i)
 		p.add_child(one)
-		_box(one, Vector3(0.03, 0.26, 0.012), Vector3.ZERO, STEEL)
-		_box(one, Vector3(0.075, 0.05, 0.016), Vector3(0.015, 0.14, 0), Color("6c7a89"))
+		_cone(one, 0.02, 0.24, Vector3(0, -0.02, 0), STEEL, Vector3(180, 0, 0), 0.7, 4, Vector3(1.6, 1, 0.35))
+		_box(one, Vector3(0.05, 0.03, 0.03), Vector3(0, 0.11, 0), STEEL_DARK, 0.7)
+		_torus(one, 0.022, 0.036, Vector3(0.0, 0.15, 0), STEEL_DARK, Vector3(90, 0, 0), 0.7)
+	# A bright carabiner clipped through all three eyes.
+	_torus(p, 0.012, 0.024, Vector3(0, 0.16, 0.02), RED, Vector3(0, 0, 90), 0.5, Vector3(1.8, 1, 1))
 
 
-static func _box(p: Node3D, size: Vector3, pos: Vector3, col: Color) -> void:
+static func _chalk_ball(p: Node3D) -> void:
+	# A chalk ball: a soft white lump of chalk in a mesh sock, tied off on top.
+	_sphere(p, 0.13, Vector3.ZERO, WHITE, Vector3(1.0, 0.92, 1.0))
+	for lump in [Vector3(0.07, 0.06, 0.07), Vector3(-0.08, 0.03, 0.06), Vector3(0.02, -0.07, 0.09), Vector3(-0.05, 0.08, -0.03)]:
+		_sphere(p, 0.065, lump, Color("fffdf7"))
+	for i in 4:
+		_torus(p, 0.126, 0.14, Vector3.ZERO, NET, Vector3(0, i * 45, 90), 0.0, Vector3(1, 0.92, 1))
+	_torus(p, 0.126, 0.14, Vector3.ZERO, NET, Vector3.ZERO, 0.0, Vector3(1, 0.92, 1))
+	_cyl(p, 0.03, 0.05, Vector3(0, 0.135, 0), NET)
+	_torus(p, 0.006, 0.02, Vector3(0, 0.16, 0), ORANGE, Vector3(90, 0, 0))  # drawstring
+	_box(p, Vector3(0.012, 0.07, 0.012), Vector3(0.03, 0.13, 0.02), ORANGE, 0.0, Vector3(0, 0, -40))
+
+
+static func _water_bottle(p: Node3D) -> void:
+	# A wide-mouth trail bottle: teal body, dark lid, tether loop, sand label.
+	_cyl(p, 0.075, 0.26, Vector3.ZERO, TEAL, Vector3.ZERO, 0.1)
+	_sphere(p, 0.075, Vector3(0, -0.13, 0), TEAL, Vector3(1, 0.25, 1))
+	_cyl(p, 0.0765, 0.09, Vector3(0, -0.02, 0), SAND)
+	_cyl(p, 0.0768, 0.012, Vector3(0, -0.02, 0), ORANGE)
+	_cyl(p, 0.064, 0.035, Vector3(0, 0.145, 0), TEAL_DARK)  # shoulder
+	_cyl(p, 0.062, 0.05, Vector3(0, 0.185, 0), DARK)  # lid
+	_cyl(p, 0.066, 0.01, Vector3(0, 0.165, 0), DARK)
+	_torus(p, 0.01, 0.03, Vector3(0, 0.235, 0), DARK, Vector3(90, 0, 0), 0.0, Vector3(1.5, 1, 1))  # lid loop
+	_torus(p, 0.006, 0.016, Vector3(0.05, 0.21, 0.0), STEEL_DARK, Vector3(0, 0, 0), 0.7, Vector3(1, 1.6, 1))  # mini carabiner
+
+
+static func _rope(p: Node3D) -> void:
+	# A coiled dynamic rope in climbing colours, tied off around its middle.
+	for i in 5:
+		var col := RED if i % 2 == 0 else Color("e36a4f")
+		_torus(p, 0.135 - i * 0.004, 0.17 - i * 0.004, Vector3(0.004 * i, 0.02 * i - 0.04, 0), col, Vector3(4 * i - 8, 0, 3 - 2 * i))
+	for side in [-1.0, 1.0]:
+		_box(p, Vector3(0.045, 0.13, 0.05), Vector3(0.152 * side, 0.0, 0), TEAL, 0.0, Vector3(0, 0, 0))
+	# Tail ends hanging out of the coil.
+	_cyl(p, 0.014, 0.11, Vector3(0.19, -0.08, 0.02), RED, Vector3(0, 0, 18))
+	_cyl(p, 0.014, 0.09, Vector3(0.17, -0.08, 0.05), Color("e36a4f"), Vector3(10, 0, -12))
+
+
+static func _rocks(p: Node3D) -> void:
+	# A handful of throwing stones: pebbles from the nature pack.
+	var picks := [["Pebble_Round_1", Vector3(-0.07, 0, 0), 1.0], ["Pebble_Round_2", Vector3(0.08, 0.0, 0.04), 0.9],
+		["Pebble_Round_3", Vector3(0.0, 0.07, -0.03), 0.85]]
+	for one: Array in picks:
+		var r := (load(PEBBLES + str(one[0]) + ".gltf") as PackedScene).instantiate() as Node3D
+		var holder := Node3D.new()
+		p.add_child(holder)
+		holder.add_child(r)
+		_fit(holder, 0.17 * float(one[2]))
+		holder.position += one[1]
+
+
+static func _flare_pistol(p: Node3D) -> void:
+	# A chunky orange flare pistol with a fat barrel and a red cartridge showing.
+	_cyl(p, 0.05, 0.26, Vector3(0.03, 0.05, 0), ORANGE, Vector3(0, 0, 90))  # barrel
+	_cyl(p, 0.054, 0.035, Vector3(0.155, 0.05, 0), Color("c74723"), Vector3(0, 0, 90))  # muzzle ring
+	_cyl(p, 0.036, 0.01, Vector3(0.175, 0.05, 0), DARK, Vector3(0, 0, 90))  # bore
+	_cyl(p, 0.046, 0.02, Vector3(-0.1, 0.05, 0), RED, Vector3(0, 0, 90))  # cartridge rim
+	_box(p, Vector3(0.09, 0.07, 0.07), Vector3(-0.115, 0.04, 0), ORANGE)  # frame
+	_box(p, Vector3(0.075, 0.17, 0.065), Vector3(-0.15, -0.07, 0), DARK, 0.0, Vector3(0, 0, -18))  # grip
+	_box(p, Vector3(0.012, 0.15, 0.07), Vector3(-0.115, -0.065, 0), ORANGE, 0.0, Vector3(0, 0, -18))  # grip strap
+	_torus(p, 0.006, 0.032, Vector3(-0.065, -0.015, 0), DARK, Vector3(90, 0, 0))  # trigger guard
+	_box(p, Vector3(0.012, 0.04, 0.012), Vector3(-0.07, -0.005, 0), STEEL_DARK, 0.6)  # trigger
+	_box(p, Vector3(0.03, 0.045, 0.02), Vector3(-0.165, 0.095, 0), STEEL_DARK, 0.6, Vector3(0, 0, 25))  # hammer
+
+
+static func _old_axe(p: Node3D) -> void:
+	# A long, heavy old-school axe: wooden shaft, leather wrap, dull iron head.
+	var wood := Color("9a6a3f")
+	var iron := Color("6f6a66")
+	_cyl(p, 0.016, 0.78, Vector3.ZERO, wood)
+	for i in 4:
+		_cyl(p, 0.019, 0.025, Vector3(0, -0.2 - i * 0.035, 0), Color("5a3b26"), Vector3(0, 0, 8))  # leather wrap
+	_cyl(p, 0.019, 0.03, Vector3(0, -0.37, 0), iron, Vector3.ZERO, 0.5)  # ferrule
+	_cone(p, 0.019, 0.07, Vector3(0, -0.42, 0), iron, Vector3(180, 0, 0), 0.5)
+	_box(p, Vector3(0.05, 0.075, 0.035), Vector3(0, 0.39, 0), iron, 0.5)
+	var pos := Vector3(-0.025, 0.4, 0)
+	var angle := 0.1
+	for i in 6:
+		var seg_len := 0.04
+		var h := lerpf(0.04, 0.014, i / 5.0)
+		var dir := Vector3(-cos(angle), -sin(angle), 0)
+		_box(p, Vector3(seg_len + 0.012, h, 0.016), pos + dir * seg_len * 0.5, iron, 0.5, Vector3(0, 0, rad_to_deg(angle)))
+		pos += dir * seg_len
+		angle += 0.1
+	_box(p, Vector3(0.1, 0.012, 0.06), Vector3(0.07, 0.395, 0), iron, 0.5, Vector3(0, 0, -10))  # adze
+	_box(p, Vector3(0.03, 0.03, 0.005), Vector3(0.05, 0.398, 0.031), Color("a5552c"))  # rust patch
+	_torus(p, 0.006, 0.03, Vector3(0.0, 0.3, 0), Color("5a3b26"), Vector3(90, 0, 0))  # leash ring
+
+
+static func _box(p: Node3D, size: Vector3, pos: Vector3, col: Color, metal := 0.0, rot := Vector3.ZERO) -> void:
 	var mi := MeshInstance3D.new()
 	var m := BoxMesh.new()
 	m.size = size
 	mi.mesh = m
-	_place(p, mi, pos, col, Vector3.ZERO)
+	_place(p, mi, pos, col, rot, metal)
 
 
 static func _cyl(p: Node3D, radius: float, height: float, pos: Vector3, col: Color, rot := Vector3.ZERO, metal := 0.0) -> void:
@@ -180,11 +298,51 @@ static func _cyl(p: Node3D, radius: float, height: float, pos: Vector3, col: Col
 	_place(p, mi, pos, col, rot, metal)
 
 
+static func _cone(p: Node3D, radius: float, height: float, pos: Vector3, col: Color, rot := Vector3.ZERO, metal := 0.0,
+		sides := 16, squash := Vector3.ONE) -> void:
+	var mi := MeshInstance3D.new()
+	var m := CylinderMesh.new()
+	m.top_radius = 0.0
+	m.bottom_radius = radius
+	m.height = height
+	m.radial_segments = sides
+	mi.mesh = m
+	_place(p, mi, pos, col, rot, metal)
+	mi.scale = squash
+
+
+static func _sphere(p: Node3D, radius: float, pos: Vector3, col: Color, squash := Vector3.ONE) -> void:
+	var mi := MeshInstance3D.new()
+	var m := SphereMesh.new()
+	m.radius = radius
+	m.height = radius * 2.0
+	m.radial_segments = 14
+	m.rings = 8
+	mi.mesh = m
+	_place(p, mi, pos, col, Vector3.ZERO)
+	mi.scale = squash
+
+
+static func _torus(p: Node3D, inner: float, outer: float, pos: Vector3, col: Color, rot := Vector3.ZERO, metal := 0.0,
+		squash := Vector3.ONE) -> void:
+	var mi := MeshInstance3D.new()
+	var m := TorusMesh.new()
+	m.inner_radius = inner
+	m.outer_radius = outer
+	m.rings = 32
+	m.ring_segments = 10
+	mi.mesh = m
+	_place(p, mi, pos, col, rot, metal)
+	mi.scale = squash
+
+
 static func _place(p: Node3D, mi: MeshInstance3D, pos: Vector3, col: Color, rot: Vector3, metal := 0.0, glow := 0.0) -> void:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = col
 	mat.metallic = metal
-	mat.roughness = 0.8 - metal * 0.5
+	mat.roughness = 0.8 - metal * 0.4
+	if col.a < 1.0:
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	if glow > 0.0:
 		mat.emission_enabled = true
 		mat.emission = col
