@@ -21,7 +21,7 @@ Design: [`docs/gdd.md`](docs/gdd.md). Pitch: [`docs/pitch.md`](docs/pitch.md).
 | Pick an answer | Click it, or press its number (1, 2, 3...) |
 | Stop talking | Esc |
 | Ride to the canyon | Talk to Dusty by the van, pick "Let's go" |
-| Ride back to camp | B, after topping out in the canyon |
+| Ride back to camp | B (extract first, or you lose your loot) |
 
 ## Controls on the ground
 | Action | Control |

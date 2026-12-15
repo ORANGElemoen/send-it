@@ -116,6 +116,7 @@ func _on_sent(route: String, difficulty: int) -> void:
 	if route in sent:
 		return
 	sent.append(route)
+	Quests.report_send(route, "canyon", difficulty)
 	_celebrate()
 	hud.flash("SENT: %s  %s" % [route, Quests.grade_name(difficulty)], Color("f2c14e"))
 	Quests.report_send(route, "canyon", difficulty)

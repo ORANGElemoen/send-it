@@ -117,10 +117,11 @@ buy, barter and gamble, then ride a van out to the open world. Separate scene fr
   90 m across, plaza 30 m wide: room for ~20 players.
 - [Built] Talk with E, choose with number keys or the mouse. Quests: Warm-up, First Send,
   The Lost Axe, Pack Mule, Black Diamond, The V7 Project. Progress lasts one play session.
-- [Built] Topping out the canyon wall is the extraction: `main.gd` reports it to quests, and B
-  rides back to camp.
+- [Built] `main.gd` reports every route sent and the tower extraction to quests. B rides back to
+  camp (before extracting, the run's loot is lost).
 - [Suggestion] Grades: V-grades for every route plus a trail-style mark (green circle V0-2,
-  blue square V3-4, black diamond V5-6, double black V7+). The test wall counts as V3.
+  blue square V3-4, black diamond V5-6, double black V7+). Start Wall V3, map routes easy V1,
+  medium V4, hard V6.
 
 ## 7. World [Brief]
 Sandstone walls and spires, ravines, arches, caves, abandoned climbing camps, cliffside bridges,

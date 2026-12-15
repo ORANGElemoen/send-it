@@ -50,7 +50,7 @@ const QUESTS := {
 	&"black_diamond": {
 		"title": "Black Diamond",
 		"giver": &"mags",
-		"text": "Send a black diamond route (V5 or harder).",
+		"text": "Send a black diamond route (V5 or harder). The Extraction Tower is V6.",
 		"type": "send", "area": "", "min_difficulty": 5,
 		"reward_money": 400,
 		"requires": &"first_send",
