@@ -25,6 +25,8 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
   hands control to the Climber; stepping off hands it back. The importer strips "_Loop" from
   clip names (use "Idle", "Walk", "Jog_Fwd", "Sprint", "Jump", ...).
 - `assets/`: third-party assets. Add each to `CREDITS.md` with its licence; only CC0 or MIT-style.
+- `scenes/map/` + `scripts/map/`: the map stages (base camp, boulder field, three walls). Each stage
+  builds itself in code from `MapKit` helpers; move or add stages in `scenes/map/map_stages.tscn`.
 - `scenes/*.tscn`: small reusable scenes (hold, ledge, loot cache, climber).
 - `tuning/tuning.gd` + `tuning.tres`: every feel number. New gameplay numbers go here as
   `@export_range` vars in a group, never as magic numbers in scripts. The F1 panel picks them

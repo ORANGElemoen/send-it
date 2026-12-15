@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://scripts/debug_panel.gd" id="9_debug"]
 [ext_resource type="Script" path="res://scripts/player.gd" id="10_player"]
 [ext_resource type="Resource" path="res://tuning/tuning.tres" id="11_tuning"]
+[ext_resource type="PackedScene" path="res://scenes/map/map_stages.tscn" id="12_map"]
 
 [node name="TestWall" type="Node3D"]
 script = ExtResource("1_main")
@@ -21,6 +22,10 @@ script = ExtResource("2_canyon")
 [node name="Ground" parent="." instance=ExtResource("4_ledge")]
 width = 60.0
 is_ground = true
+
+[node name="MapStages" parent="." instance=ExtResource("12_map")]
+player_path = NodePath("../Player")
+camera_rig_path = NodePath("../CameraRig")
 
 [node name="Ledges" type="Node3D" parent="."]
 

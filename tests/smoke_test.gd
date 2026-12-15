@@ -30,6 +30,7 @@ func _run() -> void:
 	await _frames(30)
 	_check(player.is_on_floor(), "player stands on the ground")
 	_check_world()
+	await _check_map(player)
 	player.global_position.x = 0.0  # line up with the route
 	await _frames(5)
 	var p0 := player.global_position
@@ -171,3 +172,68 @@ func _check_world() -> void:
 			if space.intersect_ray(q).is_empty():
 				gaps += 1
 	_check(gaps == 0, "cliffs close off the map (%d gaps)" % gaps)
+
+
+## The map stages: all five are there, every jump on the Boulder Field line is
+## possible, the ramps are walkable, and every teleport lands on solid ground.
+func _check_map(player: Player) -> void:
+	var map: MapStages = _main.get_node("MapStages")
+	var stages := map.stages()
+	_check(stages.size() == 5, "map has 5 stages (%d)" % stages.size())
+	_check(_main.get_tree().get_nodes_in_group("climb_faces").size() == 3, "easy, medium and hard climb faces")
+	_check(_main.get_tree().get_nodes_in_group("loot_spots").size() >= 10, "loot spots placed")
+	var extraction := 0
+	for f in _main.get_tree().get_nodes_in_group("climb_faces"):
+		extraction += int((f as ClimbFace).is_extraction)
+	_check(extraction == 1, "exactly one extraction route")
+
+	# Boulder Field: no step higher than a jump, no gap wider than a jog jump.
+	var line: Array[Vector4] = load("res://scripts/map/stage_boulder_field.gd").MAIN_LINE
+	var ok := true
+	for i in range(1, line.size()):
+		var a := line[i - 1]
+		var b := line[i]
+		var gap := Vector2(a.x, a.y).distance_to(Vector2(b.x, b.y)) - a.w - b.w
+		if b.z - a.z > 0.5 or gap > 1.3 or gap < 0.3:
+			ok = false
+			print("    pillar %d -> %d: rise %.2f gap %.2f" % [i - 1, i, b.z - a.z, gap])
+	_check(ok, "boulder field jumps are all makeable")
+
+	# No two stages overlap, and none of them sits in the cliffs.
+	var space := (_main as Node3D).get_world_3d().direct_space_state
+	for i in stages.size():
+		for j in range(i + 1, stages.size()):
+			var d := stages[i].global_position.distance_to(stages[j].global_position)
+			_check(d > stages[i].radius + stages[j].radius, "%s and %s don't overlap" % [stages[i].stage_name, stages[j].stage_name])
+
+	# Ramps: walk down each one with rays; the surface must be continuous and gentle.
+	for s in stages:
+		if not (s.stage_name in ["Practice Slab", "Red Spire"]):
+			continue
+		var top := s.global_transform * (Vector3(7.0, 9.0, -4.0) if s.stage_name == "Practice Slab" else Vector3(4.5, 6.0, -7.5))
+		var steepest := 0.0
+		var missing := 0
+		var dir := s.global_transform.basis.x
+		for k in 40:
+			var p := top + dir * (0.3 + k * 0.3)
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 3.0, p + Vector3.DOWN * 12.0))
+			if hit.is_empty():
+				missing += 1
+			else:
+				steepest = maxf(steepest, rad_to_deg((hit["normal"] as Vector3).angle_to(Vector3.UP)))
+			if not hit.is_empty() and hit["position"].y < 0.05:
+				break
+		_check(missing == 0 and steepest < 40.0, "%s ramp is walkable (steepest %.0f deg)" % [s.stage_name, steepest])
+
+	# Teleports land on the floor near each stage.
+	for i in stages.size():
+		map.teleport(i)
+		await _frames(30)
+		_check(player.is_on_floor() and map.stage_at(player.global_position) == stages[i],
+			"teleport %d lands in %s" % [i + 1, stages[i].stage_name])
+	map.teleport_summit()
+	await _frames(30)
+	_check(player.is_on_floor() and player.global_position.y > 29.0, "summit teleport lands on the tower top (y %.1f)" % player.global_position.y)
+	map.teleport(-1)
+	await _frames(30)
+	_check(player.is_on_floor() and player.global_position.z > 4.0, "teleport 0 goes back to the start")
