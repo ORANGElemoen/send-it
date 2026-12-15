@@ -26,6 +26,8 @@ var is_downed := false
 
 var player: Player
 var climber: Climber
+## What the last apply_item() did, or why it did nothing (shown by the HUD).
+var use_message := ""
 var _since_effort := 99.0
 
 
@@ -113,7 +115,6 @@ func spend_stamina(amount: float) -> void:
 	_set_stamina(stamina - amount)
 
 
-## Effect of using an item (ItemDB "use"). Returns false if it would do nothing.
 ## Max stamina, with the Deep Lungs skill from the learning bench.
 func max_stamina() -> float:
 	return tuning.max_stamina * _learning(&"stamina_scale")
@@ -125,40 +126,58 @@ func _learning(method: StringName) -> float:
 	return float(l.call(method)) if l != null else 1.0
 
 
+## Effect of using an item (ItemDB "use"). Returns false if it would do nothing;
+## use_message then says why, and after a use it says what happened.
 func apply_item(use: String) -> bool:
+	var why := why_not(use)
+	if why != "":
+		use_message = why
+		return false
 	match use:
 		"grip":
-			if not is_instance_valid(climber) or climber.grip >= climber.tuning.max_grip * grip_cap() - 0.5:
-				return false
-			climber.grip = minf(climber.grip + tuning.chalk_grip, climber.tuning.max_grip)
-		"stamina":
-			if stamina >= max_stamina() - 0.5:
-				return false
-			restore_stamina(tuning.energy_bar_stamina)
+			var before := climber.grip
+			climber.grip = minf(climber.grip + tuning.chalk_grip, climber.tuning.max_grip * grip_cap())
+			use_message = "Chalked up: +%d grip" % roundi(climber.grip - before)
 		"grip_big", "grip_full":
-			if not is_instance_valid(climber) or climber.grip >= climber.tuning.max_grip * grip_cap() - 0.5:
-				return false
+			var before_g := climber.grip
 			var add := tuning.liquid_chalk_grip if use == "grip_big" else climber.tuning.max_grip
 			climber.grip = minf(climber.grip + add, climber.tuning.max_grip * grip_cap())
-		"stamina_big":
-			if stamina >= max_stamina() - 0.5:
-				return false
-			restore_stamina(tuning.trail_mix_stamina)
-		"stamina_small":
-			if stamina >= max_stamina() - 0.5:
-				return false
-			restore_stamina(tuning.water_stamina)
-		"heal_small":
-			if health >= tuning.max_health - 0.5:
-				return false
-			heal(tuning.bandage_heal)
-		"heal_big":
-			if health >= tuning.max_health - 0.5:
-				return false
-			heal(tuning.first_aid_heal)
-		_:
-			return false
+			use_message = "Chalked up: +%d grip" % roundi(climber.grip - before_g)
+		"stamina", "stamina_small", "stamina_big":
+			var before_s := stamina
+			match use:
+				"stamina": restore_stamina(tuning.energy_bar_stamina)
+				"stamina_big": restore_stamina(tuning.trail_mix_stamina)
+				_: restore_stamina(tuning.water_stamina)
+			use_message = "+%d stamina" % roundi(stamina - before_s)
+		"heal_small", "heal_big":
+			var before_h := health
+			heal(tuning.bandage_heal if use == "heal_small" else tuning.first_aid_heal)
+			use_message = "Patched up: +%d health" % roundi(health - before_h)
 	return true
+
+
+## Why using an item of this kind would do nothing right now ("" if it would work).
+func why_not(use: String) -> String:
+	match use:
+		"grip", "grip_big", "grip_full":
+			if not is_instance_valid(climber):
+				return "Chalk only helps on the wall"
+			if climber.grip >= climber.tuning.max_grip * grip_cap() - 0.5:
+				return "Grip is already full"
+		"stamina", "stamina_small", "stamina_big":
+			if stamina >= max_stamina() - 0.5:
+				return "Stamina is already full"
+		"heal_small", "heal_big":
+			if is_downed:
+				return "Too late for that"
+			if health >= tuning.max_health - 0.5:
+				return "Already at full health"
+		"":
+			return "Can't use that"
+		_:
+			return "Can't use that"
+	return ""
 
 
 func _physics_process(delta: float) -> void:

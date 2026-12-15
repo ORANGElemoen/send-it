@@ -123,8 +123,8 @@ static func _juniper(id: String) -> Dictionary:
 		"start":
 			return {"text": "Gear Loft's open. Chalk, rope, food. I'll buy what you haul back too, fair prices.",
 				"choices": [
-					{"text": "Let me see your gear.", "next": "buy"},
-					{"text": "I've got stuff to sell.", "next": "sell"},
+					{"text": "Let me see your gear.", "next": "", "action": "shop"},
+					{"text": "I've got stuff to sell.", "next": "", "action": "shop"},
 					{"text": "Need a hand with anything?", "next": "quests"},
 					_tent_choice(),
 					{"text": "Bye.", "next": ""},

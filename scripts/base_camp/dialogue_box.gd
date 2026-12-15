@@ -5,6 +5,8 @@ extends CanvasLayer
 
 signal closed
 signal travel_requested
+## "shop" action: open the trade window for this NPC (BaseCamp shows a ShopScreen).
+signal shop_requested(npc_id: StringName)
 
 var npc: CampNpc
 var _node_id := ""
@@ -76,6 +78,11 @@ func choose(index: int) -> void:
 	if action == "travel":
 		close()
 		travel_requested.emit()
+		return
+	if action == "shop":
+		var who: StringName = npc.npc_id
+		close()
+		shop_requested.emit(who)
 		return
 	var result := ""
 	if action != "":

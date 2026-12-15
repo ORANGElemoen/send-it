@@ -24,6 +24,7 @@ var _bag: InventoryScreen
 ## Your tent (or the empty pitch until you buy one from Juniper).
 var pitch: TentPitch
 var _near_pitch := false
+var _shop: ShopScreen
 
 
 func _ready() -> void:
@@ -42,6 +43,7 @@ func _ready() -> void:
 	add_child(layer)
 	# Stash, pack and pouch: pack for the next run here (I).
 	_bag = InventoryScreen.new()
+	_bag.player = player
 	add_child(_bag)
 	# The stash is your tent's chest: out here you can't reach it.
 	get_node(^"/root/Inventory").set(&"stash_open", false)
@@ -51,6 +53,11 @@ func _ready() -> void:
 	if TentPitch.came_out:
 		TentPitch.came_out = false
 		player.teleport(pitch.door_position())
+	# Juniper's trade window: drag to buy and sell.
+	_shop = ShopScreen.new()
+	add_child(_shop)
+	_shop.closed.connect(_on_shop_closed)
+	dialogue.shop_requested.connect(open_shop)
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	hud.flash("Welcome to Base Camp", Color("fff3e0"))
@@ -73,7 +80,7 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if dialogue.is_open() or _leaving or _bag.is_open:
+	if dialogue.is_open() or _leaving or _bag.is_open or _shop.is_open:
 		return
 	if event.is_action_pressed(&"interact") and _talk_target != null:
 		talk_to(_talk_target)
@@ -136,9 +143,20 @@ func use_tent() -> void:
 	var tw := create_tween()
 	tw.tween_property(_fade, "color:a", 1.0, 0.4)
 	tw.tween_callback(func() -> void: get_tree().change_scene_to_file(TENT_SCENE))
+func open_shop(npc_id: StringName) -> void:
+	player.input_enabled = false
+	hud.set_talking(true)
+	_bag.set_process_unhandled_input(false)
+	_shop.open(npc_id)
+
+
+func _on_shop_closed() -> void:
+	_on_dialogue_closed()
 
 
 func _on_dialogue_closed() -> void:
+	if _shop.is_open:
+		return
 	hud.set_talking(false)
 	_bag.set_process_unhandled_input(true)
 	if _leaving:

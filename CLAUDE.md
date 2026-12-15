@@ -81,6 +81,7 @@ godot --headless --path . --script res://tests/systems_test.gd  # must print SYS
 godot --headless --path . --script res://tests/ui_test.gd  # must print UI TEST PASSED
 godot --headless --path . --script res://tests/tent_test.gd  # must print TENT TEST PASSED
 godot --headless --path . --script res://tests/tutorial_test.gd  # TUTORIAL TEST PASSED
+godot --headless --path . --script res://tests/inventory_test.gd  # INVENTORY TEST PASSED
 godot --path .                                              # play
 ```
 

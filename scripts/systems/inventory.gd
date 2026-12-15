@@ -16,6 +16,8 @@ extends Node
 signal changed
 signal item_added(item_id: StringName, count: int)
 signal item_used(item_id: StringName)
+## After trying to use an item: what happened, or why nothing did ("Already at full health").
+signal use_feedback(text: String, ok: bool)
 signal expedition_started
 signal expedition_ended(extracted: bool, summary: Dictionary)
 signal money_changed(total: int)
@@ -25,6 +27,10 @@ signal pack_dropped(items: Array, where: Vector3)
 ## The hotbar selection changed: the item now in your hands (or &"" for empty hands).
 ## Combat listens to this to show and use the right weapon.
 signal equipped_changed(item_id: StringName)
+## Something was dropped out of the inventory: the screen spawns it as an ItemPickup.
+signal item_dropped(item_id: StringName, count: int)
+## The learning bench unlocked (or re-locked) gear tiers: shops refresh their stock.
+signal unlocks_changed
 
 enum { PACK, POUCH, STASH, BELT }
 
@@ -48,6 +54,8 @@ var stash_open := true
 
 ## Which belt slot (0-4) is in your hands.
 var selected := 0
+## Item ids learned at the learning bench. Tier 1 items never need learning.
+var unlocked: Dictionary[StringName, bool] = {}
 
 var _slots: Array[Array] = [[], [], [], _empty_belt()]
 
@@ -75,19 +83,25 @@ func spend_money(amount: int) -> bool:
 	return ok
 
 
-## Adds to the pack during an expedition, otherwise to the stash. If that's
+## Adds to the stash when it's in reach (between expeditions, in the tent), otherwise to the pack. If that's
 ## full, the rest goes to the other one. Returns how many were added.
 func add_item(item_id: StringName, count: int = 1) -> int:
 	if not ItemDB.has(item_id) or count <= 0:
 		return 0
-	var first := PACK if in_expedition else STASH
-	var added := _add(first, item_id, count)
-	if added < count:
-		added += _add(STASH if first == PACK else PACK, item_id, count - added)
+	# At your tent: stash first, then pack. Away from it: only what you carry.
+	var added := 0
+	for c in _drop_targets():
+		if added < count:
+			added += _add(c, item_id, count - added)
 	if added > 0:
 		item_added.emit(item_id, added)
 		_changed()
 	return added
+
+
+## Where new items go: the stash when you're at your tent, then the pack.
+func _drop_targets() -> Array[int]:
+	return [STASH, PACK] if stash_reachable() else [PACK]
 
 
 ## Counts everything you own: stash, pack and pouch.
@@ -117,11 +131,30 @@ func sell_item(item_id: StringName, count: int = 1, price_each: int = -1) -> int
 	return earned
 
 
+## Sells from one slot (the shop's drag and drop). count -1 = the whole stack.
+## Returns money earned.
+func sell_slot(c: int, slot_index: int, count: int = -1, price_each: int = -1) -> int:
+	if slot_index < 0 or slot_index >= _slots[c].size() or _slots[c][slot_index].is_empty():
+		return 0
+	var id: StringName = _slots[c][slot_index].id
+	var each := ItemDB.value(id) if price_each < 0 else price_each
+	if each <= 0:
+		return 0
+	var n := _take_from(c, slot_index, int(_slots[c][slot_index].count) if count < 0 else count)
+	if c == BELT:
+		equipped_changed.emit(equipped_item())
+	Wallet.add_money(each * n)
+	_changed()
+	return each * n
+
+
 ## Buys into the stash (or pack on an expedition). False if you can't afford it or there's no room.
 func buy_item(item_id: StringName, count: int = 1, price_each: int = -1) -> bool:
 	var cost := (ItemDB.value(item_id) if price_each < 0 else price_each) * count
-	var dest := PACK if in_expedition else STASH
-	if cost > get_money() or room_for(dest, item_id) + room_for(STASH if dest == PACK else PACK, item_id) < count:
+	var room := 0
+	for c in _drop_targets():
+		room += room_for(c, item_id)
+	if cost > get_money() or room < count:
 		return false
 	spend_money(cost)
 	add_item(item_id, count)
@@ -169,11 +202,6 @@ func capacity(c: int) -> int:
 			return BELT_SLOTS
 		_:
 			return tuning.stash_slots
-
-
-## Can you put things in or take things out of the stash right now?
-func stash_reachable() -> bool:
-	return stash_open and not in_expedition
 
 
 func used_slots(c: int) -> int:
@@ -261,6 +289,91 @@ func move(from: int, slot_index: int, to: int) -> bool:
 	return true
 
 
+## Drag and drop onto a particular slot. On the belt the item lands in that slot
+## (swapping with what's there); other containers just take it like move().
+func move_to_slot(from: int, slot_index: int, to: int, to_index: int) -> bool:
+	if slot_index < 0 or slot_index >= _slots[from].size() or _slots[from][slot_index].is_empty():
+		return false
+	if to != BELT or to_index < 0 or to_index >= BELT_SLOTS:
+		return move(from, slot_index, to)
+	if from == BELT:
+		# Reordering the belt.
+		if slot_index == to_index:
+			return false
+		var a: Dictionary = _slots[BELT][slot_index]
+		_slots[BELT][slot_index] = _slots[BELT][to_index]
+		_slots[BELT][to_index] = a
+		equipped_changed.emit(equipped_item())
+		_changed()
+		return true
+	if not stash_reachable() and from == STASH:
+		return false
+	var target: Dictionary = _slots[BELT][to_index]
+	var moving: StringName = _slots[from][slot_index].id
+	var back := {}
+	if not target.is_empty() and target.id != moving:
+		# Swap: what's in that belt slot goes back where the dragged item came from.
+		back = target.duplicate()
+		_slots[BELT][to_index] = {}
+	var was_empty: Array = _slots[BELT].map(func(x: Dictionary) -> bool: return x.is_empty())
+	if not move(from, slot_index, BELT):
+		if not back.is_empty():
+			_slots[BELT][to_index] = back
+		return false
+	# move() used the first free slot: shift the new stack into to_index.
+	for k in BELT_SLOTS:
+		if k != to_index and was_empty[k] and not _slots[BELT][k].is_empty() and _slots[BELT][to_index].is_empty():
+			_slots[BELT][to_index] = _slots[BELT][k]
+			_slots[BELT][k] = {}
+	if not back.is_empty() and _add(from, back.id, int(back.count)) < int(back.count):
+		_add(PACK if from != PACK else STASH, back.id, int(back.count))
+	equipped_changed.emit(equipped_item())
+	_changed()
+	return true
+
+
+## Takes a stack (or part of it) out of the inventory. It's gone from here;
+## item_dropped asks the world to put it on the ground. Returns {id, count}.
+func drop_slot(c: int, slot_index: int, count: int = -1) -> Dictionary:
+	if slot_index < 0 or slot_index >= _slots[c].size() or _slots[c][slot_index].is_empty():
+		return {}
+	if not stash_reachable() and c == STASH:
+		return {}
+	var id: StringName = _slots[c][slot_index].id
+	var n := _take_from(c, slot_index, int(_slots[c][slot_index].count) if count < 0 else count)
+	if c == BELT:
+		equipped_changed.emit(equipped_item())
+	item_dropped.emit(id, n)
+	_changed()
+	return {"id": id, "count": n}
+
+
+# --- Unlocks (learning bench) -----------------------------------------------------
+
+## True if the shop may sell this item: tier 1 always, higher tiers once learned.
+## The tent's learning bench (autoload Learning) decides when it's loaded.
+func is_unlocked(item_id: StringName) -> bool:
+	if ItemDB.tier(item_id) <= 1:
+		return true
+	var learning := get_node_or_null(^"/root/Learning")
+	if learning != null and learning.has_method(&"is_unlocked"):
+		return bool(learning.call(&"is_unlocked", item_id))
+	return unlocked.get(item_id, false)
+
+
+## The stash lives in your tent's chest: reachable only between expeditions and,
+## at Base Camp, while you're in the tent (stash_open, set by the tent).
+func stash_reachable() -> bool:
+	return stash_open and not in_expedition
+
+
+func unlock(item_id: StringName) -> void:
+	if not unlocked.get(item_id, false):
+		unlocked[item_id] = true
+		unlocks_changed.emit()
+		save_profile()
+
+
 # --- Belt / hotbar -----------------------------------------------------------------
 
 ## The item in your hands: the selected belt slot, or &"" for empty hands.
@@ -298,9 +411,14 @@ func cycle_slot(dir: int) -> void:
 func use_slot(c: int, slot_index: int) -> bool:
 	if slot_index < 0 or slot_index >= _slots[c].size() or _slots[c][slot_index].is_empty():
 		return false
-	var id: StringName = _slots[c][slot_index].id
-	if not Vitals.apply_item(str(ItemDB.info(id).get("use", ""))):
+	if c == STASH and not stash_reachable():
 		return false
+	var id: StringName = _slots[c][slot_index].id
+	var vitals: Node = get_node(^"/root/Vitals")
+	if not vitals.call(&"apply_item", str(ItemDB.info(id).get("use", ""))):
+		use_feedback.emit(str(vitals.get(&"use_message")), false)
+		return false
+	use_feedback.emit("%s  %s" % [ItemDB.display_name(id), vitals.get(&"use_message")], true)
 	_take_from(c, slot_index, 1)
 	item_used.emit(id)
 	_changed()
@@ -313,6 +431,7 @@ func use_item(item_id: StringName) -> bool:
 		for i in _slots[c].size():
 			if not _slots[c][i].is_empty() and _slots[c][i].id == item_id:
 				return use_slot(c, i)
+	use_feedback.emit("No %s on you" % ItemDB.display_name(item_id).to_lower(), false)
 	return false
 
 
@@ -382,6 +501,9 @@ func load_profile() -> void:
 		_new_profile()
 		return
 	Wallet.money = int(cfg.get_value("wallet", "money", tuning.starting_bolts))
+	unlocked.clear()
+	for k: String in cfg.get_value("inventory", "unlocked", []):
+		unlocked[StringName(k)] = true
 	for c in 3:
 		for s: Dictionary in cfg.get_value("inventory", NAMES[c], []):
 			if ItemDB.has(StringName(s.get("id", ""))):
@@ -405,6 +527,7 @@ func save_profile() -> void:
 	cfg.set_value("wallet", "money", Wallet.money)
 	cfg.set_value("inventory", "in_expedition", in_expedition)
 	cfg.set_value("inventory", "selected", selected)
+	cfg.set_value("inventory", "unlocked", unlocked.keys().map(func(k: StringName) -> String: return str(k)))
 	for c in 4:
 		cfg.set_value("inventory", NAMES[c], _slots[c].map(func(s: Dictionary) -> Dictionary:
 			return {} if s.is_empty() else {"id": str(s.id), "count": s.count}))
@@ -426,6 +549,7 @@ func _new_profile() -> void:
 	_slots = [[], [], [], _empty_belt()]
 	in_expedition = false
 	selected = 0
+	unlocked.clear()
 	Wallet.money = tuning.starting_bolts
 	for i in STARTER_BELT.size():
 		_slots[BELT][i] = {"id": STARTER_BELT[i], "count": 2 if STARTER_BELT[i] == &"chalk" else 1}

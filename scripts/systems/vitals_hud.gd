@@ -156,6 +156,8 @@ class HudView extends Control:
 	var hurt_time := 99.0
 	var _ghost := 1.0
 	var _t := 0.0
+	## Compass icons closer than this (px) are culled, keeping the more important one.
+	const MARKER_GAP := 22.0
 	var _markers: Array[Dictionary] = []
 	var _marker_scan := 0.0
 
@@ -231,26 +233,60 @@ class HudView extends Control:
 					Color(UiStyle.ORANGE if deg == 0 else UiStyle.CREAM, fade), HORIZONTAL_ALIGNMENT_CENTER, 60)
 			else:
 				draw_line(Vector2(x, r.position.y + 12), Vector2(x, r.position.y + 21), Color(1, 1, 1, 0.3 * fade), 1.0)
-		# Markers.
+		# Markers: icons only. Off the strip they're hidden (the extraction stays pinned
+		# to the edge), icons that would overlap keep the more important one (extraction,
+		# then the nearest), and only the one you're facing gets its name and distance.
 		var me := hud.player.global_position if is_instance_valid(hud.player) else cam.global_position
+		var shown: Array[Dictionary] = []
 		for mk in _markers:
 			var node: Node3D = mk.node
 			if not is_instance_valid(node):
 				continue
 			var to: Vector3 = node.global_position - me
 			var d := wrapf(atan2(to.x, -to.z) - heading, -PI, PI)
-			var x := cx + clampf(d, -half, half) * px_per_rad
-			var col: Color = UiStyle.ORANGE if mk.extraction else UiStyle.TEAL
 			var edge := absf(d) > half
+			if edge and not mk.extraction:
+				continue
+			shown.append({"mk": mk, "d": d, "edge": edge, "dist": Vector2(to.x, to.z).length(),
+				"x": cx + clampf(d, -half, half) * px_per_rad})
+		shown.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			if a.mk.extraction != b.mk.extraction:
+				return a.mk.extraction
+			return a.dist < b.dist)
+		var placed: Array[Dictionary] = []
+		for e in shown:
+			var clear := true
+			for p in placed:
+				if absf(float(p.x) - float(e.x)) < MARKER_GAP:
+					clear = false
+					break
+			if clear:
+				placed.append(e)
+		var faced: Dictionary = {}
+		for e in placed:
+			if not e.edge and absf(e.d) < deg_to_rad(10.0) and (faced.is_empty() or absf(e.d) < absf(faced.d)):
+				faced = e
+		for e in placed:
+			var mk: Dictionary = e.mk
+			var x: float = e.x
+			var col: Color = UiStyle.ORANGE if mk.extraction else UiStyle.TEAL
 			var icon_name := "ui_best" if mk.extraction else "ui_height"
 			var sz := 22.0 if mk.extraction else 18.0
+			if e == faced:
+				sz += 4.0
+			var alpha := 0.45 if e.edge else (1.0 if e == faced else 0.8)
 			draw_texture_rect(UiStyle.icon(icon_name), Rect2(Vector2(x - sz * 0.5, r.end.y + 2), Vector2(sz, sz)), false,
-				Color(1, 1, 1, 0.45 if edge else 1.0))
-			draw_colored_polygon(PackedVector2Array([Vector2(x - 5, r.end.y - 1), Vector2(x + 5, r.end.y - 1), Vector2(x, r.end.y - 7)]), col)
-			if not edge and absf(d) < deg_to_rad(12.0):
-				var dist := Vector2(to.x, to.z).length()
-				UiStyle.text(self, Vector2(x - 80, r.end.y + 40), "%s  %d m" % [mk.name, roundi(dist)], 12,
-					col.lightened(0.3), HORIZONTAL_ALIGNMENT_CENTER, 160)
+				Color(1, 1, 1, alpha))
+			draw_colored_polygon(PackedVector2Array([Vector2(x - 5, r.end.y - 1), Vector2(x + 5, r.end.y - 1), Vector2(x, r.end.y - 7)]),
+				Color(col, alpha))
+		if not faced.is_empty():
+			var col: Color = UiStyle.ORANGE if faced.mk.extraction else UiStyle.TEAL
+			var label := "%s  %d m" % [faced.mk.name, roundi(faced.dist)]
+			var lw := UiStyle.text_width(label, 12) + 20.0
+			var lr := Rect2(Vector2(faced.x - lw * 0.5, r.end.y + 30), Vector2(lw, 20))
+			draw_style_box(UiStyle.panel(UiStyle.INK_SOFT, 10), lr)
+			UiStyle.text(self, Vector2(lr.position.x, lr.position.y + 15), label, 12,
+				col.lightened(0.3), HORIZONTAL_ALIGNMENT_CENTER, lw)
 		# Centre notch.
 		draw_line(Vector2(cx, r.position.y + 3), Vector2(cx, r.position.y + 9), UiStyle.CREAM, 2.0)
 

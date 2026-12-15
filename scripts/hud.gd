@@ -58,7 +58,7 @@ func _ready() -> void:
 	_msg_box.add_theme_stylebox_override("panel", pill)
 	_msg_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_msg_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_msg_box.position.y = 96
+	_msg_box.position.y = 116  # below the compass and its faced-marker label
 	_msg_box.modulate.a = 0.0
 	_msg_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_msg_box)
