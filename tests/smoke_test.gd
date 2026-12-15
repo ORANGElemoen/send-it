@@ -197,44 +197,58 @@ func _check(ok: bool, what: String) -> void:
 		_failures.append(what)
 
 
-## The floor is level everywhere and the cliffs leave no way out.
+## The start clearing is flat, the 1 km terrain is there, and the ridge plus
+## the edge walls leave no way out.
 func _check_world() -> void:
 	var space := (_main as Node3D).get_world_3d().direct_space_state
-	var ground: Node = _main.get_node("Ground")
+	var terrain: WorldTerrain = _main.get_node("Terrain")
 	var level := true
-	for x in range(-400, 401, 50):
-		for z in range(-400, 401, 50):
-			# From just above the floor, so rocks standing on it don't count.
-			var q := PhysicsRayQueryParameters3D.create(Vector3(x, 0.05, z), Vector3(x, -5, z))
+	for x in range(-40, 41, 10):
+		for z in range(-10, 51, 10):
+			var q := PhysicsRayQueryParameters3D.create(Vector3(x, 3.0, z), Vector3(x, -5, z), 1)
 			var hit := space.intersect_ray(q)
-			if hit.is_empty() or (ground.is_ancestor_of(hit["collider"]) and absf(hit["position"].y) > 0.01):
+			if hit.is_empty() or absf(hit["position"].y) > 0.05 and (hit["collider"] as Node).get_parent() == terrain:
 				level = false
-	_check(level, "floor is flat everywhere")
+	_check(level, "the start clearing is flat")
+	var corner := terrain.height_at(WorldTerrain.CENTER.x - 480.0, WorldTerrain.CENTER.y - 480.0)
+	var summit := terrain.height_at(WorldTerrain.MOUNTAIN.x + WorldTerrain.LEVEL_OFFSET[3].x, WorldTerrain.MOUNTAIN.y + WorldTerrain.LEVEL_OFFSET[3].y)
+	_check(corner > 150.0 and summit > 160.0, "ridge round the edge (%.0f m) and a mountain in the middle (%.0f m)" % [corner, summit])
+	_check(terrain.forest.tree_count > 3000, "the valley has a forest (%d trees)" % terrain.forest.tree_count)
 	var gaps := 0
-	for i in 720:
-		var dir := Vector3.FORWARD.rotated(Vector3.UP, TAU * (i + 0.37) / 720.0)  # off the mesh seams
-		for y: float in [0.5, 10.0, 25.0]:
-			var from := Canyon.CLIFF_CENTER + Vector3(0, y, 0)
-			var q := PhysicsRayQueryParameters3D.create(from, from + dir * 400.0, Canyon.CLIFF_LAYER)
+	for i in 360:
+		var dir := Vector3.FORWARD.rotated(Vector3.UP, TAU * (i + 0.37) / 360.0)
+		for y: float in [5.0, 60.0, 250.0]:
+			var from := Vector3(WorldTerrain.CENTER.x, y, WorldTerrain.CENTER.y)
+			var q := PhysicsRayQueryParameters3D.create(from, from + dir * 1200.0, WorldTerrain.EDGE_LAYER)
 			if space.intersect_ray(q).is_empty():
 				gaps += 1
-	_check(gaps == 0, "cliffs close off the map (%d gaps)" % gaps)
+	_check(gaps == 0, "nothing gets out past the edge of the map (%d gaps)" % gaps)
 
 
-## The map stages: all five are there, every jump on the Boulder Field line is
-## possible, the ramps are walkable, and every teleport lands on solid ground.
+## The map: every stage, route and cave is there; the valley, the shelf and
+## the terraces can be walked to, the higher places only climbed to; the
+## stage walls work; teleports land on solid ground.
 func _check_map(player: Player) -> void:
 	var map: MapStages = _main.get_node("MapStages")
 	var stages := map.stages()
-	_check(stages.size() == 5, "map has 5 stages (%d)" % stages.size())
-	_check(_main.get_tree().get_nodes_in_group("climb_faces").size() == 3, "easy, medium and hard climb faces")
-	_check(_main.get_tree().get_nodes_in_group("loot_spots").size() >= 10, "loot spots placed")
+	for n in ["Practice Slab", "Abandoned Camp", "Boulder Field", "Red Spire", "Lookout Hut", "Extraction Tower",
+			"Shelf Route", "Terrace Crack", "High Wall", "Summit Headwall"]:
+		_check(map.stage_named(n) != null, "%s is on the map" % n)
+	var caves := 0
+	for st in stages:
+		caves += int(st is Cave)
+	_check(caves == 3, "three caves in the ridge (%d)" % caves)
+	var grades := {}
+	for f in _main.get_tree().get_nodes_in_group("climb_faces"):
+		grades[(f as ClimbFace).grade] = true
+	_check(grades.size() == 3, "easy, medium and hard climbs")
+	_check(_main.get_tree().get_nodes_in_group("loot_spots").size() >= 20, "loot spots placed")
 	var extraction := 0
 	for f in _main.get_tree().get_nodes_in_group("climb_faces"):
 		extraction += int((f as ClimbFace).is_extraction)
 	_check(extraction == 1, "exactly one extraction route")
 
-	_check_open_world(player, stages)
+	_check_open_world(player, map)
 
 	# Boulder Field: no step higher than a jump, no gap wider than a jog jump.
 	var line: Array[Vector4] = load("res://scripts/map/stage_boulder_field.gd").MAIN_LINE
@@ -248,7 +262,7 @@ func _check_map(player: Player) -> void:
 			print("    pillar %d -> %d: rise %.2f gap %.2f" % [i - 1, i, b.z - a.z, gap])
 	_check(ok, "boulder field jumps are all makeable")
 
-	# No two stages overlap, and none of them sits in the cliffs.
+	# No two stages overlap.
 	var space := (_main as Node3D).get_world_3d().direct_space_state
 	for i in stages.size():
 		for j in range(i + 1, stages.size()):
@@ -256,10 +270,9 @@ func _check_map(player: Player) -> void:
 			_check(d > stages[i].radius + stages[j].radius, "%s and %s don't overlap" % [stages[i].stage_name, stages[j].stage_name])
 
 	# Ramps: walk down each one with rays; the surface must be continuous and gentle.
-	for s in stages:
-		if not (s.stage_name in ["Practice Slab", "Red Spire"]):
-			continue
-		var top := s.global_transform * (Vector3(7.0, 9.0, -4.0) if s.stage_name == "Practice Slab" else Vector3(4.5, 6.0, -7.5))
+	for n in ["Practice Slab", "Red Spire"]:
+		var s := map.stage_named(n)
+		var top := s.global_transform * (Vector3(7.0, 9.0, -4.0) if n == "Practice Slab" else Vector3(4.5, 6.0, -7.5))
 		var steepest := 0.0
 		var missing := 0
 		var dir := s.global_transform.basis.x
@@ -270,106 +283,135 @@ func _check_map(player: Player) -> void:
 				missing += 1
 			else:
 				steepest = maxf(steepest, rad_to_deg((hit["normal"] as Vector3).angle_to(Vector3.UP)))
-			if not hit.is_empty() and hit["position"].y < 0.05:
+			if not hit.is_empty() and hit["position"].y < s.global_position.y + 0.05:
 				break
-		_check(missing == 0 and steepest < 40.0, "%s ramp is walkable (steepest %.0f deg)" % [s.stage_name, steepest])
+		_check(missing == 0 and steepest < 40.0, "%s ramp is walkable (steepest %.0f deg)" % [n, steepest])
 
-	# Teleports land on the floor near each stage.
-	for i in stages.size():
+	# Teleports land on the floor at each stage and cave.
+	var list := map.teleport_list()
+	for i in list.size():
 		map.teleport(i)
-		await _frames(30)
-		_check(player.is_on_floor() and map.stage_at(player.global_position) == stages[i],
-			"teleport %d lands in %s" % [i + 1, stages[i].stage_name])
+		await _frames(40)
+		_check(player.is_on_floor() and map.stage_at(player.global_position) == list[i],
+			"teleport %d lands at %s (y %.1f)" % [i + 1, list[i].stage_name, player.global_position.y])
+	var tower := map.stage_named("Extraction Tower")
 	map.teleport_summit()
 	await _frames(30)
-	_check(player.is_on_floor() and player.global_position.y > 29.0, "summit teleport lands on the tower top (y %.1f)" % player.global_position.y)
+	_check(player.is_on_floor() and player.global_position.y > tower.global_position.y + 29.0, "summit teleport lands on the tower top (y %.1f)" % player.global_position.y)
 	_check(not _main.finished, "the summit teleport doesn't count as extracting")
-	var tower: MapStage = stages[4]
 	map.teleport(-1)
 	await _frames(30)
 	map._summit_preview = false  # as if you'd climbed there
 	_check(map.is_extraction_top(tower.call("summit_point")), "standing on the tower top is extraction")
-	var spire_top: Vector3 = stages[3].global_transform * Vector3(0, 17.0, -1.5)
-	_check(not map.is_extraction_top(spire_top), "the Red Spire top is not extraction")
+	var spire := map.stage_named("Red Spire")
+	_check(not map.is_extraction_top(spire.global_transform * Vector3(0, 17.0, -1.5)), "the Red Spire top is not extraction")
 
-	# The new walls are climbable with the run-at-it climbing: walk at the
+	# The stage walls are climbable with the run-at-it climbing: walk at the
 	# Practice Slab, climb it and pull up onto the top; start up the Red Spire.
 	_c.tuning.infinite_grip = true
-	for i: int in [2, 3]:
-		map.teleport(i)
+	for n in ["Practice Slab", "Red Spire"]:
+		var s := map.stage_named(n)
+		map.teleport(list.find(s))
 		await _frames(20)
 		player.debug_move = Vector2(0, -1)
 		await _until(func() -> bool: return player.climbing, 360)
-		_check(player.climbing, "running at %s starts climbing" % stages[i].stage_name)
+		_check(player.climbing, "running at %s starts climbing" % n)
 		# Keep pushing up: the slab ends in a pull-up onto its flat top.
-		var target := 9.0 if i == 2 else 8.0
-		await _until(func() -> bool: return player.global_position.y > target - 0.05 and (i == 3 or player.is_on_floor() and not player.climbing), 1800)
-		_check(player.global_position.y > target - 0.05, "climbs %s to %.0f m (y %.2f)" % [stages[i].stage_name, target, player.global_position.y])
-		if i == 2:
+		var target := s.global_position.y + (9.0 if n == "Practice Slab" else 8.0)
+		await _until(func() -> bool: return player.global_position.y > target - 0.05 and (n == "Red Spire" or player.is_on_floor() and not player.climbing), 1800)
+		_check(player.global_position.y > target - 0.05, "climbs %s (y %.2f of %.2f)" % [n, player.global_position.y, target])
+		if n == "Practice Slab":
 			_check(not player.climbing and player.is_on_floor(), "pulls up onto the top of the Practice Slab")
 		player.debug_move = Vector2.ZERO
 		_c.let_go()
+		await _until(func() -> bool: return player.is_on_floor(), 600)
 		map.teleport(-1)
 		await _frames(30)
 	_c.tuning.infinite_grip = false
 	_check(not _main.finished, "the side trips didn't end the run")
 
 	# The easy wall should be easy: real grip, straight up, no resting.
-	map.teleport(2)
+	var slab := map.stage_named("Practice Slab")
+	map.teleport(list.find(slab))
 	await _frames(20)
 	_c.grip = _c.tuning.max_grip
 	player.debug_move = Vector2(0, -1)
 	var low := 100.0
+	var slab_top := slab.global_position.y + 8.95
 	for k in 60 * 60:
 		await physics_frame
 		low = minf(low, _c.grip)
-		if player.global_position.y > 8.95 and player.is_on_floor() and not player.climbing:
+		if player.global_position.y > slab_top and player.is_on_floor() and not player.climbing:
 			break
-	_check(player.global_position.y > 8.95, "Practice Slab climbed with real grip (y %.2f, lowest grip %.0f)" % [player.global_position.y, low])
+	_check(player.global_position.y > slab_top, "Practice Slab climbed with real grip (y %.2f, lowest grip %.0f)" % [player.global_position.y, low])
 	player.debug_move = Vector2.ZERO
 	_c.let_go()
+	await _until(func() -> bool: return player.is_on_floor(), 600)
 	map.teleport(-1)
 	await _frames(30)
 	var map_holds := 0
 	for f in _main.get_tree().get_nodes_in_group("climb_faces"):
 		map_holds += (f as Node).find_children("*", "Hold", true, false).size()
-	_check(map_holds > 100, "the map's routes have holds (%d)" % map_holds)
-	map.teleport(-1)
-	await _frames(30)
+	_check(map_holds > 400, "the map's routes have holds (%d)" % map_holds)
 	_check(player.is_on_floor() and player.global_position.z > 4.0, "teleport 0 goes back to the start")
 
 
-## You can walk from the start to every stage: floods the floor in 1 m steps,
-## only through spots where a person fits, without climbing or jumping.
-func _check_open_world(player: Player, stages: Array[MapStage]) -> void:
+## Walking only (no climbing, jumping up or teleports): floods the terrain
+## on a 2.5 m grid through places a person fits, never stepping up more than
+## a slope you can walk. The valley, the shelf and the terraces are reachable
+## on foot; High Camp and the summit are only reachable by climbing.
+func _check_open_world(player: Player, map: MapStages) -> void:
+	const STEP := 2.5
 	var space := player.get_world_3d().direct_space_state
+	var terrain: WorldTerrain = _main.get_node("Terrain")
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.35
-	capsule.height = 1.5
+	capsule.height = 1.4
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = capsule
 	query.collision_mask = 1
-	var start := Vector2i(0, 8)
-	var steps: Dictionary[Vector2i, int] = {start: 0}
+	var start := Vector2i(0, 4)
+	var seen: Dictionary[Vector2i, float] = {start: 0.0}
 	var queue: Array[Vector2i] = [start]
 	var at := 0
+	var half := int(WorldTerrain.SIZE * 0.5 / STEP)
+	var c := Vector2i(roundi(WorldTerrain.CENTER.x / STEP), roundi(WorldTerrain.CENTER.y / STEP))
 	while at < queue.size():
 		var here := queue[at]
 		at += 1
+		var h0: float = seen[here]
 		for dir: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 			var next := here + dir
-			if next in steps or absi(next.x) > 130 or absi(next.y) > 150:
+			if next in seen or absi(next.x - c.x) > half or absi(next.y - c.y) > half:
 				continue
-			query.transform.origin = Vector3(next.x, 0.85, next.y)
+			var p := Vector2(next) * STEP
+			# The ground under this spot (the terrain, or a stage's floor).
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x, h0 + 2.0, p.y), Vector3(p.x, h0 - 4.0, p.y), 1))
+			if hit.is_empty():
+				continue
+			var h: float = hit["position"].y
+			if h - h0 > STEP * 0.95 or (hit["normal"] as Vector3).y < 0.7:
+				continue  # too steep to walk up
+			# Nothing in the way between here and there (a cliff face, a wall).
+			var from := Vector3(here.x * STEP, h0 + 0.7, here.y * STEP)
+			if not space.intersect_ray(PhysicsRayQueryParameters3D.create(from, Vector3(p.x, h + 0.7, p.y), 1)).is_empty():
+				continue
+			query.transform.origin = Vector3(p.x, h + 0.95, p.y)
 			if space.intersect_shape(query, 1).is_empty():
-				steps[next] = steps[here] + 1
+				seen[next] = h
 				queue.append(next)
-	for s in stages:
-		var nearest := -1
+	print("    walked over %d spots" % seen.size())
+	var walk := ["Practice Slab", "Abandoned Camp", "Boulder Field", "Red Spire", "Shelf Route", "Terrace Crack", "High Wall"]
+	var climb := ["Lookout Hut", "Summit Headwall", "Extraction Tower"]
+	for s in map.stages():
 		var goal := s.spawn_point()
+		var found := false
 		for x in range(-2, 3):
 			for z in range(-2, 3):
-				var cell := Vector2i(roundi(goal.x) + x, roundi(goal.z) + z)
-				if cell in steps and (nearest < 0 or steps[cell] < nearest):
-					nearest = steps[cell]
-		_check(nearest >= 0, "you can walk from the start to %s (%d steps)" % [s.stage_name, nearest])
+				var cell := Vector2i(roundi(goal.x / STEP) + x, roundi(goal.z / STEP) + z)
+				if cell in seen and absf(seen[cell] - goal.y) < 3.0:
+					found = true
+		if s.stage_name in climb:
+			_check(not found, "%s can only be reached by climbing" % s.stage_name)
+		elif s.stage_name in walk or s is Cave:
+			_check(found, "you can walk from the start to %s" % s.stage_name)

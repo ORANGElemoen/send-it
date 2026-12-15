@@ -49,7 +49,6 @@ func _build_stage() -> void:
 		placed += 1
 	MapKit.scatter(self, rng, MapKit.PEBBLES, 40, Vector3.ZERO, 1, radius, 0.8, 1.8)
 	MapKit.scatter(self, rng, ["Grass_Wispy_Short", "Plant_7"], 25, Vector3.ZERO, 2, radius, 0.6, 1.0)
-	MapKit.sign(self, stage_name, "Jump the pillars to Lookout Rock", Vector3(-2.2, 0, 11.5), 0.0)
 
 
 func spawn_local() -> Vector3:

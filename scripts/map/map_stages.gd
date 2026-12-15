@@ -1,9 +1,16 @@
 @tool
 class_name MapStages
 extends Node3D
-## Holds every map stage (children of this node). Shows a "now entering"
-## banner as you walk into a stage, and has test teleports:
-## 1-5 jump to each stage, 6 to the extraction summit, 0 back to the start.
+## Holds every map stage (children of this node; the caves are built by the
+## terrain and join in). Shows a "now entering" banner as you walk into a
+## stage, floating names for far-off places, and has test teleports:
+## Ctrl + 1-5 the stages in TELEPORTS, Ctrl + 6 the extraction summit,
+## Ctrl + 7-9 the caves, Ctrl + 0 back to the start.
+
+## Stages for keys 1-5, by name.
+const TELEPORTS: Array[String] = ["Practice Slab", "Abandoned Camp", "Boulder Field", "Red Spire", "Lookout Hut"]
+## Floating names show for places closer than this.
+const POINTER_RANGE := 450.0
 
 @export var player_path: NodePath
 ## Optional: turns the camera to face the stage after a teleport.
@@ -17,7 +24,7 @@ var _banner: Label
 var _sub: Label
 var _banner_t := 0.0
 ## Floating name and distance of each stage, so you can find your way on foot.
-var _pointers: Dictionary[MapStage, Label] = {}
+var _pointers: Dictionary[MapStage, Control] = {}
 ## True after the summit teleport, until you're back near the ground, so a
 ## test teleport never counts as extracting.
 var _summit_preview := false
@@ -33,11 +40,36 @@ func _ready() -> void:
 	_build_pointers()
 
 
+## Every stage: this node's children, then any other (the caves).
 func stages() -> Array[MapStage]:
 	var list: Array[MapStage] = []
 	for child in get_children():
 		if child is MapStage:
 			list.append(child)
+	if is_inside_tree():
+		for node in get_tree().get_nodes_in_group("map_stages"):
+			if node is MapStage and not list.has(node):
+				list.append(node)
+	return list
+
+
+func stage_named(stage_name: String) -> MapStage:
+	for s in stages():
+		if s.stage_name == stage_name:
+			return s
+	return null
+
+
+## What keys 1-5 and 7-9 go to, in order: the TELEPORTS stages, then the caves.
+func teleport_list() -> Array[MapStage]:
+	var list: Array[MapStage] = []
+	for n in TELEPORTS:
+		var s := stage_named(n)
+		if s != null:
+			list.append(s)
+	for s in stages():
+		if s is Cave:
+			list.append(s)
 	return list
 
 
@@ -50,11 +82,12 @@ func stage_at(pos: Vector3) -> MapStage:
 	return null
 
 
-## Teleport the player for testing. index 0-4 = stages, -1 = back to the start.
+## Teleport the player for testing: an index into teleport_list(), or -1 for
+## back to the start.
 func teleport(index: int) -> void:
 	if _player == null or _player.climbing:
 		return
-	var list := stages()
+	var list := teleport_list()
 	var target := _start
 	var facing := 0.0
 	if index >= 0 and index < list.size():
@@ -92,12 +125,25 @@ func is_extraction_top(pos: Vector3) -> bool:
 	return false
 
 
+func _extraction_height() -> float:
+	for node in get_tree().get_nodes_in_group("climb_faces"):
+		var face := node as ClimbFace
+		if face != null and face.is_extraction:
+			return face.top_point().y
+	return 0.0
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if Engine.is_editor_hint() or not (event is InputEventKey) or not event.pressed or event.echo:
 		return
-	var key := (event as InputEventKey).keycode
+	var key_event := event as InputEventKey
+	if not key_event.ctrl_pressed:
+		return  # plain number keys are the hotbar
+	var key := key_event.keycode
 	if key >= KEY_1 and key <= KEY_5:
 		teleport(key - KEY_1)
+	elif key >= KEY_7 and key <= KEY_9:
+		teleport(TELEPORTS.size() + key - KEY_7)
 	elif key == KEY_6:
 		teleport_summit()
 	elif key == KEY_0:
@@ -111,7 +157,7 @@ func _process(delta: float) -> void:
 	_check_t -= delta
 	if _check_t <= 0.0:
 		_check_t = 0.3
-		if _summit_preview and _player.global_position.y < 1.0:
+		if _summit_preview and (_player.climbing or _player.global_position.y < _extraction_height() - 20.0):
 			_summit_preview = false
 		var s := stage_at(_player.global_position)
 		if s != _current:
@@ -132,29 +178,54 @@ func _build_pointers() -> void:
 	layer.layer = 4
 	add_child(layer)
 	for s in stages():
+		if not s.show_pointer:
+			continue
+		# A small coloured marker with the distance under it, no name.
+		var box := Control.new()
+		box.size = Vector2(80, 40)
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var gem := ColorRect.new()
+		gem.color = _marker_color(s)
+		gem.size = Vector2(11, 11)
+		gem.pivot_offset = gem.size * 0.5
+		gem.rotation = PI * 0.25
+		gem.position = Vector2(40 - 5.5, 2)
+		box.add_child(gem)
 		var l := Label.new()
+		l.name = "Distance"
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.add_theme_font_size_override("font_size", 17)
+		l.add_theme_font_size_override("font_size", 14)
 		l.add_theme_color_override("font_color", Color("fff3e0"))
 		l.add_theme_color_override("font_outline_color", Color(0.25, 0.12, 0.07, 0.9))
-		l.add_theme_constant_override("outline_size", 8)
-		l.size = Vector2(200, 50)
-		layer.add_child(l)
-		_pointers[s] = l
+		l.add_theme_constant_override("outline_size", 6)
+		l.position = Vector2(0, 16)
+		l.size = Vector2(80, 22)
+		box.add_child(l)
+		layer.add_child(box)
+		_pointers[s] = box
 
 
-## Names float over the stages; ones out of view are not shown.
+## Caves blue, the extraction green, everything else warm orange.
+func _marker_color(s: MapStage) -> Color:
+	if s is Cave:
+		return Color("7fd8ff")
+	if s == stage_named("Extraction Tower"):
+		return Color("6fdc8c")
+	return Color("ffb347")
+
+
+## Markers float over the stages; ones out of view are not shown.
 func _update_pointers() -> void:
 	var cam := get_viewport().get_camera_3d()
 	for s in _pointers:
-		var l := _pointers[s]
+		var box := _pointers[s]
 		var d := Vector2(_player.global_position.x - s.global_position.x, _player.global_position.z - s.global_position.z).length()
 		var pos := s.global_position + Vector3.UP * 9.0
-		l.visible = cam != null and d > s.radius + 4.0 and not _player.climbing and not cam.is_position_behind(pos)
-		if l.visible:
-			l.text = "%s\n%d m" % [s.stage_name, roundi(d)]
-			var at := cam.unproject_position(pos) - Vector2(100, 25)
-			l.position = Vector2(at.x, maxf(at.y, 70.0))
+		box.visible = cam != null and d > s.radius + 4.0 and d < POINTER_RANGE and not _player.climbing and not cam.is_position_behind(pos)
+		if box.visible:
+			(box.get_node("Distance") as Label).text = "%d m" % roundi(d)
+			var at := cam.unproject_position(pos) - Vector2(40, 10)
+			box.position = Vector2(at.x, maxf(at.y, 70.0))
 
 
 func _build_banner() -> void:

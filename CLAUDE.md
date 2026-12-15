@@ -33,8 +33,11 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
   items only go through `EconomyLink`, which forwards to the economy's `Inventory` autoload.
   Design: `docs/base_camp.md`.
 - `assets/`: third-party assets. Add each to `CREDITS.md` with its licence; only CC0 or MIT-style.
-- `scenes/map/` + `scripts/map/`: the map stages (abandoned camp, boulder field, three walls). Each stage
-  builds itself in code from `MapKit` helpers; move or add stages in `scenes/map/map_stages.tscn`.
+- `scenes/map/` + `scripts/map/`: the 1 km world. `world_terrain.gd` (Terrain node in `main.tscn`)
+  builds the valley, the 4-level mountain, the ridge, caves (`cave.gd`) and the forest (`forest.gd`);
+  ask it `height_at(x, z)` instead of assuming a flat floor. Stages and cliff routes (`route_wall.gd`)
+  build themselves from `MapKit` helpers; move or add them in `scenes/map/map_stages.tscn` and the
+  terrain flattens under them.
 - `scenes/*.tscn`: small reusable scenes (hold, ledge, loot cache, climber).
 - `tuning/tuning.gd` + `tuning.tres`: every feel number. New gameplay numbers go here as
   `@export_range` vars in a group, never as magic numbers in scripts. The F1 panel picks them

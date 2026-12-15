@@ -21,6 +21,14 @@ extends Node3D
 		if is_inside_tree():
 			_build()
 
+## True when a WorldTerrain builds the rest of the map: skip the old ring of
+## cliffs and the mesas, and thin the haze so you can see across 1 km.
+@export var open_world := false:
+	set(value):
+		open_world = value
+		if is_inside_tree():
+			_build()
+
 @export_group("Cliffs")
 ## Average distance from the middle of the map to the cliffs, in metres.
 @export_range(80, 400, 5) var cliff_radius: float = 110.0:
@@ -85,6 +93,10 @@ func _build() -> void:
 		if _is_free(x, z, sc * 1.8):
 			_prop(model, Vector3(x, -1.0, z), turn, Vector3(sc, sc * tall, sc), "hull")
 
+	if open_world:
+		_dress_start(rng)
+		return
+
 	# Distant mesas: tall stretched boulders far away.
 	# Kept behind the wall and far out to the sides so they never block the play area.
 	for i in 24:
@@ -98,6 +110,12 @@ func _build() -> void:
 		if _is_free(pos.x, pos.z, sc * 1.8):
 			_prop(model, pos, turn, Vector3(sc, sc * tall, sc), "hull")
 
+	_dress_start(rng)
+	_cliffs()
+
+
+## Grass, plants, trees and a stone path round the start.
+func _dress_start(rng: RandomNumberGenerator) -> void:
 	# Floor dressing. Keep the wall base and the walk from the start clear.
 	_scatter(rng, PEBBLES, 70, 0.8, 1.6, "")
 	_scatter(rng, ["Grass_Wispy_Short", "Grass_Wispy_Tall"], 90, 0.6, 1.2, "")
@@ -109,8 +127,6 @@ func _build() -> void:
 	for i in 6:
 		_prop(_pick(rng, ["RockPath_Round_Wide", "RockPath_Round_Thin"]),
 			Vector3(-1.2 + i * 0.25 + rng.randf_range(-0.2, 0.2), 0.0, 5.5 - i * 1.0), rng.randf_range(0, TAU), Vector3.ONE * 0.8, "")
-
-	_cliffs()
 
 
 ## A closed ring of terraced canyon cliffs around the whole map.
@@ -199,7 +215,7 @@ func _environment() -> void:
 	env.tonemap_exposure = 0.85
 	env.fog_enabled = true
 	env.fog_light_color = Color("f2c9a0")
-	env.fog_density = 0.006
+	env.fog_density = 0.0009 if open_world else 0.006
 	env.fog_aerial_perspective = 0.4
 	var we := WorldEnvironment.new()
 	we.environment = env
