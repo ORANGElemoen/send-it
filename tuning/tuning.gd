@@ -6,7 +6,7 @@ extends Resource
 
 @export_group("Body")
 ## Longest an arm can reach from the shoulder.
-@export_range(0.3, 1.5, 0.01) var arm_length: float = 0.72
+@export_range(0.3, 1.5, 0.01) var arm_length: float = 0.66
 ## Longest a leg can reach from the hip.
 @export_range(0.3, 1.6, 0.01) var leg_length: float = 0.88
 ## How fast the body moves to where your holds put it (higher = snappier).

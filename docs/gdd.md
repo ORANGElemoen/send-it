@@ -31,7 +31,7 @@ and the most expensive, so they come last.
   copied from any specific game.)*
 - **Body placement:** the body settles between attached limbs. With feet on, legs hold the body
   up and hands only steady it (`hand_pull_with_feet`); with no feet on, you hang from your hands.
-  Every attached limb must stay within reach (`arm_length` 0.72 m, `leg_length` 0.88 m), so to go
+  Every attached limb must stay within reach (`arm_length` 0.66 m, `leg_length` 0.88 m), so to go
   higher you step your feet up, then reach. Over-stretched feet slip off.
 - **Reach feedback:** a disc shows the lifted limb's reach; the target marker is green over a
   grabbable hold, red otherwise; the target hold glows.
@@ -67,8 +67,11 @@ where feet cut loose unless you hold a key; dynamic moves (jump to a hold) on a 
 - **Handoff:** within `climb_start_distance` of the wall, F or a click starts climbing; the
   climber appears standing at the foot of the wall. Standing on the ground with no hands on,
   F or S steps off and you walk again.
-- [Suggestion] Next: drive the mannequin on the wall too (two-bone IK on arms and legs to the
-  climber's hand and foot targets), so the same character climbs instead of the placeholder body.
+- [Built] The same mannequin climbs: `TwoBoneIK3D` pulls its hands and feet to the climber's
+  limb positions, elbows and knees bend away from the wall. Shoulder and hip positions and
+  `arm_length` (0.66 m) were matched to the mannequin's skeleton.
+- [Suggestion] Next for the body: lean the hips into the wall when feet are high, turn the head
+  toward the moving limb, and hand-grip poses on holds.
 
 ## 4. Gear and loot [Brief, prototype scope marked]
 Practical items (chalk, shoes, rope, pitons, ice tools, gloves, stamina food) and valuables.
@@ -99,6 +102,9 @@ old lifts, lookout posts, summit platforms. Open and interconnected, with visibl
   rising difficulty and one extraction tower, not an open world.
 
 ## 8. Art direction [Brief]
+- [Built] Canyon dressed with a subset of Quaternius' Stylized Nature MegaKit (CC0): boulders
+  framing the wall and canyon sides, distant mesas, dead and twisted trees, grass, plants and a
+  path of stones; the wall uses the kit's desert rock texture.
 Stylized soft-shaded 3D (not realistic, not strictly low-poly). Sandstone orange, rust, coral,
 peach, dusty pink; pastel blue, lavender and pale pink skies; vivid orange accents for gear, UI
 and route markers; golden-hour light. Compact stylized climbers with colourful backpacks.

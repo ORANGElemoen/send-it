@@ -16,7 +16,9 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
 - `scenes/main.tscn`: the 3D test wall. Holds, ledges and loot are hand-placed instances
   on the wall plane (z = 0), so routes are edited in the Godot editor, not in code.
 - `scripts/climber.gd`: four-limb climbing logic on the wall plane (Vector2 metres, y up).
-  `climber_rig.gd` draws the placeholder body; `camera_rig.gd` is the third-person camera;
+  `climber_rig.gd` poses the same mannequin on the wall with `TwoBoneIK3D` (hands and feet
+  pulled to the climber's limb positions; `Climber.ROOTS` match the mannequin's shoulders
+  and hips); `camera_rig.gd` is the third-person camera;
   `canyon.gd` builds the placeholder world, sky and light.
 - `scripts/player.gd`: third-person ground movement with the Universal Animation Library
   mannequin (`assets/characters/universal_animation_library/`, CC0). Walking up to the wall

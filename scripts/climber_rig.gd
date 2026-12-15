@@ -1,7 +1,9 @@
 class_name ClimberRig
 extends Node3D
-## Placeholder 3D body for the climber, made of capsules and cylinders.
-## Limbs bend with simple two-bone IK (elbows and knees point away from the wall).
+## The climber's body on the wall. Uses the Universal Animation Library
+## mannequin (same character as on the ground) with Godot's TwoBoneIK3D pulling
+## each hand and foot to the climber's limb positions. Falls back to a simple
+## body made of capsules if the model can't load.
 
 const JACKET := Color("e4572e")
 const PANTS := Color("2e3a59")
@@ -20,6 +22,23 @@ var _tip_mats: Array[StandardMaterial3D] = []
 var _aim_marker: MeshInstance3D
 var _aim_mat: StandardMaterial3D
 var _reach_ring: MeshInstance3D
+
+const MODEL_PATH := "res://assets/characters/universal_animation_library/AnimationLibrary_Godot_Standard.glb"
+## Bones driven by IK, per limb: [root, middle, end].
+const IK_BONES := [
+	["DEF-upper_arm.L", "DEF-forearm.L", "DEF-hand.L"],
+	["DEF-upper_arm.R", "DEF-forearm.R", "DEF-hand.R"],
+	["DEF-thigh.L", "DEF-shin.L", "DEF-foot.L"],
+	["DEF-thigh.R", "DEF-shin.R", "DEF-foot.R"],
+]
+## Hand and foot bones sit a little off the point that touches the hold.
+const END_OFFSETS: Array[Vector2] = [Vector2(0, -0.07), Vector2(0, -0.07), Vector2(0, 0.1), Vector2(0, 0.1)]
+
+var _model: Node3D
+var _anim: AnimationPlayer
+var _targets: Array[Node3D] = []
+var _poles: Array[Node3D] = []
+var _model_anim := ""
 
 
 func _ready() -> void:
@@ -59,6 +78,72 @@ func _ready() -> void:
 	_reach_ring.mesh = disc
 	_reach_ring.material_override = ring_mat
 	add_child(_reach_ring)
+	_setup_mannequin()
+
+
+func uses_mannequin() -> bool:
+	return _model != null
+
+
+func _setup_mannequin() -> void:
+	var packed := load(MODEL_PATH) as PackedScene
+	if packed == null:
+		return
+	_model = packed.instantiate() as Node3D
+	add_child(_model)
+	_model.top_level = true
+	var skeleton := _model.find_child("Skeleton3D", true, false) as Skeleton3D
+	_anim = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if skeleton == null:
+		_model.queue_free()
+		_model = null
+		return
+	var ik := TwoBoneIK3D.new()
+	skeleton.add_child(ik)
+	ik.set_setting_count(4)
+	for i in 4:
+		var target := Node3D.new()
+		target.top_level = true
+		add_child(target)
+		_targets.append(target)
+		var pole := Node3D.new()
+		pole.top_level = true
+		add_child(pole)
+		_poles.append(pole)
+		ik.set_root_bone_name(i, IK_BONES[i][0])
+		ik.set_middle_bone_name(i, IK_BONES[i][1])
+		ik.set_end_bone_name(i, IK_BONES[i][2])
+		ik.set_target_node(i, ik.get_path_to(target))
+		ik.set_pole_node(i, ik.get_path_to(pole))
+	for part in [_torso, _head, _helmet] + _upper + _lower + _tips:
+		(part as Node3D).visible = false
+	_play_model("Idle")
+
+
+func _play_model(anim_name: String) -> void:
+	if _anim == null or _model_anim == anim_name or not _anim.has_animation(anim_name):
+		return
+	_model_anim = anim_name
+	_anim.play(anim_name, 0.2)
+
+
+func _pose_mannequin(c: Climber) -> void:
+	var t := c.torso
+	# The model faces +Z; turn it to face the wall.
+	_model.global_transform = Transform3D(Basis(Vector3.UP, PI), Vector3(t.x, t.y - Climber.MODEL_TORSO_HEIGHT, Climber.BODY_Z - 0.05))
+	_play_model("Jump" if c.state == Climber.State.FALLING else "Idle")
+	for i in 4:
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var hand := i < 2
+		var end2 := c.end_of(i) + END_OFFSETS[i]
+		if hand:
+			end2 += c.pump_shake(i)
+		var z := Climber.LIMB_Z + 0.05 if c.is_attached(i) or i == c.active_limb else Climber.BODY_Z
+		_targets[i].global_position = Vector3(end2.x, end2.y, z)
+		var root2 := c.root_of(i)
+		# Elbows point out, down and away from the wall; knees out and away.
+		var pole_off := Vector3(side * 0.5, -0.6, 0.6) if hand else Vector3(side * 0.35, 0.1, 0.8)
+		_poles[i].global_position = Vector3(root2.x, root2.y, Climber.BODY_Z) + pole_off
 
 
 func update_pose(c: Climber) -> void:
@@ -73,7 +158,11 @@ func update_pose(c: Climber) -> void:
 	_pack.visible = c.carried_weight > 0.0
 	var s := 0.7 + minf(c.carried_weight, 20.0) * 0.04
 	_pack.global_transform = Transform3D(Basis.from_scale(Vector3(s, s, s)), Vector3(t.x, t.y + 0.12, bz + 0.2 * s + 0.1))
+	if _model != null:
+		_pose_mannequin(c)
 	for i in 4:
+		if _model != null:
+			break
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var hand := i < 2
 		var root2 := c.root_of(i)

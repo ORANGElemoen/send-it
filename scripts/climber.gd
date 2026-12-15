@@ -27,8 +27,11 @@ enum State { CLIMBING, FALLING, STUNNED }
 
 const LIMB_ACTIONS: Array[StringName] = [&"left_hand", &"right_hand", &"left_foot", &"right_foot"]
 const LIMB_NAMES: Array[String] = ["Left hand", "Right hand", "Left foot", "Right foot"]
-## Shoulders and hips relative to the torso centre.
-const ROOTS: Array[Vector2] = [Vector2(-0.19, 0.42), Vector2(0.19, 0.42), Vector2(-0.11, -0.28), Vector2(0.11, -0.28)]
+## Shoulders and hips relative to the torso centre, matched to the Universal
+## Animation Library mannequin (shoulders 1.44 m, hips 0.93 m above its feet).
+const ROOTS: Array[Vector2] = [Vector2(-0.19, 0.255), Vector2(0.19, 0.255), Vector2(-0.09, -0.255), Vector2(0.09, -0.255)]
+## Height of the torso centre above the mannequin's feet.
+const MODEL_TORSO_HEIGHT := 1.185
 const BODY_Z := 0.34
 const LIMB_Z := 0.07
 
