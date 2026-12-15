@@ -19,7 +19,7 @@ const CHUNK_SIZE := 100.0
 ## Boulders for cover: grid spacing, chance per cell, and draw distance.
 const ROCK_SPACING := 16.0
 const ROCK_CHANCE := 0.4
-const ROCK_RANGE := 320.0
+const ROCK_RANGE := 200.0
 
 const PINES: Array[String] = ["Pine_1", "Pine_2", "Pine_3", "Pine_4"]
 const BROADLEAF: Array[String] = ["CommonTree_1", "CommonTree_2", "CommonTree_3", "CommonTree_4"]
@@ -247,8 +247,10 @@ func _flush_rocks(key: Vector2i) -> void:
 		if mesh == null:
 			continue
 		var mmi := _multimesh(mesh, per[model])
+		mmi.name = "RockMM_%d_%d_%s" % [key.x, key.y, model]
 		mmi.visibility_range_end = ROCK_RANGE
 		mmi.visibility_range_end_margin = 10.0
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if body == null:
 			continue
 		var points := (_rock_hull(model, mesh) as ConvexPolygonShape3D).points
