@@ -23,7 +23,7 @@ Three containers:
 |---|---|---|
 | **Pack** (on your back during an expedition) | 12 slots, any weight | Yes, everything in it |
 | **Chalk pouch** (secure pouch on your harness) | 2 slots, max 2 kg per slot | No |
-| **Stash** (at Base Camp) | 60 slots | Never |
+| **Stash** (the chest in your tent at Base Camp) | 60 slots | Never |
 
 - Items stack (chalk x3). Every item has a weight, a value and a kind: valuable, gear,
   consumable, quest.
@@ -38,7 +38,7 @@ Three containers:
   abandoning the pack.
 - Press **I** (or B) for the inventory screen: pack, pouch, stash, weight bar, money.
   Click an item to use it (food, bandage, chalk) or move it between pack, pouch and stash
-  (stash only while not on an expedition).
+  (stash only inside your tent, see `docs/tent.md`).
 
 ## Health [Built]
 - 100 HP. Lost on hard landings (`fall_damage_per_m` per metre over `hard_landing_m`) and to

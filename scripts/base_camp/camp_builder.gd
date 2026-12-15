@@ -486,6 +486,8 @@ func _greenery(rng: RandomNumberGenerator) -> void:
 
 ## Keeps scattered plants off tents, buildings, the boulder and the road.
 func _blocked(p: Vector3) -> bool:
+	if p.distance_to(TentPitch.SPOT) < 5.0:
+		return true
 	if p.x > 10.0 and absf(p.z - VAN_POS.z) < 5.0:
 		return true
 	if absf(p.x) < 9.0 and p.z < -18.0:

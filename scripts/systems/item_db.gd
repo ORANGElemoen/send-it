@@ -43,6 +43,21 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"use": "", "desc": "Small, light, valuable."},
 	&"geode": {"name": "Geode", "kind": Kind.VALUABLE, "weight_kg": 3.0, "value": 220, "stack": 1,
 		"use": "", "desc": "Crack it and it sparkles."},
+	# Learned at the tent's learning bench, then bought from Juniper (see LearnTree).
+	&"liquid_chalk": {"tier": 2, "name": "Liquid chalk", "kind": Kind.CONSUMABLE, "weight_kg": 0.3, "value": 35, "stack": 5,
+		"use": "grip_big", "icon": "chalk", "desc": "Gives back more grip than a chalk ball."},
+	&"trail_mix": {"tier": 2, "name": "Trail mix", "kind": Kind.CONSUMABLE, "weight_kg": 0.3, "value": 22, "stack": 5,
+		"use": "stamina_big", "icon": "energy_bar", "desc": "Gives back more stamina than an energy bar."},
+	&"chalk_bucket": {"tier": 3, "name": "Chalk bucket", "kind": Kind.CONSUMABLE, "weight_kg": 0.8, "value": 75, "stack": 2,
+		"use": "grip_full", "icon": "chalk", "desc": "Refills your grip all the way."},
+	&"steel_axe": {"tier": 2, "name": "Steel axe", "kind": Kind.GEAR, "weight_kg": 1.3, "value": 130, "stack": 1,
+		"use": "", "icon": "climbing_axe", "axe": true, "hint": "Right click to swing",
+		"desc": "Hits drain more of a rival's grip."},
+	&"titanium_axe": {"tier": 3, "name": "Titanium axe", "kind": Kind.GEAR, "weight_kg": 0.8, "value": 300, "stack": 1,
+		"use": "", "icon": "climbing_axe", "axe": true, "hint": "Right click to swing",
+		"desc": "Light, hits hard and reaches further."},
+	&"big_pack": {"tier": 3, "name": "Big pack", "kind": Kind.GEAR, "weight_kg": 0.0, "value": 0, "stack": 1,
+		"use": "", "icon": "ui_backpack", "upgrade": true, "desc": "Your pack holds more. Bought once, kept forever."},
 }
 
 ## Names that loot boxes on the walls use, mapped to item ids.

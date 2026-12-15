@@ -7,6 +7,8 @@ extends Node3D
 ## The open world the shuttle drives to.
 const OPEN_WORLD_SCENE := "res://scenes/main.tscn"
 const CAMP_BOULDER_DIFFICULTY := 0
+## Inside your own tent: stash chest, cot and learning bench.
+const TENT_SCENE := "res://scenes/tent_interior.tscn"
 
 @onready var climber: Climber = $Climber
 @onready var player: Player = $Player
@@ -19,6 +21,9 @@ var _on_boulder := false
 var _fade: ColorRect
 var _leaving := false
 var _bag: InventoryScreen
+## Your tent (or the empty pitch until you buy one from Juniper).
+var pitch: TentPitch
+var _near_pitch := false
 
 
 func _ready() -> void:
@@ -38,6 +43,14 @@ func _ready() -> void:
 	# Stash, pack and pouch: pack for the next run here (I).
 	_bag = InventoryScreen.new()
 	add_child(_bag)
+	# The stash is your tent's chest: out here you can't reach it.
+	get_node(^"/root/Inventory").set(&"stash_open", false)
+	Expedition.apply_skills(climber)
+	pitch = TentPitch.new()
+	add_child(pitch)
+	if TentPitch.came_out:
+		TentPitch.came_out = false
+		player.teleport(pitch.door_position())
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	hud.flash("Welcome to Base Camp", Color("fff3e0"))
@@ -50,7 +63,12 @@ func _process(_delta: float) -> void:
 		lines.append("- " + _quests.describe(id))
 	hud.update_info(EconomyLink.money(), lines, player.climbing)
 	_talk_target = null if dialogue.is_open() or player.climbing else nearest_npc()
-	hud.set_prompt("E  Talk to %s" % _talk_target.display_name if _talk_target != null else "")
+	_near_pitch = _talk_target == null and not dialogue.is_open() and not player.climbing \
+		and pitch.can_use_from(player.global_position)
+	if _talk_target != null:
+		hud.set_prompt("E  Talk to %s" % _talk_target.display_name)
+	else:
+		hud.set_prompt(pitch.prompt() if _near_pitch else "")
 	_check_boulder()
 
 
@@ -59,6 +77,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"interact") and _talk_target != null:
 		talk_to(_talk_target)
+	elif event.is_action_pressed(&"interact") and _near_pitch:
+		use_tent()
 	elif event.is_action_pressed(&"restart"):
 		get_tree().reload_current_scene()
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
@@ -101,6 +121,21 @@ func ride_to_canyon() -> void:
 	var tw := create_tween()
 	tw.tween_property(_fade, "color:a", 1.0, 0.8)
 	tw.tween_callback(func() -> void: get_tree().change_scene_to_file(OPEN_WORLD_SCENE))
+
+
+## E at your pitch: go into your tent, or a reminder that Juniper sells them.
+func use_tent() -> void:
+	if _leaving:
+		return
+	if not pitch.owned():
+		hud.flash("Buy a tent from Juniper at the Gear Loft (%d Bolts)" % get_node(^"/root/Learning").call(&"tent_price"),
+			Color("ffb35c"))
+		return
+	_leaving = true
+	player.input_enabled = false
+	var tw := create_tween()
+	tw.tween_property(_fade, "color:a", 1.0, 0.4)
+	tw.tween_callback(func() -> void: get_tree().change_scene_to_file(TENT_SCENE))
 
 
 func _on_dialogue_closed() -> void:
