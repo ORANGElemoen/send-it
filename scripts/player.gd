@@ -194,6 +194,7 @@ func _tick(delta: float) -> void:
 		_pose_on_wall(delta)
 		return
 	move_and_slide()
+	_catch_slope(delta)
 	if is_on_floor():
 		_climber.rest(delta)
 		_climber.take_loot()
@@ -222,6 +223,19 @@ func _try_climb(dir: Vector3, delta: float) -> bool:
 	var blocked := is_on_wall() and get_real_velocity().dot(toward) < tuning.ground_walk_speed * 0.5
 	_push_time = _push_time + delta if blocked else 0.0
 	return _push_time > tuning.climb_push_time and _climber.try_grab(toward, true)
+
+
+## Standing on rock too steep to walk on you'd slide off it: grab on instead.
+func _catch_slope(_delta: float) -> void:
+	if is_on_floor() or _regrab_left > 0.0 or crouching or _stun_left > 0.0:
+		return
+	var steepest_ok := cos(deg_to_rad(tuning.slab_catch_max_deg))
+	for i in get_slide_collision_count():
+		var n := get_slide_collision(i).get_normal()
+		if n.y > steepest_ok and n.y < tuning.walk_min_normal_y() and velocity.y < 0.5:
+			var away := Vector3(n.x, 0, n.z)
+			if away.length() > 0.05 and _climber.try_grab(-away.normalized(), false):
+				return
 
 
 func _pose_on_wall(delta: float) -> void:
