@@ -137,7 +137,7 @@ func _run() -> void:
 		inv.add_loot("Cash tin", 0.1, 350)
 		inv.add_loot("Geode", 3.0, 220)
 		main._on_loot_picked("Geode", 3.0, 220)
-		_quests._set_state(&"project_v7", _quests.State.ACTIVE)
+		_quests._set_state(&"black_diamond", _quests.State.ACTIVE)
 		money = EconomyLink.money()
 		var tower: ClimbFace
 		for f: ClimbFace in get_nodes_in_group("climb_faces"):
@@ -148,7 +148,7 @@ func _run() -> void:
 		await process_frame
 		_check(main.finished and EconomyLink.money() == money + 350, "extracting pays the Bolts you found into your wallet")
 		_check(inv.count_in(inv.STASH, &"geode") == 1, "loot lands in the stash")
-		_check(_quests.state(&"project_v7") == _quests.State.READY, "topping the tower counts as a V7")
+		_check(_quests.state(&"black_diamond") == _quests.State.READY, "topping the tower counts as a black diamond")
 		var back := InputEventAction.new()
 		back.action = &"return_to_camp"
 		back.pressed = true

@@ -7,7 +7,7 @@ const BASE_CAMP_SCENE := "res://scenes/base_camp.tscn"
 ## V grade of the start wall, and of the map's easy, medium and hard faces,
 ## for Base Camp's quests.
 const START_WALL_DIFFICULTY := 3
-const FACE_DIFFICULTY := {1: 1, 2: 5, 3: 7}
+const FACE_DIFFICULTY := {1: 1, 2: 4, 3: 6}
 
 ## Height of the top of the start wall (metres).
 @export var summit_height := 14.0
@@ -24,6 +24,7 @@ var finished := false
 var best_time := 0.0
 ## Names of the routes topped out this run.
 var sent: Array[String] = []
+var _leave_until := 0
 
 
 func _ready() -> void:
@@ -55,8 +56,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"return_to_camp") and (finished or Vitals.is_downed):
-		get_tree().change_scene_to_file(BASE_CAMP_SCENE)
+	if event.is_action_pressed(&"return_to_camp"):
+		_ride_back()
 	elif event.is_action_pressed(&"restart"):
 		get_tree().reload_current_scene()
 	elif event.is_action_pressed(&"free_mouse"):
@@ -64,6 +65,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED \
 			and not debug_panel.visible and not InventoryScreen.any_open:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## B: back to Base Camp. Leaving before you extract costs you the pack, so it
+## asks for a second press.
+func _ride_back() -> void:
+	if Inventory.in_expedition:
+		if Time.get_ticks_msec() > _leave_until:
+			_leave_until = Time.get_ticks_msec() + 4000
+			hud.flash("Leave now and you lose your pack. Press B again to go", Color("ff6b3d"))
+			return
+		Quests.clear_run()
+		Inventory.lose_pack()
+	get_tree().change_scene_to_file(BASE_CAMP_SCENE)
 
 
 func height_m() -> float:
@@ -116,7 +130,6 @@ func _on_sent(route: String, difficulty: int) -> void:
 	if route in sent:
 		return
 	sent.append(route)
-	Quests.report_send(route, "canyon", difficulty)
 	_celebrate()
 	hud.flash("SENT: %s  %s" % [route, Quests.grade_name(difficulty)], Color("f2c14e"))
 	Quests.report_send(route, "canyon", difficulty)

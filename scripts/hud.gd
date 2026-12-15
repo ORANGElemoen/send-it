@@ -8,10 +8,10 @@ var player: Player
 
 const CLIMB_HINT := "WASD climb   Space + direction leap   S + Space jump off   C let go\n" \
 	+ "Coloured holds save your grip, bare rock burns it. Stand on a ledge to rest.\n" \
-	+ "R new run (drops your pack)   F1 tuning   F3 outfit   Esc free the mouse"
+	+ "R new run, B back to camp (both lose your pack)   F1 tuning   F3 outfit   Esc free the mouse"
 const GROUND_HINT := "WASD move   Shift sprint   Ctrl walk   C crouch   Space jump   Mouse look\n" \
 	+ "Run or jump at a wall to climb it, or at a ledge to pull up onto it\n" \
-	+ "R new run (drops your pack)   F1 tuning   F3 outfit   Esc free the mouse"
+	+ "R new run, B back to camp (both lose your pack)   F1 tuning   F3 outfit   Esc free the mouse"
 
 var _grip_meter: GripMeter
 var _stats: Label

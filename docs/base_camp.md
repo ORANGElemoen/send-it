@@ -40,7 +40,8 @@ Gameplay reports what happens: `report_send(route, area, difficulty)`,
 | Black Diamond | Old Mags | Send a V5+ route | 400 Bolts | First Send |
 | The V7 Project | Old Mags | Send a V7 | 800 Bolts, 5 chalk | Black Diamond |
 
-Canyon grades: Practice Slab V1, start wall V3, Red Spire V5 (black diamond), Extraction Tower V7.
+Canyon grades for quests: Practice Slab V1, Start Wall V3, Red Spire V4, Extraction Tower V6
+(black diamond). Nothing is V7 yet.
 
 ## Money and items (`economy_link.gd`)
 Base Camp never stores money itself. `EconomyLink` calls the economy system's `Inventory`
@@ -51,7 +52,8 @@ Press I at camp to move things between stash, pack and pouch before a run.
 ## A run
 The van starts a run (`main.gd` calls `Expedition.attach`). Only topping out the Extraction Tower
 extracts: pack to the stash, found Bolts to the wallet, quests updated. Then B rides back, or keep
-exploring. Going down or pressing R mid-run loses the pack, never the pouch.
+exploring. Going down, pressing R, or riding back (B twice)
+before extracting loses the pack, never the pouch.
 
 ## Ideas for next [Suggestion]
 - Your own tent as the stash and loadout screen.

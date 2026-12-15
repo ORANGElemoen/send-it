@@ -100,8 +100,6 @@ extends Resource
 ## How hard a hit on the ground pushes, and how long the stumble lasts.
 @export_range(0, 12, 0.1) var stagger_push: float = 4.0
 @export_range(0, 3, 0.05) var stagger_time: float = 0.6
-## Health you lose when hit on the ground (on a wall you lose grip instead).
-@export_range(0, 100, 1) var ground_hit_damage: float = 15.0
 ## After landing from a fall you can't be hit for this long.
 @export_range(0, 6, 0.1) var fall_grace_sec: float = 2.0
 ## Thrown rock launch speed (m/s) and gravity.

@@ -92,8 +92,6 @@ func _process(_delta: float) -> void:
 func _on_hit(target: Climber, kind: StringName, slipped: bool) -> void:
 	_puff(Combat.body_pos(target) + Vector3(0, 0.3, 0), ORANGE if kind == Combat.AXE else Color("c9a27e"))
 	var you := target == _climber
-	if you and not target.active:
-		Vitals.damage(combat.tuning.ground_hit_damage, kind)
 	if slipped:
 		_hud.flash("You got knocked off!" if you else "Rival knocked off the wall!", ORANGE)
 		return
