@@ -17,6 +17,8 @@ func _enter_tree() -> void:
 	# Base Camp: E talks to people, B rides back to camp after topping out.
 	_keys("interact", [KEY_E])
 	_keys("return_to_camp", [KEY_B])
+	# Getting Started: hold to skip the tutorial.
+	_keys("skip_tutorial", [KEY_ENTER])
 	_keys("debug_panel", [KEY_F1, KEY_TAB])
 	_keys("free_mouse", [KEY_ESCAPE])
 	_keys("cycle_look", [KEY_F3])  # try the climber outfits

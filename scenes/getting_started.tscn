@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/tutorial/getting_started.gd" id="1_gs"]
+[ext_resource type="Script" path="res://scripts/tutorial/trailhead_builder.gd" id="2_trail"]
+[ext_resource type="PackedScene" path="res://scenes/ledge.tscn" id="3_ledge"]
+[ext_resource type="Script" path="res://scripts/tutorial/target_dummy.gd" id="4_dummy"]
+[ext_resource type="PackedScene" path="res://scenes/climber.tscn" id="5_climber"]
+[ext_resource type="Script" path="res://scripts/player.gd" id="6_player"]
+[ext_resource type="Resource" path="res://tuning/tuning.tres" id="7_tuning"]
+[ext_resource type="Script" path="res://scripts/camera_rig.gd" id="8_cam"]
+[ext_resource type="Script" path="res://scripts/tutorial/tutorial_hud.gd" id="9_hud"]
+[ext_resource type="Script" path="res://scripts/tutorial/tutorial_combat.gd" id="10_combat"]
+
+[node name="GettingStarted" type="Node3D"]
+script = ExtResource("1_gs")
+
+[node name="Trailhead" type="Node3D" parent="."]
+script = ExtResource("2_trail")
+
+[node name="Ground" parent="." instance=ExtResource("3_ledge")]
+width = 200.0
+is_ground = true
+
+[node name="Dummy" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -55)
+script = ExtResource("4_dummy")
+
+[node name="Climber" parent="." instance=ExtResource("5_climber")]
+
+[node name="Player" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 6)
+script = ExtResource("6_player")
+tuning = ExtResource("7_tuning")
+climber_path = NodePath("../Climber")
+camera_rig_path = NodePath("../CameraRig")
+
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("8_cam")
+climber_path = NodePath("../Climber")
+player_path = NodePath("../Player")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("9_hud")
+
+[node name="CombatWorld" type="Node3D" parent="."]
+script = ExtResource("10_combat")
+climber_path = NodePath("../Climber")
+player_path = NodePath("../Player")
+hud_path = NodePath("../HUD")
+dummy_path = NodePath("../Dummy")

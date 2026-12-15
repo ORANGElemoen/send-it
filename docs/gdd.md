@@ -118,7 +118,8 @@ Players can fight, ambush, steal, sabotage, bluff and ally, but climbing must no
 ## 6b. Base Camp hub [Built, see `docs/base_camp.md`]
 Orange (15 Dec 2026): a safe, neutral climbing village where new players start, collect quests,
 buy, barter and gamble, then ride a van out to the open world. Separate scene from the map.
-- [Built] `scenes/base_camp.tscn`, the game's start scene: plaza with campfire, Juniper's Gear
+- [Built] `scenes/base_camp.tscn`, where returning players start (new players come from
+  Getting Started, 6d): plaza with campfire, Juniper's Gear
   Loft (buy and sell), Old Mags at the Route Board (quests), Lucky Ray's Dice (gamble), Dusty's
   Canyon Shuttle (ride to `main.tscn`), tents, prayer flags and a 4 m Camp Boulder (V0). About
   90 m across, plaza 30 m wide: room for ~20 players.
@@ -129,6 +130,19 @@ buy, barter and gamble, then ride a van out to the open world. Separate scene fr
 - [Suggestion] Grades: V-grades for every route plus a trail-style mark (green circle V0-2,
   blue square V3-4, black diamond V5-6, double black V7+). Start Wall V3, map routes easy V1,
   medium V4, hard V6.
+
+## 6d. Getting Started (tutorial) [Built, see `docs/tutorial.md`]
+Orange (15 Dec 2026): new players start in a separate tutorial area that explains the controls
+with pop-ups, has a target dummy to practise on, and ends with a van to Base Camp.
+- [Built] `scenes/getting_started.tscn`: a sandstone gully walked one station at a time: start
+  camp, fallen log, a 4.5 m practice wall with an easy route, a weapons range with a training
+  dummy, Dusty's van. A card on the left shows one step at a time (11 steps) with your current
+  key bindings; it hides when tips are off. Walking ahead ticks off the steps you passed.
+- [Built] The dummy reacts to the ice axe, rocks and flare pistol like a rival would (wobble,
+  hit flash, hit text). No rivals and no expedition: nothing here can cost you your pack.
+- [Built] `scenes/boot.tscn` is the main scene: new players go to Getting Started, everyone who
+  finished or skipped it (hold Enter) goes to Base Camp. Saved in `user://progress.cfg`.
+  Base Camp's pause menu has Replay Tutorial.
 
 ## 6c. Pause menu and settings [Built]
 - **Esc** pauses the game and frees the mouse: Resume, Settings, Return to Base Camp (from

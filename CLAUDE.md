@@ -27,7 +27,9 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
 - `characters/climber_look/`: the climber's outfit. `ClimberDresser.dress(model)` paints clothes
   on the mannequin by bone and adds gear; colours live in `looks/*.tres` (F3 cycles them in game).
   See `docs/character.md`.
-- `scenes/base_camp.tscn` + `scripts/base_camp/`: the Base Camp hub (game start scene).
+- `scenes/boot.tscn` is the main scene: it sends new players to `scenes/getting_started.tscn`
+  (tutorial, `scripts/tutorial/`, design `docs/tutorial.md`) and returning ones to Base Camp.
+- `scenes/base_camp.tscn` + `scripts/base_camp/`: the Base Camp hub.
   `camp_builder.gd` builds the village, NPCs are `CampNpc` nodes in the scene, their lines
   live in `camp_dialogue.gd`, quests in the `Quests` autoload (`quest_log.gd`). Money and
   items only go through `EconomyLink`, which forwards to the economy's `Inventory` autoload.
@@ -78,6 +80,7 @@ godot --headless --path . --script res://tests/base_camp_test.gd  # BASE CAMP TE
 godot --headless --path . --script res://tests/systems_test.gd  # must print SYSTEMS TEST PASSED
 godot --headless --path . --script res://tests/ui_test.gd  # must print UI TEST PASSED
 godot --headless --path . --script res://tests/tent_test.gd  # must print TENT TEST PASSED
+godot --headless --path . --script res://tests/tutorial_test.gd  # TUTORIAL TEST PASSED
 godot --path .                                              # play
 ```
 
