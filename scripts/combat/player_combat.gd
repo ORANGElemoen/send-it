@@ -57,10 +57,18 @@ var rocks: int:
 var ammo: int:
 	get:
 		return _carried(FLARES)
+## Pistol and rifle rounds you carry (the hotbar shows these).
+var pistol_rounds: int:
+	get:
+		return _carried(&"pistol_ammo")
+var rifle_rounds: int:
+	get:
+		return _carried(&"rifle_ammo")
 
 var _throw_ready_at := 0.0
 var _axe_ready_at := 0.0
 var _gun_ready_at := 0.0
+var _hint_at := 0.0
 var _flash: Callable
 var _strike_at := -1.0
 var _crosshair: Control
@@ -115,7 +123,7 @@ func equip(item_id: StringName) -> bool:
 		if wielder != null and wielder.axe != null:
 			wielder.axe.set_look(axe_item)  # steel and titanium axes have their own colours
 	item_id = ALIASES.get(item_id, item_id)
-	var known := item_id in [&"", ICE_AXE, FLARE_PISTOL]
+	var known := item_id == &"" or item_id == ICE_AXE or GunDB.is_gun(item_id)
 	if not known:
 		item_id = &""
 	if item_id != equipped:
@@ -128,24 +136,19 @@ func equip(item_id: StringName) -> bool:
 func _apply_equipped() -> void:
 	if wielder == null:
 		return  # the hotbar may call equip() before setup()
-	if equipped == ICE_AXE:
-		wielder.hold_item(AxeWielder.AXE)
-	elif equipped == FLARE_PISTOL:
-		wielder.hold_item(AxeWielder.PISTOL)
-	else:
-		wielder.hold_item(AxeWielder.NOTHING)
+	wielder.hold_item(equipped)
 
 
 ## Left click: use what's in your hand.
 func use_equipped() -> void:
-	match equipped:
-		ICE_AXE:
-			swing_axe()
-		FLARE_PISTOL:
-			if aiming:
-				fire_gun()
-			else:
-				_flash.call("Hold right click to aim, then left click to fire", Color("fff3e0"))
+	if equipped == ICE_AXE:
+		swing_axe()
+	elif GunDB.is_gun(equipped):
+		if aiming:
+			fire_gun()
+		elif combat.time >= _hint_at:
+			_hint_at = combat.time + 2.0
+			_flash.call("Hold right click to aim, then left click to fire", Color("fff3e0"))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -164,6 +167,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	# Hold left click to keep firing an automatic gun.
+	if aiming and GunDB.is_gun(equipped) and GunDB.SPECS[equipped].auto and not _forced_aim \
+			and Input.is_action_pressed(&"attack") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		fire_gun()
 	if _strike_at >= 0.0 and combat.time >= _strike_at:
 		_strike_at = -1.0
 		_strike()
@@ -172,7 +179,7 @@ func _physics_process(_delta: float) -> void:
 func _process(delta: float) -> void:
 	if player == null:
 		return
-	var want := equipped == FLARE_PISTOL and is_planted() and player.input_enabled \
+	var want := GunDB.is_gun(equipped) and is_planted() and player.input_enabled \
 		and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_action_pressed(&"aim")
 	set_aiming(want or (aiming and _forced_aim))
 	var cam := get_viewport().get_camera_3d()
@@ -200,7 +207,7 @@ func _process(delta: float) -> void:
 func set_aiming(on: bool, forced: bool = false) -> void:
 	if forced:
 		_forced_aim = on
-	on = on and equipped == FLARE_PISTOL and is_planted()
+	on = on and GunDB.is_gun(equipped) and is_planted()
 	if on == aiming:
 		return
 	aiming = on
@@ -212,30 +219,17 @@ func is_planted() -> bool:
 	return not player.climbing and player.is_on_floor()
 
 
-## Picked something up off the ground (rocks, a flare pistol). Returns true if
+## Picked something up off the ground (rocks, a gun, ammo). Returns true if
 ## it went into your inventory.
 func pick_up(item_id: StringName, count: int) -> bool:
 	var inv := _inv()
 	if inv == null:
 		return false
-	if item_id == FLARE_PISTOL:
-		var flares := mini(maxi(count, 1) * int(combat.tuning.flares_per_pistol), int(combat.tuning.gun_ammo) - ammo)
-		if _carried(FLARE_PISTOL) > 0:
-			if flares <= 0:
-				return false  # full: leave it lying there
-			if int(inv.add_to(0, FLARES, flares)) <= 0:
-				return false
-			picked_up.emit(FLARES, flares)
-			_flash.call("+%d flares" % flares, Color("f2c14e"))
-			return true
-		if int(inv.add_to(0, FLARE_PISTOL, 1)) <= 0:
-			_flash.call("No room for the flare pistol", Color("f2c14e"))
-			return false
-		_belt_it(inv, FLARE_PISTOL)
-		inv.add_to(0, FLARES, flares)
-		picked_up.emit(FLARE_PISTOL, 1)
-		_flash.call("Flare pistol + %d flares: pick it on the hotbar, right click to aim" % flares, Color("f2c14e"))
-		return true
+	if GunDB.is_gun(item_id):
+		return _pick_up_gun(inv, item_id, maxi(count, 1))
+	var gun := GunDB.gun_for_ammo(item_id)
+	if gun != &"":
+		return _add_ammo(inv, gun, count * _per_pickup(gun)) > 0
 	if item_id == ROCK:
 		if rocks >= int(combat.tuning.rocks_max):
 			return false
@@ -249,43 +243,118 @@ func pick_up(item_id: StringName, count: int) -> bool:
 	return int(inv.add_item(item_id, count)) > 0
 
 
+func _spec_name(gun: StringName) -> String:
+	return str(ItemDB.info(gun).get("name", gun))
+
+
+## Rounds one gun pickup (or ammo box) brings.
+func _per_pickup(gun: StringName) -> int:
+	match gun:
+		GunDB.PISTOL:
+			return int(combat.tuning.pistol_ammo_per_pickup)
+		GunDB.RIFLE:
+			return int(combat.tuning.rifle_ammo_per_pickup)
+	return int(combat.tuning.flares_per_pistol)
+
+
+func _ammo_cap(gun: StringName) -> int:
+	match gun:
+		GunDB.PISTOL:
+			return int(combat.tuning.pistol_ammo_max)
+		GunDB.RIFLE:
+			return int(combat.tuning.rifle_ammo_max)
+	return int(combat.tuning.gun_ammo)
+
+
+## Max for a hotbar count ("rocks", "ammo", "pistol_rounds", "rifle_rounds").
+func hud_max(what: String) -> int:
+	match what:
+		"rocks":
+			return int(combat.tuning.rocks_max)
+		"pistol_rounds":
+			return _ammo_cap(GunDB.PISTOL)
+		"rifle_rounds":
+			return _ammo_cap(GunDB.RIFLE)
+	return _ammo_cap(FLARE_PISTOL)
+
+
+## Adds rounds for a gun up to the carry limit. Returns how many were added.
+func _add_ammo(inv: Node, gun: StringName, rounds: int) -> int:
+	var ammo_id := GunDB.ammo_of(gun)
+	var room := _ammo_cap(gun) - _carried(ammo_id)
+	var n := mini(rounds, room)
+	if n <= 0 or int(inv.add_to(0, ammo_id, n)) <= 0:
+		return 0
+	picked_up.emit(ammo_id, n)
+	_flash.call("+%d %s" % [n, str(ItemDB.info(ammo_id).get("name", ammo_id)).to_lower()], Color("f2c14e"))
+	return n
+
+
+func _pick_up_gun(inv: Node, gun: StringName, count: int) -> bool:
+	var rounds := count * _per_pickup(gun)
+	if _carried(gun) > 0:
+		return _add_ammo(inv, gun, rounds) > 0  # full: leave it lying there
+	if int(inv.add_to(0, gun, 1)) <= 0:
+		_flash.call("No room for the %s" % _spec_name(gun).to_lower(), Color("f2c14e"))
+		return false
+	var belted := _belt_it(inv, gun)
+	var ammo_id := GunDB.ammo_of(gun)
+	inv.add_to(0, ammo_id, mini(rounds, _ammo_cap(gun)))
+	picked_up.emit(gun, 1)
+	_flash.call("%s + %d rounds: %s" % [_spec_name(gun), mini(rounds, _ammo_cap(gun)),
+		"pick it on the hotbar, right click to aim" if belted else "belt is full, drag it to a belt slot in your pack (I)"], Color("f2c14e"))
+	return true
+
+
 ## Moves a just-added item from the pack onto a free belt slot, if there is one.
-func _belt_it(inv: Node, item_id: StringName) -> void:
+func _belt_it(inv: Node, item_id: StringName) -> bool:
 	var has_room := false
 	for slot: Dictionary in inv.slots(3):
 		has_room = has_room or slot.is_empty()
 	if not has_room:
-		return
+		return false
 	var pack: Array = inv.slots(0)
 	for i in pack.size():
 		if (pack[i] as Dictionary).get("id", &"") == item_id:
-			inv.move(0, i, 3)
-			return
+			return inv.move(0, i, 3)
+	return false
 
 
 ## Hitscan flare pistol, along the crosshair. Returns true if it hit a rival.
 func fire_gun() -> bool:
-	if combat.time < _gun_ready_at:
+	if not GunDB.is_gun(equipped) or combat.time < _gun_ready_at:
 		return false
+	var spec: Dictionary = GunDB.SPECS[equipped]
+	var ammo_id: StringName = spec.ammo
 	if not is_planted():
 		_flash.call("You need both feet down to aim: stand on a ledge or the ground", Color("f2c14e"))
 		return false
-	if ammo <= 0:
-		_flash.call("Out of flares", Color("f2c14e"))
+	if _carried(ammo_id) <= 0:
+		_gun_ready_at = combat.time + 0.4
+		if combat.time >= _hint_at:
+			_hint_at = combat.time + 1.5
+			_flash.call("Out of %s" % str(ItemDB.info(ammo_id).get("name", ammo_id)).to_lower(), Color("f2c14e"))
+		CombatSfx.play(self, &"clink", _hand_pos(), -14.0, 1.8)
 		return false
-	_use_one(FLARES)
-	_gun_ready_at = combat.time + combat.tuning.gun_cooldown_sec
-	var muzzle := wielder.muzzle_position() if wielder.pistol != null else _hand_pos()
+	_use_one(ammo_id)
+	var tune: Tuning = combat.tuning
+	_gun_ready_at = combat.time + float(tune.get(str(spec.cooldown)))
+	var shot_range := float(tune.get(str(spec.range)))
+	var muzzle := wielder.muzzle_position() if wielder.guns.has(equipped) else _hand_pos()
 	var ray := _crosshair_ray()
 	var from: Vector3 = ray[0]
 	var dir: Vector3 = ray[1]
-	var to := from + dir * combat.tuning.gun_range
+	var spread := deg_to_rad(float(spec.spread) * tune.rifle_spread_deg)
+	if spread > 0.0:
+		var side := dir.cross(Vector3.UP).normalized()
+		dir = dir.rotated(side, randf_range(-spread, spread)).rotated(Vector3.UP, randf_range(-spread, spread)).normalized()
+	var to := from + dir * shot_range
 	var wall := player.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1))
 	if not wall.is_empty():
 		to = wall["position"]
 	# The rival whose body is nearest the shot line, within reach of it.
 	var target: Climber = null
-	var best := combat.tuning.gun_hit_radius
+	var best := tune.gun_hit_radius
 	for c in combat.climbers():
 		if c == climber:
 			continue
@@ -300,13 +369,22 @@ func fire_gun() -> bool:
 	var hit := false
 	if target != null:
 		to = Combat.body_pos(target)
-		hit = combat.hit(target, Combat.GUN, muzzle, climber)
-	CombatSfx.play(self, &"pop", muzzle, -3.0)
+		hit = combat.hit(target, spec.kind, muzzle, climber)
+	CombatSfx.play(self, spec.sound, muzzle, -3.0)
 	if feel != null:
-		feel.shake(combat.tuning.hit_shake * 0.3)
-		feel.burst(muzzle, Color("ff8c42"), 8)
+		feel.shake(tune.hit_shake * 0.3 * float(spec.kick))
+		feel.burst(muzzle, Color("ffb347"), 6)
+	_kick_camera(tune.gun_kick * float(spec.kick))
 	fired.emit(muzzle, to, hit)
 	return hit
+
+
+## The camera jumps up a little with each shot.
+func _kick_camera(amount: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	var rig := cam.get_parent() as CameraRig if cam != null else null
+	if rig != null:
+		rig.pitch = minf(rig.pitch + amount, rig.max_pitch)
 
 
 ## From the camera through the middle of the screen (the crosshair). Uses the

@@ -103,6 +103,20 @@ of the start wall, the Practice Slab and the Red Spire. None at the Extraction T
   the camera zooms over your shoulder (`aim_zoom`, `aim_shoulder`), you can look up
   (`aim_max_pitch`), your character raises the pistol, and a crosshair appears. **Left click**
   fires along the crosshair (planted stance only, rivals within `gun_hit_radius` of the line).
+- **Real guns** (`gun_db.gd`, models from the CC0 Quaternius Ultimate Gun Pack): a **pistol**
+  (`pistol_1`: 30 grip a hit, 0.35 s between shots) and an **assault rifle** (`assaultrifle_1`:
+  22 grip, hold left click to fire automatically, a degree of spread). Each uses its own ammo
+  item (`pistol_ammo`, `rifle_ammo`) and is hitscan along the crosshair, with a camera kick,
+  muzzle sparks, a tracer, synthesized shot sounds and the usual hit marker. They only work from
+  a planted stance (ground, ledges): on the wall you still have the axe and rocks (option B).
+  The flare pistol is the same system with flares as ammo.
+- **Finding guns**: guns and ammo boxes lie at the foot of the lowest walls (a light beam marks
+  them), pistols and rifles in turn (`combat_world.gd` `_scatter_pickups`). The first pistol or
+  rifle brings `*_ammo_per_pickup` rounds, more pickups and ammo boxes add rounds up to
+  `*_ammo_max`. They go on a free belt slot (the belt is 5 slots: axe, chalk, bandage, then guns),
+  otherwise into the pack to drag across. Lose your pack and you lose them; the axe stays.
+  Numbers: Combat group in `tuning.tres`. Aim up/down poses and reloads are not in yet (the rig
+  has `Pistol_Aim_Up/Down` and `Pistol_Reload`), and the rifle uses the pistol aim pose.
 - **No hit/miss text.** Your hits show a hit marker on the crosshair (X ticks, orange when it
   knocks a climber off) with a tick sound, and a floating damage number (grip lost) on the
   target. Misses are silent (the pick clinks on rock, a rock just flies).
@@ -110,7 +124,7 @@ of the start wall, the Practice Slab and the Red Spire. None at the Extraction T
   `hit_stop_sec`, shakes the camera (`hit_shake`), flashes the target white, plays a flinch
   (`Hit_Chest`) on its upper body, throws sparks and pops up the damage number. Sounds (whoosh, thunk, clink, crunch, pop) are synthesized in
   code at startup, so there are no sound files to license.
-- `rival_bot.gd` (`RivalBot`): steers a second `Player` + `Climber` (`is_bot`) through
+- `rival_bot.gd` (`RivalBot`): no floating label any more (no floating text); steers a second `Player` + `Climber` (`is_bot`) through
   `debug_move`, so it climbs, rests and slips by your rules. It wakes when you come within
   `rival_wake_range`, races you up, warns "ROCK!" for `rival_warn_sec` before throwing at you
   below it, and goes back to the start when you leave.

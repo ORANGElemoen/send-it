@@ -27,7 +27,6 @@ var _start_timer := 0.0
 var _throw_timer := 0.0
 var _warn_timer := -1.0
 var _resting := false
-var _label: Label3D
 
 
 func setup(rival: Climber, player_climber: Climber, rules: Combat, route_foot: Vector3, route_out: Vector3, route_height: float) -> void:
@@ -38,12 +37,6 @@ func setup(rival: Climber, player_climber: Climber, rules: Combat, route_foot: V
 	foot = route_foot
 	out = route_out
 	height = route_height
-	_label = Label3D.new()
-	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_label.outline_size = 8
-	_label.pixel_size = 0.005
-	_label.position = Vector3(0, 2.2, 0)
-	body.add_child(_label)
 	reset()
 
 
@@ -65,7 +58,6 @@ func reset() -> void:
 func _physics_process(delta: float) -> void:
 	if climber == null:
 		return
-	_update_label()
 	body.debug_move = Vector2.ZERO
 	var away := _flat_distance(target.player.global_position, foot)
 	if not started:
@@ -161,17 +153,6 @@ func throw_at(who: Climber) -> ThrownRock:
 	rock.global_position = from
 	threw_rock.emit()
 	return rock
-
-
-func _update_label() -> void:
-	if _warn_timer >= 0.0:
-		_label.text = "ROCK!"
-		_label.modulate = Color("ff6b3d")
-		_label.font_size = 80
-		return
-	_label.font_size = 36
-	_label.modulate = Color("fff3e0")
-	_label.text = "RIVAL\n" + ("Sent it!" if finished else "grip %d%%" % roundi(climber.grip_ratio() * 100.0))
 
 
 static func _flat_distance(a: Vector3, b: Vector3) -> float:

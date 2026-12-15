@@ -10,7 +10,9 @@ signal hit_blocked(target: Climber, reason: String)
 
 const ROCK := &"rock"
 const AXE := &"axe"
-const GUN := &"gun"
+const GUN := &"gun"  # the flare pistol
+const PISTOL := &"pistol"
+const RIFLE := &"rifle"
 ## Small drops count as landings too; only real falls give grace.
 const MIN_FALL_FOR_GRACE := 1.0
 
@@ -75,6 +77,20 @@ func in_grace(c: Climber) -> bool:
 	return time < float(_grace_until.get(c, 0.0))
 
 
+## Grip lost to one hit of this kind.
+func damage_for(kind: StringName) -> float:
+	match kind:
+		AXE:
+			return tuning.axe_grip_damage
+		GUN:
+			return tuning.gun_grip_damage
+		PISTOL:
+			return tuning.pistol_grip_damage
+		RIFLE:
+			return tuning.rifle_grip_damage
+	return tuning.rock_grip_damage
+
+
 ## Applies a hit coming from `from`. Returns false if fairness rules blocked it.
 func hit(c: Climber, kind: StringName, from: Vector3, by: Climber = null, damage_scale := 1.0) -> bool:
 	last_attacker = by
@@ -87,11 +103,7 @@ func hit(c: Climber, kind: StringName, from: Vector3, by: Climber = null, damage
 		c.player.stagger(body_pos(c) - from)
 		hit_landed.emit(c, kind, false)
 		return true
-	var damage := tuning.rock_grip_damage
-	if kind == AXE:
-		damage = tuning.axe_grip_damage
-	elif kind == GUN:
-		damage = tuning.gun_grip_damage
+	var damage := damage_for(kind)
 	damage *= damage_scale
 	c.grip = maxf(c.grip - damage, 0.0)  # the climber slips by itself at zero
 	if kind == AXE:
