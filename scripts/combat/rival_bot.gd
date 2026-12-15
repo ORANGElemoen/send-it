@@ -80,7 +80,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if finished:
 		return
-	if not body.climbing and body.is_on_floor() and body.global_position.y > height - 0.3:
+	if not body.climbing and body.is_on_floor() and body.global_position.y > foot.y + height - 0.3:
 		finished = true
 		summited.emit()
 		return
@@ -96,7 +96,7 @@ func _steer() -> Vector2:
 	if body.climbing:
 		return Vector2(across, -1.0)
 	var move: Vector3
-	if pos.y > 0.5:
+	if pos.y > foot.y + 0.5:
 		# On a rest ledge: wait for the grip to come back, then carry on.
 		if climber.grip_ratio() < 0.6:
 			_resting = true
@@ -123,7 +123,7 @@ func _route_x() -> float:
 		var h := node as Hold
 		var v := h.global_position - foot
 		if h.for_hands() and absf(v.dot(out)) < 0.6 and absf(v.dot(side)) < 1.1 \
-				and absf(v.y - body.global_position.y - 2.0) < 0.6:
+				and absf(v.y - (body.global_position.y - foot.y) - 2.0) < 0.6:
 			sum += v.dot(side)
 			count += 1
 	return sum / count if count > 0 else 0.0

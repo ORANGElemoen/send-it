@@ -56,8 +56,7 @@ func _start(player: Player) -> void:
 	for node in get_tree().get_nodes_in_group("climb_faces"):
 		var face := node as ClimbFace
 		if not face.is_extraction:
-			var foot := face.global_position
-			_add_rival(face.route_name, Vector3(foot.x, 0, foot.z), face.global_basis.z.normalized(), face.height)
+			_add_rival(face.route_name, face.global_position, face.global_basis.z.normalized(), face.height)
 
 
 func _add_rival(route: String, foot: Vector3, out: Vector3, height: float) -> void:
