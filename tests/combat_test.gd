@@ -242,12 +242,16 @@ func _run() -> void:
 	_check(not Combat.can_see(_player, Combat.body_pos(_c), Combat.body_pos(_rival)), "no shooting through the wall")
 
 	# On the wall: throwing up works, the pistol doesn't, and hits add up to a fall.
-	_put(Vector3(0.2, 0.02, 1.2))
-	_player.debug_move = Vector2(0, -1)
-	await _until(func() -> bool: return _player.climbing, 300)
+	_put(Vector3(0.4, 0.02, 0.55))  # in front of the crash pad that now lies at the foot
+	(main.get_node("CameraRig") as CameraRig).yaw = 0.0  # walking forward means towards the wall
+	await _frames(10)
+	# Grab on straight away instead of waiting out the walk-in delay (it depends on frame
+	# timing in the big world); the walking grab is covered by the smoke and climb tests.
+	_player._regrab_left = 0.0
+	_c.try_grab(Vector3.FORWARD, false)
+	await _until(func() -> bool: return _player.climbing, 120)
 	await _frames(20)
-	_player.debug_move = Vector2.ZERO
-	await _frames(20)
+	_check(_player.climbing, "grabbed the start wall")
 	_check(not _pc.is_planted() and not _pc.fire_gun(), "no pistol while hanging on the wall")
 	var my_grip := _c.grip
 	_rival.grip = 100.0
