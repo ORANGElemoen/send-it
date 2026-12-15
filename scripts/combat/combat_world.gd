@@ -8,6 +8,7 @@ const CLIMBER_SCENE := preload("res://scenes/climber.tscn")
 const ORANGE := Color("ff6b3d")
 const YELLOW := Color("f2c14e")
 const CREAM := Color("fff3e0")
+const RED := Color("e8483b")
 
 @export var climber_path: NodePath
 @export var player_path: NodePath
@@ -15,6 +16,8 @@ const CREAM := Color("fff3e0")
 
 var combat: Combat
 var player_combat: PlayerCombat
+## Rocks and flare pistols lying around (WeaponPickup).
+var pickups: Array[WeaponPickup] = []
 var feel: CombatFeel
 var bots: Array[RivalBot] = []
 ## The weapons text line; the systems HUD turns it off and shows weapons in its hotbar.
@@ -57,6 +60,40 @@ func _start(player: Player) -> void:
 		var face := node as ClimbFace
 		if not face.is_extraction:
 			_add_rival(face.route_name, face.global_position, face.global_basis.z.normalized(), face.height)
+	_scatter_pickups(player)
+
+
+## Rocks at the foot of every wall, and flare pistols at the start and at the
+## first stage walls, so there's something to find and fight with.
+func _scatter_pickups(player: Player) -> void:
+	var feet: Array[Array] = [[Vector3.ZERO, Vector3.BACK]]
+	for node in get_tree().get_nodes_in_group("climb_faces"):
+		var face := node as ClimbFace
+		feet.append([face.global_position, face.global_basis.z.normalized()])
+	var flares_left := 2
+	for f in feet:
+		var foot: Vector3 = f[0]
+		var out: Vector3 = Vector3(f[1].x, 0, f[1].z).normalized()
+		var side := out.cross(Vector3.UP)
+		for i in 3:
+			_add_pickup(player, PlayerCombat.ROCK, foot + out * (2.6 + i * 0.4) + side * (i - 1) * 1.4, combat.tuning.rock_respawn_sec)
+		if flares_left > 0:
+			_add_pickup(player, PlayerCombat.FLARE_PISTOL, foot + out * 5.0 - side * 2.5, combat.tuning.flare_respawn_sec)
+			flares_left -= 1
+
+
+func _add_pickup(player: Player, item_id: StringName, at: Vector3, respawn: float) -> void:
+	var p := WeaponPickup.new()
+	p.item_id = item_id
+	p.respawn_sec = respawn
+	p.player = player
+	p.combat = player_combat
+	p.name = "%s%d" % [String(item_id).capitalize().replace(" ", ""), pickups.size() + 1]
+	add_child(p)
+	# Sit on whatever ground is there.
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 30.0, at + Vector3.DOWN * 8.0, 1))
+	p.global_position = hit["position"] if not hit.is_empty() else at
+	pickups.append(p)
 
 
 func _add_rival(route: String, foot: Vector3, out: Vector3, height: float) -> void:
@@ -92,8 +129,8 @@ func _add_rival(route: String, foot: Vector3, out: Vector3, height: float) -> vo
 
 func _process(_delta: float) -> void:
 	_info.visible = show_info
-	var held := {PlayerCombat.ICE_AXE: "Ice axe", PlayerCombat.ROCK: "Rocks", PlayerCombat.FLARE_PISTOL: "Flare pistol"}
-	_info.text = "In hand: %s     Rocks %d / %d     Flares %d / %d\nLeft click: use   Right click: ice axe   F: flare pistol   G: throw rock" % [
+	var held := {PlayerCombat.ICE_AXE: "Ice axe", PlayerCombat.FLARE_PISTOL: "Flare pistol"}
+	_info.text = "In hand: %s     Rocks %d / %d     Flares %d / %d\n1 ice axe: left click swings   Flare pistol: right click aim, left click fire   F: throw rock" % [
 		held.get(player_combat.equipped, "Empty"), player_combat.rocks, int(combat.tuning.rocks_max),
 		player_combat.ammo, int(combat.tuning.gun_ammo)]
 
@@ -101,37 +138,34 @@ func _process(_delta: float) -> void:
 func _on_hit(target: Climber, kind: StringName, slipped: bool) -> void:
 	var where := Combat.body_pos(target) + Vector3(0, 0.3, 0)
 	var you := target == _climber
+	var by_you := combat.last_attacker == _climber and not you
 	var heavy := kind == Combat.AXE or slipped
-	var text := "STAGGERED"
-	if target.active:
+	# A damage number (grip lost) on climbers; on the ground a hit just staggers.
+	var text := ""
+	if target.active or slipped:
 		var damage := combat.tuning.rock_grip_damage
 		if kind == Combat.AXE:
 			damage = combat.tuning.axe_grip_damage
 		elif kind == Combat.GUN:
 			damage = combat.tuning.gun_grip_damage
-		text = "-%d grip" % roundi(damage)
-	if slipped:
-		text = "KNOCKED OFF!"
-	feel.hit(AxeWielder.model_of(target.player), where, heavy, text, ORANGE if you or heavy else YELLOW)
+		text = "%d" % roundi(damage)
+	var col := RED if you else (ORANGE if slipped else YELLOW)
+	feel.hit(AxeWielder.model_of(target.player), where, heavy, text, col)
 	CombatSfx.play(self, &"thunk" if kind == Combat.AXE else &"crunch", where, 0.0 if heavy else -4.0)
-	if slipped:
-		_hud.flash("You got knocked off!" if you else "Rival knocked off the wall!", ORANGE)
-		return
-	var what := "a rock"
-	if kind == Combat.AXE:
-		what = "the ice axe"
-	elif kind == Combat.GUN:
-		what = "a flare"
-	_hud.flash("%s got hit by %s" % ["You" if you else "Rival", what], YELLOW)
+	if by_you:
+		player_combat.hit_marker(slipped)
+	if slipped and you:
+		_hud.flash("You got knocked off!", ORANGE)
 
 
 func _on_blocked(target: Climber, reason: String) -> void:
+	# No text: a dull clink says the hit didn't count (they just landed).
 	if reason == "grace" and target != _climber:
-		_hud.flash("Rival just landed: can't be hit yet", CREAM)
+		CombatSfx.play(self, &"clink", Combat.body_pos(target), -10.0, 0.7)
 
 
 ## A short-lived orange tracer from the pistol to where the shot went.
-func _on_fired(from: Vector3, to: Vector3, hit: bool) -> void:
+func _on_fired(from: Vector3, to: Vector3, _hit: bool) -> void:
 	var length := from.distance_to(to)
 	if length > 0.01:
 		var tracer := MeshInstance3D.new()
@@ -146,8 +180,6 @@ func _on_fired(from: Vector3, to: Vector3, hit: bool) -> void:
 		var up := Vector3.UP if absf((to - from).normalized().y) < 0.99 else Vector3.FORWARD
 		tracer.look_at_from_position((from + to) * 0.5, to, up)
 		get_tree().create_timer(0.15).timeout.connect(tracer.queue_free)
-	if not hit:
-		_hud.flash("Missed", CREAM)
 
 
 func _build_info() -> void:

@@ -69,45 +69,106 @@ func _run() -> void:
 	_bot.set_physics_process(false)
 	_put(_bot.body.global_position + Vector3(0, 0, 1.0))
 	await _frames(20)
-	# The ice axe: hotbar hook, in the hand, a real swing that lands a moment later.
+	# Pickups lie at the wall feet; keep them still until we test them, and start empty-handed.
 	_combat.tuning.hit_stop_sec = 0.0  # no freeze frames: keep test timing exact
+	for p: WeaponPickup in _world.pickups:
+		p.set_physics_process(false)
+		p.respawn()
+	for id: StringName in [&"rocks", &"flares", &"flare_pistol"]:
+		for c: int in [0, 1, 3]:
+			inv.remove_from(c, id, 99)
+	var rock_spots: Array = _world.pickups.filter(func(p: WeaponPickup) -> bool: return p.item_id == &"rocks")
+	var gun_spots: Array = _world.pickups.filter(func(p: WeaponPickup) -> bool: return p.item_id == &"flare_pistol")
+	_check(rock_spots.size() >= 9 and gun_spots.size() == 2, "rocks and two flare pistols lie at the wall feet (%d, %d)" % [rock_spots.size(), gun_spots.size()])
+
+	# The ice axe: always in belt slot 1, only in your hand when that slot is picked.
+	_check((inv.slots(3)[0] as Dictionary).get("id", &"") == &"climbing_axe", "the ice axe is in belt slot 1")
+	_check(not inv.remove_item(&"climbing_axe") and not inv.move(3, 0, 0), "the ice axe can't be dropped or moved off slot 1")
 	_check(not _pc.equip(&"banana"), "equip() refuses unknown items")
-	_check(_pc.equip(&"") and not _pc.wielder.equipped, "empty hands: the axe stays on your back")
-	_check(_pc.wielder.axe != null and (_pc.wielder.axe.get_parent() as BoneAttachment3D).bone_name == "DEF-spine.003", "the axe hangs on your back")
-	_check(_pc.equip(&"climbing_axe") and (_pc.wielder.axe.get_parent() as BoneAttachment3D).bone_name == "DEF-hand.R", "equip(&\"climbing_axe\") puts it in your right hand")
-	# The real hotbar (Inventory belt, keys 1-5) drives equip() too.
-	var belt: Node = root.get_node("Inventory")
-	belt.select_slot(1)
-	_check(_pc.equipped == &"rocks" and not _pc.wielder.equipped, "hotbar slot 2 (rocks): the axe goes on your back (%s)" % _pc.equipped)
-	belt.select_slot(0)
-	_check(_pc.equipped == &"climbing_axe" and (_pc.wielder.axe.get_parent() as BoneAttachment3D).bone_name == "DEF-hand.R",
-		"hotbar slot 1 puts the axe in your hand (%s)" % _pc.equipped)
+	_check((_pc.wielder.axe.get_parent() as BoneAttachment3D).bone_name == "DEF-hand.R", "the axe lives in the right hand, not on the backpack")
+	inv.select_slot(3)
+	_check(_pc.equipped == &"" and not _pc.wielder.axe.visible, "an empty belt slot: empty hands, no axe showing (%s)" % _pc.equipped)
+	var thrown := _thrown_rocks()
+	_pc.use_equipped()
+	await _frames(2)
+	_check(_thrown_rocks() == thrown and not _pc.wielder.is_swinging(), "left click with empty hands does nothing (no rock throw)")
+	inv.select_slot(0)
+	_check(_pc.equipped == &"climbing_axe" and _pc.wielder.axe.visible, "belt slot 1 puts the axe in your hand (%s)" % _pc.equipped)
 	_look_at_rival(main)
 	await _frames(3)
 	var swung: Array = []
 	_pc.swung.connect(func(h: bool) -> void: swung.append(h), CONNECT_ONE_SHOT)
-	_check(_pc.swing_axe(), "a swing starts")
-	_check(_pc.wielder.is_swinging(), "the swing animation plays")
+	var marks: Array = []
+	_pc.hit_marked.connect(func(h: bool) -> void: marks.append(h))
+	_pc.use_equipped()
+	_check(_pc.wielder.is_swinging(), "left click with the axe swings it")
 	_check(hits.is_empty(), "the blade hasn't landed yet on the wind-up")
 	await _until(func() -> bool: return not swung.is_empty(), 120)
 	_check([_rival, Combat.AXE] in hits, "the ice axe hits a rival on the ground")
 	_check(_bot.body.velocity.length() > 1.0, "a hit on the ground knocks them back")
+	_check(marks.size() == 1, "your hit shows a hit marker (no hit/miss text)")
+	_check(_thrown_rocks() == thrown, "swinging never throws a rock")
 
-	# Put the rival 3 m up the wall, then shoot and throw from the ground.
+	# Rocks on the ground: walk over one and it goes in your pack.
+	await _frames(60)
+	_check(_pc.throw_rock() == null, "no rock to throw on the ground until you pick one up")
+	var spot: WeaponPickup = rock_spots[0]
+	spot.set_physics_process(true)
+	_put(spot.global_position)
+	await _frames(15)
+	_check(_pc.rocks == 1 and inv.count_in(0, &"rocks") == 1, "walking over a rock picks it up into the pack (%d)" % _pc.rocks)
+	_check(not spot.visible, "the picked-up rock is gone from the ground (it comes back later)")
+	spot.set_physics_process(false)
+
+	# Flare pistols: the first gives you the gun and flares, the next one just flares.
+	var per := int(_combat.tuning.flares_per_pistol)
+	var gun: WeaponPickup = gun_spots[0]
+	gun.set_physics_process(true)
+	_put(gun.global_position)
+	await _frames(15)
+	gun.set_physics_process(false)
+	var gun_slot := -1
+	for i in 5:
+		if (inv.slots(3)[i] as Dictionary).get("id", &"") == &"flare_pistol":
+			gun_slot = i
+	_check(gun_slot > 0 and _pc.ammo == per, "picking up a flare pistol puts it on the belt with %d flares (slot %d, %d)" % [per, gun_slot + 1, _pc.ammo])
+	gun = gun_spots[1]
+	gun.set_physics_process(true)
+	_put(gun.global_position)
+	await _frames(15)
+	gun.set_physics_process(false)
+	_check(_pc.ammo == per * 2 and inv.count_of(&"flare_pistol") == 1, "another flare pistol just adds flares (%d)" % _pc.ammo)
+
+	# Put the rival 3 m up the wall, then aim and shoot, and throw, from the ground.
 	await _rival_up(3.0)
 	_check(_rival.active, "rival is on the wall")
 	_put(_bot.body.global_position * Vector3(1, 0, 1) + Vector3(0, 0.05, 4.0))
 	await _frames(20)
-	_look_at_rival(main)
-	await _frames(3)
+	inv.select_slot(gun_slot)
+	_check(_pc.equipped == &"flare_pistol" and _pc.wielder.holding == AxeWielder.PISTOL and not _pc.wielder.axe.visible,
+		"picking its belt slot puts the flare pistol in your hand")
+	_pc.use_equipped()
+	_check(_pc.ammo == per * 2, "left click without aiming doesn't fire")
+	_pc.set_aiming(true, true)
+	await _aim_camera_at(main, Combat.body_pos(_rival))
+	_check(_pc.aiming and _pc._crosshair.aim, "right click aims: the crosshair shows")
 	_rival.grip = 100.0
-	_check(_pc.is_planted() and _pc.fire_gun(), "the flare pistol hits from the ground")
-	_check(_rival.grip < 70.0, "a shot drains grip (%.0f)" % _rival.grip)
+	_pc.use_equipped()
+	_check(marks.size() == 2, "the flare hit shows a hit marker too")
+	_check(_rival.grip < 70.0, "aim on a rival and left click: the flare hits and drains grip (%.0f)" % _rival.grip)
+	_check(_pc.ammo == per * 2 - 1, "a shot uses one flare (%d left)" % _pc.ammo)
+	_pc.set_aiming(false, true)
+	await _frames(5)
+	_check(not _pc._crosshair.aim, "let go of right click: the crosshair goes")
 	await _frames(150)
 	_rival.grip = 100.0
-	_check(_pc.throw_rock() != null, "you can throw a rock")
+	inv.select_slot(0)
+	_look_at_rival(main)
+	await _frames(3)
+	_check(_pc.throw_rock() != null and _pc.rocks == 0, "F throws the rock you picked up")
 	await _frames(120)
 	_check([_rival, Combat.ROCK] in hits and _rival.grip < 80.0, "the rock hits and drains grip (%.0f)" % _rival.grip)
+	_check(_pc.throw_rock() == null, "out of rocks: nothing to throw on the ground")
 
 	# Rock in the way protects you.
 	_put(Vector3(0, 0.05, -8.0))
@@ -125,7 +186,7 @@ func _run() -> void:
 	var my_grip := _c.grip
 	_rival.grip = 100.0
 	hits.clear()
-	_check(_pc.throw_rock() != null and _c.grip < my_grip, "throwing on the wall costs grip")
+	_check(_pc.rocks == 0 and _pc.throw_rock() != null and _c.grip < my_grip, "on the wall you break a rock off (no pickup needed); it costs grip")
 	await _frames(120)
 	_check([_rival, Combat.ROCK] in hits, "a rock thrown up the wall hits")
 
@@ -147,6 +208,9 @@ func _run() -> void:
 	_check(not _rival.active, "at zero grip the rival falls")
 	await _until(func() -> bool: return _bot.body.is_on_floor(), 300)
 	_check(not _combat.hit(_rival, Combat.ROCK, Combat.body_pos(_c)), "no hits just after a fall")
+
+	inv.lose_pack()
+	_check((inv.slots(3)[0] as Dictionary).get("id", &"") == &"climbing_axe", "going down keeps the ice axe in belt slot 1")
 
 	if _failures.is_empty():
 		print("COMBAT TEST PASSED")
@@ -207,6 +271,23 @@ func _look_at_rival(main: Node) -> void:
 	var to := Combat.body_pos(_rival) - (Combat.body_pos(_c) + Vector3.UP * 0.45)
 	rig.yaw = atan2(-to.x, -to.z)
 	rig.pitch = minf(atan2(to.y, Vector2(to.x, to.z).length()), rig.max_pitch)
+
+
+## Turns the camera until the crosshair (screen centre) sits on this point.
+func _aim_camera_at(main: Node, p: Vector3) -> void:
+	var rig: CameraRig = main.get_node("CameraRig")
+	for i in 8:
+		await _frames(6)
+		var ray: Array = _pc._crosshair_ray()
+		var fwd: Vector3 = ray[1]
+		var to := (p - (ray[0] as Vector3)).normalized()
+		rig.yaw += wrapf(atan2(-to.x, -to.z) - atan2(-fwd.x, -fwd.z), -PI, PI)
+		rig.pitch = clampf(rig.pitch + asin(to.y) - asin(fwd.y), rig.min_pitch, rig.max_pitch)
+	await _frames(6)
+
+
+func _thrown_rocks() -> int:
+	return _pc.get_children().filter(func(n: Node) -> bool: return n is ThrownRock).size()
 
 
 func _until(done: Callable, max_frames: int) -> void:

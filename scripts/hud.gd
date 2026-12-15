@@ -6,9 +6,9 @@ extends CanvasLayer
 var climber: Climber
 var player: Player
 
-const CLIMB_HINT := "WASD climb  ·  Space + direction leap\nS + Space jump off  ·  C let go\n" \
+const CLIMB_HINT := "WASD climb  ·  Space + direction leap\nS + Space jump off  ·  C let go  ·  F throw rock\n" \
 	+ "Coloured holds save grip, bare rock burns it\nR new run  ·  B back to camp  ·  Esc menu"
-const GROUND_HINT := "WASD move  ·  Shift sprint  ·  Ctrl walk\nC crouch  ·  Space jump  ·  1-5 hotbar\n" \
+const GROUND_HINT := "WASD move  ·  Shift sprint  ·  Ctrl walk\nC crouch  ·  Space jump  ·  1-5 hotbar  ·  Left click use\n" \
 	+ "Run or jump at a wall to climb  ·  I inventory\nR new run  ·  B back to camp  ·  Esc menu"
 
 var _grip_meter: GripMeter

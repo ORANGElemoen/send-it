@@ -100,11 +100,12 @@ Players can fight, ambush, steal, sabotage, bluff and ally, but climbing must no
 - **Combat: Option B chosen by Orange (15 Dec 2026)**, full design in `docs/combat.md`.
   Guns only from a planted stance (ground, ledges), climbing gear on the wall. On the wall
   hits drain grip instead of health; the fall is the danger.
-- [Built] Combat in the main world: thrown rocks (left mouse), ice axe (right mouse) that also
-  shoves a climber, flare pistol (F) from a planted stance. The ice axe is a visible 3D tool:
-  on your back, in your hand when equipped from the hotbar, with a real swing animation, freeze
-  frame, camera shake, flinch, sparks, damage numbers and sounds. An AI rival waits at each wall except
-  the extraction, races you up it and throws telegraphed rocks when you're below.
+- [Built] Combat in the main world: left click uses what's in your hand. The ice axe is always
+  in belt slot 1 (visible 3D tool, real swing, freeze frame, shake, flinch, sparks, sounds).
+  Rocks are ground pickups thrown with F (on a wall you can break one off). The flare pistol is a
+  pickup (more pickups add flares); right mouse aims with a crosshair, left click fires, planted
+  stance only. Hits show a hit marker, a tick and a damage number, never hit/miss text. An AI rival
+  waits at each wall except the extraction, races you up it and throws telegraphed rocks.
 - [Suggestion] Fairness rules for later PvP: no instant kills on a wall, sabotage only on gear
   (ropes, anchors) with a visible warning, and a grace window after a fall.
 

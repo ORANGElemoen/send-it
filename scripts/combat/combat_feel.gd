@@ -8,6 +8,9 @@ const SPARK := Color("ffd27a")
 const DUST := Color("c9a27e")
 
 var tuning: Tuning
+## Steady camera offset (aiming over the shoulder), eased in and out.
+var offset := Vector2.ZERO
+var _offset := Vector2.ZERO
 var _shake := 0.0
 var _shake_t := 0.0
 var _flash_mat: StandardMaterial3D
@@ -28,8 +31,9 @@ func _process(delta: float) -> void:
 		return
 	_shake = maxf(_shake - delta * 2.5 * maxf(_shake, 0.05), 0.0)
 	_shake_t += delta
-	cam.h_offset = sin(_shake_t * 61.0) * _shake * 0.6
-	cam.v_offset = cos(_shake_t * 47.0) * _shake * 0.6
+	_offset = _offset.lerp(offset, 1.0 - exp(-12.0 * delta))
+	cam.h_offset = _offset.x + sin(_shake_t * 61.0) * _shake * 0.6
+	cam.v_offset = _offset.y + cos(_shake_t * 47.0) * _shake * 0.6
 
 
 ## A hit landed on `model` (the target's character model) at `where`.
@@ -43,7 +47,8 @@ func hit(model: Node3D, where: Vector3, heavy: bool, text: String, col: Color) -
 		if layer != null:
 			layer.play(&"Hit_Chest", ActionLayer.UPPER_BODY, 1.2, 0.0, -1.0, 0.06)
 	burst(where, SPARK if heavy else DUST, 18 if heavy else 10)
-	pop_text(where + Vector3.UP * 0.05, text, col)
+	if text != "":
+		pop_text(where + Vector3.UP * 0.05, text, col)
 
 
 func shake(amount: float) -> void:
