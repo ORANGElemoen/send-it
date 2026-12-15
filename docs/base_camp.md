@@ -33,8 +33,16 @@ The road leaves camp through a gate you can't walk past: the van is the only way
 - Cleanup (Orange's playtest, 15 Dec): place names are painted wooden signboards and planks
   (`CampBuilder._signboard`, `_plank`), not floating text; the van has its name painted on the
   sides. Crates stack on each other by their bounding boxes (`_stack_on`), counter items sit on
-  measured surface heights (`STALL_COUNTER`, `TABLE_TOP`, `BENCH_SEAT`). The anvil and axe
+  measured surface heights. The anvil and axe
   by the fire are replaced with a firewood pile.
+- Modern camp (Orange's playtest, 15 Dec): the medieval props are out. `CampGear` builds
+  modern camping gear from shapes: folding tables and camp chairs, coolers, a two-burner stove,
+  enamel mugs, battery lanterns, water jugs, duffels, gear bins, rope coils and a topo map.
+  No pot or tripod over the fire (camp chairs and coolers round it, a cook table beside it).
+  The Gear Loft tent has an open front with no beam; Juniper stands behind a folding-table
+  counter with real item models (`LootModel`) on it. Lucky Ray plays at a felt-topped folding
+  table with nothing over his head; his name board stands beside it. The Canyon Shuttle is the
+  Kenney Racing Kit pickup truck (CC0), with a name board by the road.
 - Still wanted: Kenney's Survival Kit (CC0: tents, campfire, bedrolls) can't be downloaded from
   this workspace; real tents and a campfire model would be the next upgrade.
 

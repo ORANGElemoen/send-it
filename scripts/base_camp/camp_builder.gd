@@ -3,7 +3,7 @@ class_name CampBuilder
 extends Node3D
 ## Builds the Base Camp village in code: plaza and campfire, the Gear Loft,
 ## the route board, Lucky Ray's dice stall, tents, prayer flags, the Camp
-## Boulder, the shuttle van and its road, and a ring of big boulders.
+## Boulder, the shuttle truck and its road, and a ring of big boulders.
 ## The NPCs are nodes in base_camp.tscn so they can be moved in the editor.
 ## About 90 m across: roomy for 20 climbers at once.
 
@@ -12,6 +12,11 @@ const KIT := "res://assets/nature/stylized_nature_megakit/"
 const PROPS := "res://assets/props/fantasy_props_megakit/"
 ## Quaternius Medieval Village MegaKit (CC0): fences, wagon, wooden supports.
 const VILLAGE := "res://assets/props/medieval_village_megakit/"
+## Kenney Racing Kit pickup truck (CC0): the Canyon Shuttle. The model is 2.8 m long.
+const TRUCK := "res://assets/vehicles/kenney_racing/vehicle-truck-yellow.glb"
+const TRUCK_SCALE := 1.9
+## Its wheels hang 0.3 m below the model origin.
+const TRUCK_LIFT := 0.3
 const ROCKS: Array[String] = ["Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3"]
 
 ## Where things are. base_camp.gd reads these too.
@@ -19,10 +24,6 @@ const BOULDER_POS := Vector3(0, 0, -24)
 const BOULDER_SIZE := Vector3(8, 4, 5)
 const VAN_POS := Vector3(21, 0, 15)
 const PLAZA_RADIUS := 15.0
-## Heights of surfaces on the MegaKit models (measured), for putting things on them.
-const BENCH_SEAT := 0.5
-const STALL_COUNTER := 0.83
-const TABLE_TOP := 0.81
 const RING_RADIUS := 44.0
 
 const TIMBER := Color("a8714a")
@@ -89,31 +90,40 @@ func _campfire() -> void:
 	for i in 10:
 		var a := TAU * i / 10.0
 		_prop("Pebble_Round_%d" % (1 + i % 3), Vector3(sin(a), 0, cos(a)) * 1.1, a, Vector3.ONE * 0.75, "")
-	# Crossed logs and a cooking pot on a tripod.
+	# Crossed logs, nothing hanging over the fire.
 	for i in 4:
 		var log := _cylinder(0.11, 1.3, Vector3(0, 0.14, 0), TIMBER_DARK)
 		log.rotation = Vector3(PI * 0.5, i * PI * 0.25, 0.25)
-	for i in 3:
-		var a := TAU * i / 3.0
-		var leg := _cylinder(0.04, 2.0, Vector3(sin(a) * 0.55, 0.92, cos(a) * 0.55), TIMBER_DARK)
-		leg.rotation = Vector3(cos(a) * 0.3, 0, -sin(a) * 0.3)
-	_asset(PROPS + "Cauldron.gltf", Vector3(0, 0.75, 0), 0.0, Vector3.ONE * 0.55, "")
-	# Benches round the fire, with mugs, stools and a chopping block.
-	for i in 5:
-		var a := TAU * i / 5.0 + 0.3
-		var pos := Vector3(sin(a), 0, cos(a)) * 3.5
-		_asset(PROPS + "Bench.gltf", pos, a, Vector3(0.8, 1.0, 1.0), "box")
+	# Folding camp chairs round the fire, some with a mug in the cup holder.
+	var chair_cols := [TEAL, CORAL, YELLOW, Color("4f6d8f"), Color("5d8a4e"), CANVAS, LAVENDER]
+	for i in 7:
+		var a := TAU * i / 7.0 + 0.25
+		var pos := Vector3(sin(a), 0, cos(a)) * 3.4
+		var chair := _gear(CampGear.camp_chair(chair_cols[i]), pos, atan2(-pos.x, -pos.z), Vector3(0.65, 0.9, 0.6))
 		if i % 2 == 0:
-			# A mug left on the seat.
-			_asset(PROPS + "Mug.gltf", pos + Vector3(cos(a), 0, -sin(a)) * 0.7 + Vector3(0, BENCH_SEAT, 0), a, Vector3.ONE, "")
+			var m := CampGear.mug([CREAM, TEAL, CORAL][i % 3])
+			m.position = Vector3(0.36, CampGear.CHAIR_SEAT + 0.22, 0.15)
+			chair.add_child(m)
+	# Coolers double as seats further out.
 	for i in 3:
 		var a := TAU * i / 3.0 + 1.0
-		_asset(PROPS + "Stool.gltf", Vector3(sin(a), 0, cos(a)) * 5.2, a, Vector3.ONE, "box")
+		var pos := Vector3(sin(a), 0, cos(a)) * 5.4
+		_gear(CampGear.cooler([CORAL, TEAL, Color("4f6d8f")][i]), pos, atan2(-pos.x, -pos.z), Vector3(0.72, 0.43, 0.44))
+	# A cook table: stove with a kettle on, mugs, a thermos and a water jug.
+	var cook := Vector3(-4.6, 0, -2.6)
+	var turn := atan2(-cook.x, -cook.z)
+	_gear(CampGear.folding_table(1.4, 0.65), cook, turn, Vector3(1.4, CampGear.TABLE_H, 0.65))
+	var on_top := func(node: Node3D, local: Vector3) -> void:
+		_gear(node, cook + local.rotated(Vector3.UP, turn) + Vector3(0, CampGear.TABLE_H, 0), turn)
+	on_top.call(CampGear.camp_stove(), Vector3(-0.3, 0, 0))
+	on_top.call(CampGear.mug(CREAM), Vector3(0.25, 0, 0.12))
+	on_top.call(CampGear.mug(TEAL), Vector3(0.4, 0, -0.05))
+	on_top.call(CampGear.thermos(), Vector3(0.55, 0, 0.15))
+	_gear(CampGear.water_jug(), cook + Vector3(0.9, 0, 0.6), turn)
 	# Firewood stacked by the fire.
 	for i in 5:
 		var wood := _cylinder(0.09, 0.9, Vector3(-4.0 + (i % 3) * 0.19 + (i / 3) * 0.095, 0.09 + (i / 3) * 0.165, 3.2), TIMBER_DARK)
 		wood.rotation.x = PI * 0.5
-	_asset(PROPS + "Bucket_Wooden_1.gltf", Vector3(1.6, 0, 1.6), 0.0, Vector3.ONE * 1.2, "")
 	var light := OmniLight3D.new()
 	light.position = Vector3(0, 1.0, 0)
 	light.light_color = Color("ff9a4a")
@@ -170,29 +180,35 @@ func _campfire() -> void:
 	add_child(smoke)
 
 
-## The outfitter: a big canvas wall tent with two market stalls as the counter,
-## gear on racks, barrels and crates. Open towards the plaza (+x).
+## The outfitter: a big canvas wall tent, open at the front (+x) with no beam,
+## and a counter of folding tables. Juniper stands between counter and tent.
 func _gear_loft(at: Vector3) -> void:
 	_wall_tent(at + Vector3(-2.0, 0, 0), Vector3(5.0, 2.4, 7.0), Color("e8d4ae"), Color("c7613a"))
-	for z in [-1.0, 1.0]:
-		_asset(PROPS + "Stall_Empty.gltf", at + Vector3(2.0, 0, z), PI * 0.5, Vector3(1.1, 1.1, 1.1), "box")
-	# Gear on the counters.
-	# Gear on the counters.
-	var counter := STALL_COUNTER * 1.1
-	_asset(PROPS + "Rope_2.gltf", at + Vector3(2.0, counter, -1.4), 0.0, Vector3.ONE * 0.6, "")
-	_asset(PROPS + "Rope_1.gltf", at + Vector3(2.0, counter, -0.6), 0.5, Vector3.ONE * 0.8, "")
-	_asset(PROPS + "Pouch_Large.gltf", at + Vector3(2.0, counter, 0.7), 0.3, Vector3.ONE * 1.4, "")
-	_asset(PROPS + "Bag.gltf", at + Vector3(2.0, counter, 1.4), 1.2, Vector3.ONE * 0.6, "")
-	_asset(PROPS + "Pickaxe_Bronze.gltf", at + Vector3(2.05, counter + 0.07, 0.05), PI * 0.5, Vector3.ONE * 0.8, "").rotation.z = PI * 0.5
-	# Stock out front: barrels side by side, crates stacked square on each other.
-	_asset(PROPS + "Barrel.gltf", at + Vector3(1.2, 0, 2.9), 0.0, Vector3.ONE, "hull")
-	_asset(PROPS + "Barrel_Apples.gltf", at + Vector3(2.0, 0, 3.0), 1.0, Vector3.ONE, "hull")
-	var crate := _asset(PROPS + "Crate_Wooden.gltf", at + Vector3(1.2, 0, -3.1), 0.0, Vector3.ONE * 0.9, "box")
-	_stack_on(crate, PROPS + "Crate_Wooden.gltf", 0.15, Vector3.ONE * 0.75, "box")
-	_asset(PROPS + "Crate_Wooden.gltf", at + Vector3(1.2, 0, -4.15), 0.05, Vector3.ONE * 0.9, "box")
-	_asset(PROPS + "Chest_Wood.gltf", at + Vector3(2.4, 0, -3.6), -0.2, Vector3.ONE, "box")
+	# Counter: two folding tables end to end, gear for sale on top.
+	for z in [-0.85, 0.85]:
+		_gear(CampGear.folding_table(1.6, 0.7), at + Vector3(2.4, 0, z), PI * 0.5, Vector3(1.6, CampGear.TABLE_H, 0.7))
+	var top := at + Vector3(2.4, CampGear.TABLE_H, 0)
+	_gear(CampGear.rope_coil(Color("d9473b")), top + Vector3(0, 0, -1.3), 0.0)
+	_gear(CampGear.rope_coil(TEAL), top + Vector3(0.05, 0, -0.85), 0.0)
+	_item("chalk", top + Vector3(0, 0.15, -0.35), 0.3)
+	_item("first_aid", top + Vector3(0, 0.1, 0.35), 1.2)
+	_item("energy_bar", top + Vector3(0.05, 0.06, 0.8), 0.4)
+	var axe := _item("ice_axe", top + Vector3(0, 0.04, 1.3), PI * 0.5)
+	axe.rotation.x = PI * 0.5
+	_gear(CampGear.lantern(1.0), top + Vector3(-0.1, 0, 0.05), 0.0)
+	# Stock inside the tent and by the door: gear bins stacked square, coolers, duffels.
+	var back := at + Vector3(-3.6, 0, 0)
+	for z in [-2.2, -1.4]:
+		_gear(CampGear.gear_bin(Color("4f6d8f")), back + Vector3(0, 0, z), PI * 0.5, Vector3(0.7, 0.4, 0.45))
+		_gear(CampGear.gear_bin(Color("e0b13a")), back + Vector3(0, 0.4, z), PI * 0.5, Vector3(0.7, 0.4, 0.45))
+	_gear(CampGear.duffel(CORAL), back + Vector3(0.1, 0, 1.6), PI * 0.5, Vector3(0.8, 0.4, 0.4))
+	_gear(CampGear.duffel(Color("3f6b4a")), back + Vector3(0.1, 0.38, 1.6), PI * 0.5 + 0.2)
+	_gear(CampGear.cooler(TEAL), at + Vector3(1.3, 0, 2.9), 0.1, Vector3(0.72, 0.43, 0.44))
+	_gear(CampGear.water_jug(), at + Vector3(2.1, 0, 3.0), 0.4, Vector3(0.28, 0.4, 0.24))
+	for i in 2:
+		_gear(CampGear.gear_bin(Color("5d8a4e"), Vector3(0.8, 0.45, 0.55)), at + Vector3(1.3, i * 0.45, -3.2), 0.0, Vector3(0.8, 0.45, 0.55))
+	_gear(CampGear.gear_bin(Color("4f6d8f"), Vector3(0.8, 0.45, 0.55)), at + Vector3(2.3, 0, -3.3), 0.1, Vector3(0.8, 0.45, 0.55))
 	_signboard("JUNIPER'S GEAR LOFT", at + Vector3(3.0, 0, 4.7), PI * 0.5 - 0.5, 2.6, true)
-	_lamp(at + Vector3(2.2, 2.6, 0))
 
 
 func _route_board(at: Vector3) -> void:
@@ -211,45 +227,44 @@ func _route_board(at: Vector3) -> void:
 		note.rotation.z = rng.randf_range(-0.15, 0.15)
 		_cylinder(0.025, 0.03, note.position + Vector3(0, 0.24, 0.02), CORAL).rotation.x = PI * 0.5
 	_plank("ROUTE BOARD", at + Vector3(0, 3.2, 0.0), 0.0, 3.3, 0.55)
-	_asset(PROPS + "Lantern_Wall.gltf", at + Vector3(1.8, 2.3, 0.1), 0.0, Vector3.ONE * 0.6, "")
-	_asset(PROPS + "Table_Large.gltf", at + Vector3(-3.6, 0, 1.4), 0.4, Vector3.ONE * 0.7, "box")
-	var table := TABLE_TOP * 0.7
-	_asset(PROPS + "Scroll_1.gltf", at + Vector3(-3.6, table, 1.4), 0.9, Vector3.ONE * 1.5, "")
-	_asset(PROPS + "Candle_1.gltf", at + Vector3(-3.2, table, 1.2), 0.0, Vector3.ONE * 1.5, "")
-	_asset(PROPS + "Coin_Pile.gltf", at + Vector3(-4.0, table, 1.6), 0.0, Vector3.ONE * 1.5, "")
+	# Old Mags' planning table: a topo map, a thermos, mugs and a lantern.
+	var t := at + Vector3(-3.6, 0, 1.4)
+	_gear(CampGear.folding_table(1.4, 0.7), t, 0.4, Vector3(1.4, CampGear.TABLE_H, 0.7))
+	var top := t + Vector3(0, CampGear.TABLE_H, 0)
+	_gear(CampGear.map_sheet(), top + Vector3(0.05, 0, 0.0), 0.5)
+	_gear(CampGear.thermos(), top + Vector3(-0.5, 0, 0.1), 0.0)
+	_gear(CampGear.mug(CORAL), top + Vector3(-0.35, 0, -0.15), 1.0)
+	_gear(CampGear.lantern(0.6), top + Vector3(0.5, 0, -0.1), 0.0)
+	_gear(CampGear.camp_chair(Color("4f6d8f")), t + Vector3(0.3, 0, 1.0), PI + 0.4, Vector3(0.65, 0.9, 0.6))
 	_lamp(at + Vector3(0, 3.5, 0.6))
 
 
-## A market cart with a striped awning, a dice table, coins and stools.
-## Open towards the plaza (-x).
+## Lucky Ray's dice table: a folding table with green felt, chairs for players
+## on the plaza side (-x), Ray behind it with his coolers. Nothing hangs over him.
 func _dice_stall(at: Vector3) -> void:
-	_asset(PROPS + "Stall_Cart_Empty.gltf", at + Vector3(-0.3, 0, 0), -PI * 0.5, Vector3.ONE * 1.15, "box")
-	for i in 7:
-		var stripe := _box(Vector3(1.9, 0.06, 0.6), at + Vector3(-2.0, 2.55, -1.8 + i * 0.6), TEAL if i % 2 == 0 else CREAM)
-		stripe.rotation.z = 0.28
-	for z in [-2.0, 2.0]:
-		_cylinder(0.06, 2.4, at + Vector3(-2.9, 1.2, z), TIMBER_DARK, true)
-	_box(Vector3(1.0, 0.85, 2.4), at + Vector3(-1.9, 0.42, 0), Color("6b4a8a"), true)
-	_box(Vector3(1.04, 0.04, 2.44), at + Vector3(-1.9, 0.86, 0), Color("2f6b5a"))  # felt
+	var t := at + Vector3(-1.9, 0, 0)
+	_gear(CampGear.folding_table(2.2, 0.9), t, PI * 0.5, Vector3(2.2, CampGear.TABLE_H, 0.9))
+	var top := CampGear.TABLE_H
+	_box(Vector3(0.84, 0.012, 2.14), t + Vector3(0, top + 0.006, 0), Color("2f6b5a"))  # felt
 	for i in 2:
-		var die := _box(Vector3(0.16, 0.16, 0.16), at + Vector3(-1.9, 0.96, -0.2 + i * 0.35), Color.WHITE)
+		var die := _box(Vector3(0.16, 0.16, 0.16), t + Vector3(0, top + 0.09, -0.2 + i * 0.35), Color.WHITE)
 		die.rotation = Vector3(0.3 * i, 0.7 + i, 0.2)
 		for k in 3:
 			var pip := _cylinder(0.022, 0.01, die.position + Vector3(0, 0.082, 0) + Vector3(-0.04 + k * 0.04, 0, -0.04 + k * 0.04).rotated(Vector3.UP, die.rotation.y), Color("1d2430"))
 			pip.rotation = die.rotation
-	_asset(PROPS + "Coin_Pile.gltf", at + Vector3(-1.8, 0.88, 0.7), 0.0, Vector3.ONE * 2.0, "")
-	_asset(PROPS + "Coin_Pile.gltf", at + Vector3(-2.0, 0.88, -0.8), 1.0, Vector3.ONE * 1.6, "")
-	_asset(PROPS + "Mug.gltf", at + Vector3(-1.7, 0.88, 1.0), 0.0, Vector3.ONE * 1.2, "")
-	for z in [-0.9, 0.9]:
-		_asset(PROPS + "Stool.gltf", at + Vector3(-3.2, 0, z), 0.0, Vector3.ONE, "box")
-	_asset(PROPS + "Barrel.gltf", at + Vector3(-0.8, 0, 2.9), 0.0, Vector3.ONE, "hull")
-	_asset(PROPS + "Chest_Wood.gltf", at + Vector3(0.9, 0, -2.6), 0.3, Vector3.ONE * 0.8, "box")
-	# Name plank hanging from the front of the awning on two ropes.
-	_plank("LUCKY RAY'S DICE", at + Vector3(-3.0, 1.95, 0), -PI * 0.5, 2.6, 0.5)
-	for z in [-1.0, 1.0]:
-		_rope(at + Vector3(-3.0, 2.2, z), at + Vector3(-2.95, 2.42, z))
-	_lamp(at + Vector3(-2.9, 2.5, 1.9))
-	_lamp(at + Vector3(-2.9, 2.5, -1.9))
+	_item("bolts", t + Vector3(0.1, top + 0.12, 0.7), 0.0)
+	_item("bolts", t + Vector3(-0.1, top + 0.12, -0.8), 1.0)
+	_gear(CampGear.mug(YELLOW), t + Vector3(0.25, top, 0.95), 0.0)
+	_gear(CampGear.lantern(0.9), t + Vector3(0.25, top, -1.0), 0.0)
+	# Chairs for the players, Ray's own chair and his kit behind him.
+	for z in [-0.75, 0.75]:
+		_gear(CampGear.camp_chair([TEAL, CORAL][int(z > 0)]), at + Vector3(-3.1, 0, z), PI * 0.5, Vector3(0.65, 0.9, 0.6))
+	_gear(CampGear.camp_chair(LAVENDER), at + Vector3(0.0, 0, 0.9), -PI * 0.5 - 0.3, Vector3(0.65, 0.9, 0.6))
+	_gear(CampGear.cooler(Color("6b4a8a")), at + Vector3(0.4, 0, -1.2), PI * 0.5, Vector3(0.72, 0.43, 0.44))
+	_gear(CampGear.cooler(YELLOW, Vector3(0.5, 0.35, 0.35)), at + Vector3(0.4, 0.43, -1.25), PI * 0.5 + 0.2)
+	_gear(CampGear.duffel(TEAL), at + Vector3(0.6, 0, 2.2), 0.3, Vector3(0.8, 0.4, 0.4))
+	# Name board standing beside the table, not in front of Ray.
+	_signboard("LUCKY RAY'S DICE", at + Vector3(-2.6, 0, 2.6), -PI * 0.5 + 0.5, 2.4, true)
 
 
 ## A practice block to climb in camp: bare rock, about 4 m.
@@ -268,47 +283,20 @@ func _van_and_road() -> void:
 	var road := _box(Vector3(46, 0.02, 5), Vector3(VAN_POS.x + 20, 0.015, VAN_POS.z), Color("b98a63"))
 	road.material_override.roughness = 1.0
 	var v := VAN_POS
-	_box(Vector3(5.0, 1.7, 2.2), v + Vector3(0, 1.3, 0), CREAM, true)  # body
-	_box(Vector3(5.02, 0.35, 2.22), v + Vector3(0, 1.0, 0), CORAL)  # stripe
-	_box(Vector3(1.2, 0.6, 2.0), v + Vector3(2.0, 1.85, 0), Color("2f3550"))  # windscreen
-	for i in 3:
-		_box(Vector3(0.8, 0.5, 2.24), v + Vector3(-1.6 + i * 1.1, 1.75, 0), Color("2f3550"))  # side windows
-	for x in [-1.6, 1.6]:
-		for z in [-1.05, 1.05]:
-			var wheel := MeshInstance3D.new()
-			var cyl := CylinderMesh.new()
-			cyl.top_radius = 0.42
-			cyl.bottom_radius = 0.42
-			cyl.height = 0.3
-			wheel.mesh = cyl
-			wheel.rotation.x = PI * 0.5
-			wheel.position = v + Vector3(x, 0.42, z)
-			wheel.material_override = _mat(Color("2a2a30"))
-			add_child(wheel)
-	_box(Vector3(3.6, 0.08, 1.8), v + Vector3(-0.4, 2.25, 0), TIMBER_DARK)  # roof rack
-	_box(Vector3(1.4, 0.4, 0.9), v + Vector3(-1.0, 2.5, 0.2), TEAL)  # dry bag
-	_asset(PROPS + "Rope_2.gltf", v + Vector3(0.5, 2.3, -0.2), 0.0, Vector3.ONE * 0.9, "")
-	_asset(PROPS + "Bag.gltf", v + Vector3(-1.8, 2.29, -0.4), 0.5, Vector3.ONE * 0.7, "")
-	for x in [-2.52, 2.52]:
-		_box(Vector3(0.06, 0.3, 2.0), v + Vector3(x, 0.75, 0), Color("2a2a30"))  # bumpers
-	for z in [-0.7, 0.7]:
-		_cylinder(0.12, 0.04, v + Vector3(2.53, 1.1, z), Color("fff2c0")).rotation.z = PI * 0.5  # headlights
-	# Gear waiting to be loaded, and fences along the road.
-	var crate := _asset(PROPS + "Crate_Wooden.gltf", v + Vector3(-3.6, 0, 1.6), 0.0, Vector3.ONE * 0.8, "box")
-	_stack_on(crate, PROPS + "Crate_Wooden.gltf", 0.12, Vector3.ONE * 0.65, "box")
-	_asset(PROPS + "Barrel.gltf", v + Vector3(-4.6, 0, 1.0), 0.0, Vector3.ONE, "hull")
-	_asset(PROPS + "Bag.gltf", v + Vector3(-4.4, 0, 2.3), 2.0, Vector3.ONE * 0.8, "")
+	# Kenney Racing Kit pickup (CC0), scaled up to real size, nose towards the gate (+x).
+	var truck := _asset(TRUCK, v + Vector3(0, TRUCK_LIFT * TRUCK_SCALE, 0), PI * 0.5, Vector3.ONE * TRUCK_SCALE, "box")
+	if truck != null and truck.has_meta("body"):
+		(truck.get_meta("body") as Node).add_to_group(Climber.NO_CLIMB)
+	# Gear waiting to be loaded.
+	_gear(CampGear.gear_bin(Color("4f6d8f"), Vector3(0.8, 0.45, 0.55)), v + Vector3(-4.0, 0, 1.9), 0.0, Vector3(0.8, 0.45, 0.55))
+	_gear(CampGear.gear_bin(Color("e0b13a"), Vector3(0.8, 0.45, 0.55)), v + Vector3(-4.0, 0.45, 1.9), 0.1, Vector3(0.8, 0.45, 0.55))
+	_gear(CampGear.cooler(CORAL), v + Vector3(-4.9, 0, 1.2), 0.4, Vector3(0.72, 0.43, 0.44))
+	_gear(CampGear.duffel(TEAL), v + Vector3(-4.6, 0, 2.6), 2.0, Vector3(0.8, 0.4, 0.4))
 	for i in 8:
 		for z in [-1.0, 1.0]:
 			_asset(VILLAGE + ("Prop_WoodenFence_Single.gltf" if i % 3 == 0 else "Prop_WoodenFence_Extension1.gltf"),
 				Vector3(v.x + 4.5 + i * 2.05, 0, v.z + z * 3.0), 0.0, Vector3.ONE, "")
-	# Name painted on both sides of the van.
-	for side in [-1.0, 1.0]:
-		var paint := _text("CANYON SHUTTLE", 3.4, Color("2f3550"), Color(0, 0, 0, 0))
-		paint.position = v + Vector3(0, 1.45, side * 1.115)
-		paint.rotation.y = 0.0 if side > 0.0 else PI
-		paint.outline_size = 0
-		add_child(paint)
+	_signboard("CANYON SHUTTLE", v + Vector3(-4.6, 0, -2.0), 0.5, 2.6, true)
 	# A gate where the road leaves camp, so you go by van.
 	for z in [-2.8, 2.8]:
 		_box(Vector3(0.3, 1.4, 0.3), Vector3(RING_RADIUS - 2, 0.7, VAN_POS.z + z), TIMBER_DARK, true)
@@ -384,11 +372,11 @@ func _tent(at: Vector3, rot_y: float, col: Color) -> void:
 	var roll := _cylinder(0.16, 0.9, Vector3(0.8, 0.16, d * 0.5 + 0.6), [TEAL, CORAL, YELLOW][int(absf(at.x + at.z)) % 3])
 	roll.rotation.z = PI * 0.5
 	_reparent(roll, root)
-	var kit := [PROPS + "Bag.gltf", PROPS + "Barrel.gltf", PROPS + "Crate_Wooden.gltf", PROPS + "Bucket_Wooden_1.gltf"]
-	var k: Node3D = _asset(kit[int(absf(at.x * 3.0 + at.z)) % kit.size()], Vector3.ZERO, 0.0, Vector3.ONE * 0.6, "")
-	if k != null:
-		_reparent(k, root)
-		k.position = Vector3(-0.9, 0, d * 0.5 + 0.5)
+	var pick := int(absf(at.x * 3.0 + at.z)) % 4
+	var k: Node3D = [CampGear.duffel(col.darkened(0.3)), CampGear.cooler(Color("4f6d8f")), CampGear.camp_chair(col.darkened(0.2)), CampGear.water_jug()][pick]
+	root.add_child(k)
+	k.position = Vector3(-0.9, 0, d * 0.5 + 0.5)
+	k.rotation.y = 0.4
 	if not Engine.is_editor_hint():
 		var body := StaticBody3D.new()
 		body.add_to_group(Climber.NO_CLIMB)
@@ -422,11 +410,9 @@ func _wall_tent(at: Vector3, size: Vector3, canvas: Color, trim: Color) -> void:
 	gable.position = at + Vector3(-size.x * 0.5, wall_h + roof_h * 0.5, 0)
 	gable.material_override = _mat(canvas)
 	add_child(gable)
-	# Trim stripe, front poles and a valance.
+	# Trim stripe along the sides. The front is wide open: no poles or beam across it.
 	for z in [-1.0, 1.0]:
 		_box(Vector3(size.x + 0.02, 0.18, 0.07), at + Vector3(0, wall_h - 0.12, z * size.z * 0.5), trim)
-		_cylinder(0.07, wall_h + roof_h * 0.3, at + Vector3(size.x * 0.5, (wall_h + roof_h * 0.3) * 0.5, z * size.z * 0.5), TIMBER_DARK, true)
-	_box(Vector3(0.06, 0.35, size.z), at + Vector3(size.x * 0.5 + 0.2, wall_h + 0.05, 0), trim)
 
 
 ## Strings of little coloured flags over the plaza.
@@ -434,9 +420,6 @@ func _flags() -> void:
 	var poles := [Vector3(-11, 0, -9), Vector3(11, 0, -9), Vector3(11, 0, 9), Vector3(-11, 0, 9)]
 	for p: Vector3 in poles:
 		_cylinder(0.09, 5.2, p + Vector3(0, 2.6, 0), TIMBER_DARK, true)
-		var torch := _asset(PROPS + "Torch_Metal.gltf", p + Vector3(0, 2.6, 0), atan2(-p.x, -p.z), Vector3.ONE, "")
-		if torch != null:
-			torch.position += Vector3(-p.x, 0, -p.z).normalized() * 0.1
 		_lamp(p + Vector3(-p.x, 0, -p.z).normalized() * 0.3 + Vector3(0, 3.1, 0))
 	var cols := [TEAL, YELLOW, CORAL, CREAM, LAVENDER]
 	for i in poles.size():
@@ -657,6 +640,32 @@ func _roof(size: Vector3, pos: Vector3, col: Color) -> void:
 	roof.position = pos
 	roof.material_override = _mat(col)
 	add_child(roof)
+
+
+## Adds a CampGear piece. solid (size of its footprint and height) gives it a
+## box body so you can't walk through it; leave it zero for small things.
+func _gear(node: Node3D, pos: Vector3, rot_y: float, solid := Vector3.ZERO) -> Node3D:
+	node.position = pos
+	node.rotation.y = rot_y
+	add_child(node)
+	if solid != Vector3.ZERO and not Engine.is_editor_hint():
+		var body := StaticBody3D.new()
+		body.add_to_group(Climber.NO_CLIMB)
+		var shape := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = solid
+		shape.shape = bs
+		shape.position = Vector3(0, solid.y * 0.5, 0)
+		body.add_child(shape)
+		body.position = pos
+		body.rotation.y = rot_y
+		add_child(body)
+	return node
+
+
+## Adds the pickup model of an item (LootModel), for show only.
+func _item(id: StringName, pos: Vector3, rot_y: float) -> Node3D:
+	return _gear(LootModel.build(id), pos, rot_y)
 
 
 ## Places a MegaKit model from the nature kit. See _asset.
