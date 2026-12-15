@@ -72,16 +72,23 @@ func _run() -> void:
 	await _walk_to(juniper)
 	_check(_camp.nearest_npc() == juniper, "can talk to Juniper at the Gear Loft")
 	_camp.talk_to(juniper)
-	box.choose(0)  # buy menu
+	box.choose(0)  # "Let me see your gear." opens the trade window
+	var shop: Node = _camp.get("_shop")
+	_check(shop.is_open and not box.is_open(), "Juniper's gear opens the shop window")
 	money = EconomyLink.money()
-	box.choose(0)  # chalk
-	_check(EconomyLink.has_item(&"chalk") and EconomyLink.money() == money - 40, "buying chalk costs $40")
-	box.choose(box.choice_texts().size() - 1)  # back
-	box.choose(1)  # sell menu
+	shop.buy(0)  # chalk
+	_check(EconomyLink.has_item(&"chalk") and EconomyLink.money() == money - 40, "buying chalk costs 40")
+	_check(shop.stock().any(func(e: Dictionary) -> bool: return e.locked), "higher-tier gear is locked until learned")
 	money = EconomyLink.money()
-	box.choose(0)
+	var stash: Array = root.get_node("Inventory").slots(2)
+	var chalk_slot := -1
+	for i in stash.size():
+		if stash[i].id == &"chalk":
+			chalk_slot = i
+	shop.sell(2, chalk_slot)
 	_check(not EconomyLink.has_item(&"chalk") and EconomyLink.money() > money, "selling the chalk pays out")
-	box.choose(box.choice_texts().size() - 1)
+	shop.close()
+	_camp.talk_to(juniper)
 	box.choose(2)  # quests
 	box.choose(0)
 	_check(_quests.state(&"lost_axe") == _quests.State.ACTIVE, "Lost Axe quest taken from Juniper")

@@ -3,6 +3,8 @@ extends CanvasLayer
 ## I: the inventory screen. Belt (hotbar), pack and chalk pouch on the left,
 ## stash on the right. Click an item to see it, then use it or move it.
 ## The stash can only be reached at Base Camp (between expeditions).
+## Drag items between containers; drag one off the window (or press Drop) to put it
+## on the ground as an ItemPickup anyone can take.
 ## Also handles the hotbar keys (1-5, mouse wheel) and quick use (Q chalk, H heal).
 
 const SLOT := 74.0
@@ -10,12 +12,17 @@ const TITLES: Array[String] = ["PACK", "CHALK POUCH", "STASH", "BELT  (hotbar, k
 const HEAD_ICONS: Array[String] = ["ui_backpack", "ui_pouch", "ui_stash", "climbing_axe"]
 
 var is_open := false
+## Who drops things: dropped items land at this player's feet. Found by itself if unset.
+var player: Node3D
 ## True while any inventory screen is open, so clicks don't grab the mouse.
 static var any_open := false
 
 var _root: PanelContainer
+var _catcher: DropCatcher
 var _money: Label
 var _status: Label
+var _feedback: Label
+var _feedback_tween: Tween
 var _grids: Array[GridContainer] = [null, null, null, null]
 var _heads: Array[Label] = [null, null, null, null]
 var _detail_icon: TextureRect
@@ -29,8 +36,11 @@ func _ready() -> void:
 	layer = 8
 	_build()
 	_root.visible = false
+	_catcher.visible = false
 	any_open = false
 	Inventory.changed.connect(_refresh)
+	Inventory.item_dropped.connect(_on_item_dropped)
+	Inventory.use_feedback.connect(_on_use_feedback)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -45,8 +55,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"quick_chalk"):
 		Inventory.use_item(&"chalk")
 	elif event.is_action_pressed(&"quick_heal"):
-		if not Inventory.use_item(&"bandage"):
-			Inventory.use_item(&"first_aid")
+		var on_body := 0
+		for c: int in [Inventory.BELT, Inventory.POUCH, Inventory.PACK]:
+			on_body += Inventory.count_in(c, &"bandage")
+		Inventory.use_item(&"bandage" if on_body > 0 else &"first_aid")
 	elif not is_open and event.is_action_pressed(&"hotbar_next"):
 		Inventory.cycle_slot(1)
 	elif not is_open and event.is_action_pressed(&"hotbar_prev"):
@@ -59,10 +71,34 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 
 
+## Says what using an item did, or why it did nothing: in this window when it's open,
+## and on the scene's HUD (any sibling with a flash() method) either way.
+func _on_use_feedback(text: String, ok: bool) -> void:
+	var col := Color("7fe0b0") if ok else Color("ffb35c")
+	if is_open:
+		_feedback.text = text
+		_feedback.add_theme_color_override("font_color", col)
+		_feedback.modulate.a = 1.0
+		if _feedback_tween:
+			_feedback_tween.kill()
+		_feedback_tween = create_tween()
+		_feedback_tween.tween_interval(1.6)
+		_feedback_tween.tween_property(_feedback, "modulate:a", 0.0, 0.6)
+		return
+	var parent := get_parent()
+	if parent == null:
+		return
+	for sib in parent.get_children():
+		if sib != self and sib.has_method(&"flash"):
+			sib.call(&"flash", text, col)
+			return
+
+
 func toggle() -> void:
 	is_open = not is_open
 	any_open = is_open
 	_root.visible = is_open
+	_catcher.visible = is_open
 	_selected = Vector2i(-1, -1)
 	_refresh()
 	if DisplayServer.get_name() != "headless":
@@ -72,6 +108,11 @@ func toggle() -> void:
 # --- Layout ------------------------------------------------------------------------
 
 func _build() -> void:
+	# Behind the window: dropping an item out here puts it on the ground.
+	_catcher = DropCatcher.new()
+	_catcher.screen = self
+	_catcher.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_catcher)
 	_root = PanelContainer.new()
 	var st := UiStyle.panel(Color(0.085, 0.075, 0.13, 0.97), 20, Color(1, 0.95, 0.88, 0.16))
 	st.set_content_margin_all(22)
@@ -98,6 +139,10 @@ func _build() -> void:
 	head.add_child(spacer)
 	_status = _label("", 14, UiStyle.MUTED)
 	head.add_child(_status)
+	_feedback = _label("", 15, UiStyle.MUTED)
+	_feedback.modulate.a = 0.0
+	head.add_child(_feedback)
+	head.move_child(_feedback, _status.get_index())
 	head.add_child(_icon("bolts", 26))
 	_money = _label("", 20, UiStyle.STAMINA)
 	head.add_child(_money)
@@ -176,9 +221,14 @@ func _section(parent: Control, c: int, columns: int, scroll := false) -> void:
 func _refresh() -> void:
 	if not is_open:
 		return
-	var away := Inventory.in_expedition
+	var away := not Inventory.stash_reachable()
 	_money.text = str(Wallet.get_money())
-	_status.text = "On expedition: stash is back at Base Camp" if away else "At Base Camp: pack for the next run"
+	if Inventory.in_expedition:
+		_status.text = "On expedition: your stash is back in your tent"
+	elif away:
+		_status.text = "Stash is in your tent's chest"
+	else:
+		_status.text = "At your tent: pack for the next run"
 	for c in 4:
 		_heads[c].text = TITLES[c] + "   " + _head_info(c)
 		for child in _grids[c].get_children():
@@ -204,50 +254,60 @@ func _head_info(c: int) -> String:
 
 
 func _slot(c: int, i: int, s: Dictionary, locked: bool) -> Control:
-	var b := Button.new()
-	b.custom_minimum_size = Vector2(SLOT, SLOT)
-	b.focus_mode = Control.FOCUS_NONE
-	var picked := _selected == Vector2i(c, i)
-	var in_hand := c == Inventory.BELT and i == Inventory.selected
-	var fill := Color(1, 1, 1, 0.05)
-	var edge := Color(1, 1, 1, 0.08)
-	if not s.is_empty():
-		fill = UiStyle.KIND_COLS[ItemDB.kind(s.id)].darkened(0.5 if locked else 0.2)
-		edge = UiStyle.KIND_COLS[ItemDB.kind(s.id)].lightened(0.25)
-	if in_hand:
-		edge = UiStyle.STAMINA
-	if picked:
-		edge = Color.WHITE
-	var st := UiStyle.panel(fill, 12, edge)
-	st.set_border_width_all(3 if picked or in_hand else 1)
-	var hover := st.duplicate() as StyleBoxFlat
-	hover.bg_color = fill.lightened(0.12)
-	for n in ["normal", "pressed", "disabled", "focus"]:
-		b.add_theme_stylebox_override(n, st)
-	b.add_theme_stylebox_override("hover", hover)
+	var style := {"picked": _selected == Vector2i(c, i), "dim": locked}
 	if c == Inventory.BELT:
-		var key := _label(str(i + 1), 12, UiStyle.MUTED)
-		key.position = Vector2(7, 3)
-		b.add_child(key)
+		style["key"] = i + 1
+		if i == Inventory.selected:
+			style["ring"] = UiStyle.STAMINA
+	var b := SlotButton.make(c, i, s, style)
+	b.can_drop = func(data: Dictionary) -> bool: return _can_take(data, c)
+	b.on_drop = _on_slot_drop
 	if s.is_empty():
-		b.disabled = c != Inventory.BELT
 		return b
-	b.tooltip_text = ItemDB.display_name(s.id)
-	var pic := _icon(ItemDB.icon_name(s.id), SLOT - 22)
-	pic.position = Vector2(11, 9)
-	pic.modulate.a = 0.5 if locked else 1.0
-	b.add_child(pic)
-	var n := int(s.count)
-	if n > 1:
-		var count := _label("x%d" % n, 13, UiStyle.CREAM)
-		count.add_theme_color_override("font_outline_color", UiStyle.INK)
-		count.add_theme_constant_override("outline_size", 6)
-		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		count.size = Vector2(SLOT - 8, 18)
-		count.position = Vector2(2, SLOT - 22)
-		b.add_child(count)
 	b.pressed.connect(_pick.bind(c, i))
 	return b
+
+
+## Can the item being dragged go into container c?
+func _can_take(data: Dictionary, c: int) -> bool:
+	var from := int(data.get("area", -1))
+	if from < 0 or from > Inventory.BELT:
+		return false
+	if from == c:
+		return c == Inventory.BELT  # reordering the belt
+	if not Inventory.stash_reachable() and (from == Inventory.STASH or c == Inventory.STASH):
+		return false
+	return c == Inventory.BELT or Inventory.room_for(c, StringName(data.id)) > 0
+
+
+func _on_slot_drop(data: Dictionary, onto: SlotButton) -> void:
+	_selected = Vector2i(-1, -1)
+	Inventory.move_to_slot(int(data.area), int(data.index), onto.area, onto.index)
+	_refresh()
+
+
+## Dropped outside the window, or the Drop button.
+func drop_to_ground(c: int, i: int) -> void:
+	_selected = Vector2i(-1, -1)
+	Inventory.drop_slot(c, i)
+	_refresh()
+
+
+func _on_item_dropped(item_id: StringName, count: int) -> void:
+	var who := player
+	if not is_instance_valid(who):
+		who = _find_player()
+	if who == null or count <= 0:
+		return
+	var fwd := -who.global_basis.z
+	ItemPickup.spawn(who.get_parent(), item_id, count, who.global_position + Vector3(fwd.x, 0, fwd.z).normalized() * 0.9, who)
+
+
+func _find_player() -> Node3D:
+	for n in get_tree().root.find_children("*", "Player", true, false):
+		if not bool(n.get("is_bot")):
+			return n as Node3D
+	return null
 
 
 func _pick(c: int, i: int) -> void:
@@ -263,8 +323,8 @@ func _refresh_detail() -> void:
 	if c < 0 or _selected.y >= list.size() or (list[_selected.y] as Dictionary).is_empty():
 		_detail_icon.texture = UiStyle.icon("ui_backpack")
 		_detail_name.text = "Click an item"
-		_detail_text.text = "Pack weight makes every hold drain grip faster. Going down loses your pack and belt; " \
-			+ "the chalk pouch is always safe. Loose Bolts go into your wallet when you extract."
+		_detail_text.text = "Drag items between your belt, pack, pouch and stash. Drag one out of this window to drop it. " \
+			+ "Going down loses your pack and belt; the chalk pouch is always safe."
 		return
 	var s: Dictionary = list[_selected.y]
 	var info := ItemDB.info(s.id)
@@ -273,14 +333,15 @@ func _refresh_detail() -> void:
 	_detail_text.text = "%s  ·  %.1f kg  ·  worth %s\n%s" % [ItemDB.kind_name(ItemDB.kind(s.id)),
 		ItemDB.weight(s.id), Wallet.format(ItemDB.value(s.id)), info.get("desc", "")]
 	var slot := _selected.y
-	if str(info.get("use", "")) != "" and c != Inventory.STASH:
+	if str(info.get("use", "")) != "" and (c != Inventory.STASH or Inventory.stash_reachable()):
 		_button("Use", func() -> void: Inventory.use_slot(c, slot))
 	for to: int in [Inventory.BELT, Inventory.PACK, Inventory.POUCH, Inventory.STASH]:
 		if to == c:
 			continue
 		var ok: bool = Inventory.room_for(to, s.id) > 0 \
-			and not (Inventory.in_expedition and (to == Inventory.STASH or c == Inventory.STASH))
+			and not (not Inventory.stash_reachable() and (to == Inventory.STASH or c == Inventory.STASH))
 		_button("To %s" % Inventory.NAMES[to], _move.bind(c, slot, to), not ok)
+	_button("Drop", drop_to_ground.bind(c, slot), not Inventory.stash_reachable() and c == Inventory.STASH)
 
 
 func _move(from: int, slot: int, to: int) -> void:
@@ -330,3 +391,20 @@ func _icon(icon_name: String, px: float) -> TextureRect:
 	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return t
+
+
+class DropCatcher extends Control:
+	## Full-screen layer behind the window: items dragged out here are dropped.
+	var screen: InventoryScreen
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_PASS
+
+	func _can_drop_data(_at: Vector2, data: Variant) -> bool:
+		if not (data is Dictionary):
+			return false
+		var c := int((data as Dictionary).get("area", -1))
+		return c >= 0 and c <= Inventory.BELT and not (not Inventory.stash_reachable() and c == Inventory.STASH)
+
+	func _drop_data(_at: Vector2, data: Variant) -> void:
+		screen.drop_to_ground(int(data.area), int(data.index))

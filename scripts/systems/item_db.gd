@@ -20,7 +20,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"use": "stamina_small", "desc": "Refills a little stamina."},
 	&"bandage": {"name": "Bandage", "kind": Kind.CONSUMABLE, "weight_kg": 0.2, "value": 25, "stack": 5,
 		"use": "heal_small", "desc": "Heals a little."},
-	&"first_aid": {"name": "First-aid kit", "kind": Kind.CONSUMABLE, "weight_kg": 1.0, "value": 80, "stack": 2,
+	&"first_aid": {"tier": 2, "name": "First-aid kit", "kind": Kind.CONSUMABLE, "weight_kg": 1.0, "value": 80, "stack": 2,
 		"use": "heal_big", "desc": "Heals a lot."},
 	# Weapons and tools for the hotbar. "hud_count" shows a live count from combat.
 	&"climbing_axe": {"name": "Ice axe", "kind": Kind.GEAR, "weight_kg": 1.2, "value": 90, "stack": 1,
@@ -34,7 +34,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"use": "", "desc": "Heavy, old, still sharp. Traders love it."},
 	&"rope": {"name": "Climbing rope", "kind": Kind.GEAR, "weight_kg": 4.0, "value": 60, "stack": 1,
 		"use": "", "desc": "For anchors, later."},
-	&"pitons": {"name": "Pitons", "kind": Kind.GEAR, "weight_kg": 0.5, "value": 30, "stack": 6,
+	&"pitons": {"tier": 2, "name": "Pitons", "kind": Kind.GEAR, "weight_kg": 0.5, "value": 30, "stack": 6,
 		"use": "", "desc": "Hammer-in anchor points, later."},
 	# Valuables
 	&"lost_camera": {"name": "Lost camera", "kind": Kind.VALUABLE, "weight_kg": 4.0, "value": 120, "stack": 1,
@@ -72,6 +72,12 @@ static func info(id: StringName) -> Dictionary:
 ## Picture for the item in assets/ui/icons/.
 static func icon_name(id: StringName) -> String:
 	return str(info(id).get("icon", id))
+
+
+## Gear tier: 1 is always for sale, higher tiers need learning at the learning bench
+## (Inventory.is_unlocked).
+static func tier(id: StringName) -> int:
+	return int(info(id).get("tier", 1))
 
 
 static func display_name(id: StringName) -> String:

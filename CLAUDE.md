@@ -71,6 +71,7 @@ godot --headless --path . --script res://tests/smoke_test.gd  # must print SMOKE
 godot --headless --path . --script res://tests/base_camp_test.gd  # BASE CAMP TEST PASSED
 godot --headless --path . --script res://tests/systems_test.gd  # must print SYSTEMS TEST PASSED
 godot --headless --path . --script res://tests/ui_test.gd  # must print UI TEST PASSED
+godot --headless --path . --script res://tests/inventory_test.gd  # INVENTORY TEST PASSED
 godot --path .                                              # play
 ```
 

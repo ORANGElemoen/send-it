@@ -41,7 +41,9 @@ func _ready() -> void:
 	_build_summit()
 	# Money, inventory, health and stamina (scripts/systems/).
 	Expedition.attach(self, player, climber)
-	Vitals.downed.connect(Quests.clear_run)
+	# Autoload to autoload: connect once, not on every ride out.
+	if not Vitals.downed.is_connected(Quests.clear_run):
+		Vitals.downed.connect(Quests.clear_run)
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	hud.flash("Climb, loot, then top out the Extraction Tower", Color("fff3e0"))

@@ -40,6 +40,22 @@ Three containers:
   Click an item to use it (food, bandage, chalk) or move it between pack, pouch and stash
   (stash only while not on an expedition).
 
+## Moving, dropping, using and trading [Built]
+- **Drag and drop** any item between belt, pack, pouch and stash (`Inventory.move_to_slot`). On the
+  belt it lands in the slot you drop it on; dropping on a full slot swaps them.
+- **Drop** an item (button, or drag it out of the window): it lies at your feet as a 3D pickup
+  (`ItemPickup`, no floating name). Walk over it to take it; you have to step away from your own drop
+  first. Rivals or other players can `take()` it.
+- **Use** shows what happened ("Bandage  Patched up: +25 health") or why nothing did ("Already at full
+  health", "Stamina is already full", "Chalk only helps on the wall"). Signal `Inventory.use_feedback`.
+- **Juniper's shop** (`ShopScreen`): see-through two-panel window. Drag from her side to yours to buy
+  (red price), from yours to hers to sell (green price). Tier 2+ gear shows greyed and locked until
+  learned at the tent's bench (`Inventory.is_unlocked`, which asks the `Learning` autoload when present).
+- **Stash reach**: `Inventory.stash_open` (the tent thread sets it) and `stash_reachable()`. Away from
+  the stash, buys and pickups go in the pack only, never straight into the stash.
+- Test: `tests/inventory_test.gd` (drag/drop, drop and pick up, using items, the shop, and carrying
+  everything Base Camp -> canyon -> Base Camp).
+
 ## Health [Built]
 - 100 HP. Lost on hard landings (`fall_damage_per_m` per metre over `hard_landing_m`) and to
   combat hits **on the ground or on ledges**. On the wall, hits drain grip instead (the
@@ -64,7 +80,7 @@ Three containers:
 ## HUD [Built]
 Flat icons for every item and meter (`assets/ui/icons/`, drawn for VERTEX). Top-left money and
 pack weight with a pip per pack slot; top-centre compass with markers for each route and the
-extraction tower (name and distance when you face it); top-right height, run time and best;
+extraction tower: icons only, overlapping icons culled (extraction, then nearest, wins), and only the one you face gets its name and distance; top-right height, run time and best;
 bottom-centre the hotbar; bottom-right health and stamina; the grip ring sits on the right edge
 of the screen. Loot boxes show their item's icon in the world.
 

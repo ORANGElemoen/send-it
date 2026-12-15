@@ -19,6 +19,7 @@ var _on_boulder := false
 var _fade: ColorRect
 var _leaving := false
 var _bag: InventoryScreen
+var _shop: ShopScreen
 
 
 func _ready() -> void:
@@ -37,7 +38,13 @@ func _ready() -> void:
 	add_child(layer)
 	# Stash, pack and pouch: pack for the next run here (I).
 	_bag = InventoryScreen.new()
+	_bag.player = player
 	add_child(_bag)
+	# Juniper's trade window: drag to buy and sell.
+	_shop = ShopScreen.new()
+	add_child(_shop)
+	_shop.closed.connect(_on_shop_closed)
+	dialogue.shop_requested.connect(open_shop)
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	hud.flash("Welcome to Base Camp", Color("fff3e0"))
@@ -55,7 +62,7 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if dialogue.is_open() or _leaving or _bag.is_open:
+	if dialogue.is_open() or _leaving or _bag.is_open or _shop.is_open:
 		return
 	if event.is_action_pressed(&"interact") and _talk_target != null:
 		talk_to(_talk_target)
@@ -103,7 +110,20 @@ func ride_to_canyon() -> void:
 	tw.tween_callback(func() -> void: get_tree().change_scene_to_file(OPEN_WORLD_SCENE))
 
 
+func open_shop(npc_id: StringName) -> void:
+	player.input_enabled = false
+	hud.set_talking(true)
+	_bag.set_process_unhandled_input(false)
+	_shop.open(npc_id)
+
+
+func _on_shop_closed() -> void:
+	_on_dialogue_closed()
+
+
 func _on_dialogue_closed() -> void:
+	if _shop.is_open:
+		return
 	hud.set_talking(false)
 	_bag.set_process_unhandled_input(true)
 	if _leaving:
