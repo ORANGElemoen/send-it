@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ClimberLook" format=3]
+
+[ext_resource type="Script" path="res://characters/climber_look/climber_look.gd" id="1_look"]
+
+[resource]
+script = ExtResource("1_look")
+display_name = "Lucky Ray"
+skin = Color(0.7686, 0.5412, 0.3922, 1)
+top = Color(0.4196, 0.2902, 0.5412, 1)
+sleeve = Color(0.4196, 0.2902, 0.5412, 1)
+glove = Color(0.7686, 0.5412, 0.3922, 1)
+bottom = Color(0.1843, 0.2078, 0.3137, 1)
+shin = Color(0.1843, 0.2078, 0.3137, 1)
+shoe = Color(0.1137, 0.1412, 0.1882, 1)
+shoe_trim = Color(0.9490, 0.7569, 0.3059, 1)
+neck = Color(0.9490, 0.7569, 0.3059, 1)
