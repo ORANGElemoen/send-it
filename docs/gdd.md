@@ -76,6 +76,18 @@ Better gear should widen options, not make new players helpless.
   **Climbing shoes** (bigger foot snap radius), **Rope + 3 pitons** (place an anchor; a fall stops
   at the last anchor). Valuables are only worth money.
 
+## 4b. Money, inventory, health and stamina [Built]
+Full design and API in `docs/systems.md`. Orange confirmed (15 Dec 2026): **going down loses
+the pack; the 2-slot chalk pouch is always safe.** Cash found on a run is an item ("Loose
+Bolts") in the pack until you extract, so it can be lost; put it in the pouch to keep it.
+- Currency **Bolts**, kept in the wallet (never lost). Starts at 250.
+- Pack 12 slots, pouch 2 slots (max 2 kg each), stash 60 slots at Base Camp.
+- Pack weight = climber's carried weight (grip drain), also drains stamina; 18 kg+ = no sprint.
+- Health 100: hard landings hurt, ground combat calls `Vitals.damage()`. Injured under 30%.
+- Stamina 100: sprint, jump, climbing drain it; low stamina caps grip recovery (down to 50%).
+- Consumables: chalk (Q, +35 grip), bandage / first aid (H), energy bar, water. I = inventory.
+- Test wall has a "Cash tin" (150 Bolts) low on the left.
+
 ## 5. Rivals and PvP [Brief]
 Players can fight, ambush, steal, sabotage, bluff and ally, but climbing must not become griefing.
 - [Suggestion] Prototype has **AI rivals only**: 2 or 3 climbers using the same four-limb rules
@@ -88,7 +100,8 @@ Players can fight, ambush, steal, sabotage, bluff and ally, but climbing must no
 ## 6. Extraction and loss [Brief]
 - [Built] Reaching the summit flag ends the run and records time, weight and value.
 - [Suggestion] Extraction route = the hardest climb on the map, with a timed pickup at the top.
-  Falling to the ground loses everything in the pack but keeps a small chest pouch.
+- [Built] Going down (0 health) loses the pack, keeps the chalk pouch; the pack is dropped as a
+  bag other climbers could loot (`Inventory.pack_dropped`, not yet spawned in the world).
 
 ## 7. World [Brief]
 Sandstone walls and spires, ravines, arches, caves, abandoned climbing camps, cliffside bridges,

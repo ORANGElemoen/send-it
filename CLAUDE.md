@@ -30,6 +30,9 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
   `@export_range` vars in a group, never as magic numbers in scripts. The F1 panel picks them
   up automatically.
 - `tests/smoke_test.gd`: headless test. Run it after every gameplay change.
+- `scripts/systems/`: money, inventory, health and stamina (autoloads `Wallet`, `Inventory`,
+  `Vitals`; items in `item_db.gd`). Scenes hook in with `Expedition.attach(scene, player, climber)`.
+  Design and API: `docs/systems.md`. Tests use their own profile file, never `user://profile.cfg`.
 - `scripts/game.gd` (autoload `Game`): input actions are registered in code, not project settings.
 
 ## Conventions
@@ -45,6 +48,7 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
 ```
 godot --headless --import --path .                          # first run / after adding files
 godot --headless --path . --script res://tests/smoke_test.gd  # must print SMOKE TEST PASSED
+godot --headless --path . --script res://tests/systems_test.gd  # must print SYSTEMS TEST PASSED
 godot --path .                                              # play
 ```
 

@@ -16,6 +16,10 @@ func _enter_tree() -> void:
 	_keys("restart", [KEY_R])
 	_keys("debug_panel", [KEY_F1, KEY_TAB])
 	_keys("free_mouse", [KEY_ESCAPE])
+	# Inventory and quick-use (scripts/systems/).
+	_keys("inventory", [KEY_I])
+	_keys("quick_chalk", [KEY_Q])
+	_keys("quick_heal", [KEY_H])
 
 
 func _keys(name: StringName, keys: Array) -> void:

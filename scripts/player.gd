@@ -10,6 +10,7 @@ extends CharacterBody3D
 
 signal climbing_changed(climbing: bool)
 signal landed(fall_m: float, hard: bool)
+signal jumped
 
 const MODEL_SCENE := preload("res://assets/characters/universal_animation_library/AnimationLibrary_Godot_Standard.glb")
 const BLEND_TIME := 0.18
@@ -24,6 +25,9 @@ var climbing: bool:
 	get:
 		return _climber != null and _climber.active
 var input_enabled := true
+## Hooks for Vitals (stamina): exhausted or overloaded climbers can't sprint or jump.
+var can_sprint := true
+var can_jump := true
 var crouching := false
 ## Tests can set this to drive movement without real input.
 var debug_move := Vector2.INF
@@ -90,9 +94,10 @@ func body_center() -> Vector3:
 func jump() -> void:
 	if climbing:
 		_climber.leap(_climb_input())
-	elif is_on_floor() and not crouching and _stun_left <= 0.0:
+	elif is_on_floor() and not crouching and _stun_left <= 0.0 and can_jump:
 		velocity.y = tuning.jump_velocity
 		_play("Jump_Start", 0.05)
+		jumped.emit()
 
 
 ## Moves the body at once, while the model catches up over a few frames.
@@ -148,7 +153,7 @@ func _tick(delta: float) -> void:
 		speed = tuning.ground_crouch_speed
 	elif Input.is_action_pressed(&"walk_slow"):
 		speed = tuning.ground_walk_speed
-	elif Input.is_action_pressed(&"sprint"):
+	elif Input.is_action_pressed(&"sprint") and can_sprint:
 		speed = tuning.ground_sprint_speed
 	var yaw := _camera_rig.yaw if _camera_rig != null else 0.0
 	var dir := Vector3(input.x, 0, input.y).rotated(Vector3.UP, yaw)

@@ -86,9 +86,59 @@ extends Resource
 ## How fast the character turns to face where it's going.
 @export_range(1, 30, 0.5) var turn_speed: float = 12.0
 
+@export_group("Health")
+@export_range(10, 500, 5) var max_health: float = 100.0
+## Falls longer than this (metres) hurt.
+@export_range(0.5, 30, 0.5) var fall_damage_from_m: float = 4.0
+## Health lost per metre fallen beyond that.
+@export_range(0, 50, 0.5) var fall_damage_per_m: float = 8.0
+## Below this share of health you are injured.
+@export_range(0, 1, 0.01) var injured_below: float = 0.3
+## While injured, stamina comes back at this share of normal speed.
+@export_range(0, 1, 0.05) var injured_regen_share: float = 0.5
+## While injured, the grip cap is multiplied by this.
+@export_range(0.2, 1, 0.05) var injured_grip_cap: float = 0.8
+
+@export_group("Stamina")
+@export_range(10, 500, 5) var max_stamina: float = 100.0
+@export_range(0, 60, 0.5) var sprint_stamina_per_sec: float = 12.0
+## Stamina drain while climbing and moving (hanging still uses hang_drain_share of it).
+@export_range(0, 30, 0.1) var climb_stamina_per_sec: float = 1.5
+@export_range(0, 50, 1) var jump_stamina: float = 8.0
+@export_range(0, 100, 1) var stamina_regen_per_sec: float = 18.0
+## Seconds of no effort before stamina starts coming back.
+@export_range(0, 5, 0.1) var stamina_regen_delay: float = 0.8
+## Extra stamina drain per kg on your body: 0.03 means 10 kg is 30% more.
+@export_range(0, 0.15, 0.005) var stamina_per_kg: float = 0.03
+## Max grip, as a share, when stamina is empty. Full stamina allows full grip.
+@export_range(0.1, 1, 0.05) var grip_cap_at_zero_stamina: float = 0.5
+## After hitting zero, no sprinting or jumping until stamina is back to this share.
+@export_range(0, 1, 0.05) var exhausted_until: float = 0.2
+## At or over this pack weight (kg) you can't sprint.
+@export_range(1, 60, 0.5) var heavy_pack_kg: float = 18.0
+
+@export_group("Items")
+@export_range(0, 100, 1) var chalk_grip: float = 35.0
+@export_range(0, 100, 1) var energy_bar_stamina: float = 50.0
+@export_range(0, 100, 1) var water_stamina: float = 25.0
+@export_range(0, 100, 1) var bandage_heal: float = 25.0
+@export_range(0, 200, 1) var first_aid_heal: float = 60.0
+
+@export_group("Inventory")
+@export_range(1, 40, 1) var pack_slots: int = 12
+## Secure pouch: one small item per slot, never lost.
+@export_range(0, 6, 1) var pouch_slots: int = 2
+## Heaviest single item that fits in the pouch (kg).
+@export_range(0, 10, 0.1) var pouch_max_kg: float = 2.0
+@export_range(10, 200, 1) var stash_slots: int = 60
+## Money a brand-new profile starts with.
+@export_range(0, 5000, 10) var starting_bolts: int = 250
+
 @export_group("Debug")
 ## Grip never drains. Handy for testing a route layout.
 @export var infinite_grip: bool = false
+## Health never drops.
+@export var god_mode: bool = false
 
 
 ## hold_type is a Hold.Type, or -1 for bare rock.

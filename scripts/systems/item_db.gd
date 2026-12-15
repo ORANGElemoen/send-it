@@ -1,0 +1,101 @@
+class_name ItemDB
+extends RefCounted
+## Every item in the game, in one table. Add a line here to add an item.
+## kind: what the item is for. stack: how many fit in one slot.
+## use: what happens when you use it (see Inventory.use_slot), or "" if it can't be used.
+
+enum Kind { VALUABLE, GEAR, CONSUMABLE, QUEST }
+
+const ITEMS: Dictionary[StringName, Dictionary] = {
+	# Money found on an expedition. It's an item until you get it home: lost with the
+	# pack if you go down, safe in the chalk pouch. Paid into the Wallet when you extract.
+	&"bolts": {"name": "Loose Bolts", "kind": Kind.VALUABLE, "weight_kg": 0.001, "value": 1, "stack": 99999,
+		"use": "", "desc": "Cash found out there. Put it in your pouch to keep it safe."},
+	# Consumables
+	&"chalk": {"name": "Chalk ball", "kind": Kind.CONSUMABLE, "weight_kg": 0.3, "value": 20, "stack": 5,
+		"use": "grip", "desc": "Dry hands on the wall: refills grip."},
+	&"energy_bar": {"name": "Energy bar", "kind": Kind.CONSUMABLE, "weight_kg": 0.4, "value": 15, "stack": 5,
+		"use": "stamina", "desc": "Refills stamina."},
+	&"water": {"name": "Water bottle", "kind": Kind.CONSUMABLE, "weight_kg": 1.0, "value": 10, "stack": 3,
+		"use": "stamina_small", "desc": "Refills a little stamina."},
+	&"bandage": {"name": "Bandage", "kind": Kind.CONSUMABLE, "weight_kg": 0.2, "value": 25, "stack": 5,
+		"use": "heal_small", "desc": "Heals a little."},
+	&"first_aid": {"name": "First-aid kit", "kind": Kind.CONSUMABLE, "weight_kg": 1.0, "value": 80, "stack": 2,
+		"use": "heal_big", "desc": "Heals a lot."},
+	# Gear
+	&"ice_axe": {"name": "Old ice axe", "kind": Kind.GEAR, "weight_kg": 6.0, "value": 200, "stack": 1,
+		"use": "", "desc": "Heavy, old, still sharp. Traders love it."},
+	&"rope": {"name": "Climbing rope", "kind": Kind.GEAR, "weight_kg": 4.0, "value": 60, "stack": 1,
+		"use": "", "desc": "For anchors, later."},
+	&"pitons": {"name": "Pitons", "kind": Kind.GEAR, "weight_kg": 0.5, "value": 30, "stack": 6,
+		"use": "", "desc": "Hammer-in anchor points, later."},
+	# Valuables
+	&"lost_camera": {"name": "Lost camera", "kind": Kind.VALUABLE, "weight_kg": 4.0, "value": 120, "stack": 1,
+		"use": "", "desc": "Someone's holiday photos. Worth something."},
+	&"old_watch": {"name": "Old watch", "kind": Kind.VALUABLE, "weight_kg": 0.3, "value": 140, "stack": 1,
+		"use": "", "desc": "Small, light, valuable."},
+	&"geode": {"name": "Geode", "kind": Kind.VALUABLE, "weight_kg": 3.0, "value": 220, "stack": 1,
+		"use": "", "desc": "Crack it and it sparkles."},
+}
+
+## Names that loot boxes on the walls use, mapped to item ids.
+const LOOT_NAMES: Dictionary[String, StringName] = {
+	"Energy bars": &"energy_bar",
+	"Old ice axe": &"ice_axe",
+	"Lost camera": &"lost_camera",
+	"Cash tin": &"bolts",
+	"Bolts": &"bolts",
+}
+
+## Items made up at runtime for loot boxes nobody added to the table.
+static var _extra: Dictionary[StringName, Dictionary] = {}
+
+
+static func has(id: StringName) -> bool:
+	return ITEMS.has(id) or _extra.has(id)
+
+
+## Full info for an item, or an empty Dictionary for unknown ids.
+static func info(id: StringName) -> Dictionary:
+	if ITEMS.has(id):
+		return ITEMS[id]
+	return _extra.get(id, {})
+
+
+static func display_name(id: StringName) -> String:
+	return str(info(id).get("name", id))
+
+
+static func weight(id: StringName) -> float:
+	return float(info(id).get("weight_kg", 0.0))
+
+
+static func value(id: StringName) -> int:
+	return int(info(id).get("value", 0))
+
+
+static func stack_size(id: StringName) -> int:
+	return maxi(int(info(id).get("stack", 1)), 1)
+
+
+static func kind(id: StringName) -> Kind:
+	return int(info(id).get("kind", Kind.VALUABLE)) as Kind
+
+
+static func kind_name(k: Kind) -> String:
+	return ["Valuable", "Gear", "Consumable", "Quest"][k]
+
+
+## Turns a loot box on a wall into (item id, count). A box of energy bars
+## weighing 2 kg holds five 0.4 kg bars. Unknown names become a new valuable.
+static func from_loot(item_name: String, weight_kg: float, loot_value: int) -> Dictionary:
+	var id: StringName = LOOT_NAMES.get(item_name, StringName())
+	if id == StringName():
+		id = StringName(item_name.to_snake_case())
+		if not has(id):
+			_extra[id] = {"name": item_name, "kind": Kind.VALUABLE, "weight_kg": weight_kg,
+				"value": loot_value, "stack": 1, "use": "", "desc": "Found on a wall."}
+	if id == &"bolts":
+		return {"id": id, "count": maxi(loot_value, 1)}
+	var count := maxi(roundi(weight_kg / maxf(weight(id), 0.01)), 1)
+	return {"id": id, "count": count}

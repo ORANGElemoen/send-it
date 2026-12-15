@@ -30,6 +30,8 @@ func _ready() -> void:
 	player.landed.connect(_on_landed)
 	climber.loot_picked.connect(_on_loot_picked)
 	_build_summit()
+	# Money, inventory, health and stamina (scripts/systems/).
+	Expedition.attach(self, player, climber)
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	hud.flash("Run at the wall and climb to the flag", Color("fff3e0"))
@@ -84,6 +86,9 @@ func _on_summit() -> void:
 	finished = true
 	running = false
 	player.input_enabled = false
+	var haul := Inventory.end_expedition()
+	if int(haul.get("bolts", 0)) > 0:
+		hud.flash("+ %s into your wallet" % Wallet.format(int(haul.bolts)), Color("f2c14e"))
 	# Runs with the infinite grip cheat on don't count as records.
 	var new_best := not climber.tuning.infinite_grip and (best_time <= 0.0 or run_time < best_time)
 	if new_best:
@@ -92,7 +97,7 @@ func _on_summit() -> void:
 	for i in 6:
 		_chalk_puff(player.global_position + Vector3(randf_range(-0.6, 0.6), randf_range(1.0, 1.8), 0.3), 14)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	hud.show_win(run_time, best_time, new_best, climber.carried_weight, climber.carried_value)
+	hud.show_win(run_time, best_time, new_best, float(haul.get("weight", 0.0)), int(haul.get("value", 0)))
 
 
 func _build_summit() -> void:
