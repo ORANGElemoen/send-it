@@ -60,6 +60,16 @@ and the most expensive, so they come last.
 limits fall distance and loot loss); chalk as a consumable that refills one hand; overhangs
 where feet cut loose unless you hold a key; dynamic moves (jump to a hold) on a separate button.
 
+## 3b. Moving on the ground [Built]
+- Third-person character using the Quaternius Universal Animation Library mannequin (CC0):
+  idle, walk, jog, sprint, crouch, jump. WASD relative to the camera, Shift sprint, Ctrl walk,
+  C crouch, Space jump, free mouse orbit camera that avoids clipping into rock.
+- **Handoff:** within `climb_start_distance` of the wall, F or a click starts climbing; the
+  climber appears standing at the foot of the wall. Standing on the ground with no hands on,
+  F or S steps off and you walk again.
+- [Suggestion] Next: drive the mannequin on the wall too (two-bone IK on arms and legs to the
+  climber's hand and foot targets), so the same character climbs instead of the placeholder body.
+
 ## 4. Gear and loot [Brief, prototype scope marked]
 Practical items (chalk, shoes, rope, pitons, ice tools, gloves, stamina food) and valuables.
 Better gear should widen options, not make new players helpless.

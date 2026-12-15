@@ -8,6 +8,7 @@ const RECORDS_PATH := "user://records.cfg"
 @export var summit_height := 12.2
 
 @onready var climber: Climber = $Climber
+@onready var player: Player = $Player
 @onready var hud: Hud = $HUD
 @onready var debug_panel: DebugPanel = $DebugPanel
 @onready var effects: Node3D = $Effects
@@ -20,9 +21,9 @@ var _start_y := 0.0
 
 
 func _ready() -> void:
-	_start_y = climber.torso.y
+	_start_y = -Climber.ROOTS[2].y + climber.tuning.leg_length * 0.86  # standing torso height on the ground
 	best_time = _load_best()
-	hud.setup(climber)
+	hud.setup(climber, player)
 	debug_panel.setup(climber)
 	debug_panel.visibility_changed.connect(_on_debug_toggled)
 	climber.started_climbing.connect(func() -> void: running = true)
@@ -33,14 +34,14 @@ func _ready() -> void:
 	_build_summit()
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	hud.flash("Climb to the flag", Color("fff3e0"))
+	hud.flash("Walk to the wall and climb to the flag", Color("fff3e0"))
 
 
 func _process(delta: float) -> void:
 	if running and not finished:
 		run_time += delta
 	hud.update_stats(height_m(), run_time, best_time)
-	if not finished and climber.torso.y >= summit_height:
+	if not finished and player.climbing and climber.torso.y >= summit_height:
 		_on_summit()
 
 
@@ -56,6 +57,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func height_m() -> float:
+	if not player.climbing:
+		return 0.0
 	return maxf(climber.torso.y - _start_y, 0.0)
 
 

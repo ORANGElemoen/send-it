@@ -16,6 +16,7 @@ extends Node3D
 			_build()
 
 var _mesh: MeshInstance3D
+var _body: StaticBody3D
 
 
 func _ready() -> void:
@@ -42,13 +43,16 @@ func contains_x(x: float) -> bool:
 func _build() -> void:
 	if _mesh != null:
 		_mesh.queue_free()
+	if _body != null:
+		_body.queue_free()
+		_body = null
 	_mesh = MeshInstance3D.new()
 	var box := BoxMesh.new()
 	var mat := StandardMaterial3D.new()
 	if is_ground:
 		box.size = Vector3(width, 2.0, 30.0)
 		_mesh.position = Vector3(0, -1.0, 13.0)
-		mat.albedo_color = Color("c99a7a")
+		mat.albedo_color = Color("b98466")
 	else:
 		box.size = Vector3(width, 0.25, 0.7)
 		_mesh.position = Vector3(0, -0.125, 0.3)
@@ -57,3 +61,13 @@ func _build() -> void:
 	_mesh.mesh = box
 	_mesh.material_override = mat
 	add_child(_mesh)
+	if is_ground and not Engine.is_editor_hint():
+		# Solid floor for walking around on.
+		_body = StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = box.size
+		shape.shape = bs
+		shape.position = _mesh.position
+		_body.add_child(shape)
+		add_child(_body)

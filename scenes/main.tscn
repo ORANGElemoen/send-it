@@ -9,6 +9,8 @@
 [ext_resource type="Script" path="res://scripts/camera_rig.gd" id="7_cam"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="8_hud"]
 [ext_resource type="Script" path="res://scripts/debug_panel.gd" id="9_debug"]
+[ext_resource type="Script" path="res://scripts/player.gd" id="10_player"]
+[ext_resource type="Resource" path="res://tuning/tuning.tres" id="11_tuning"]
 
 [node name="TestWall" type="Node3D"]
 script = ExtResource("1_main")
@@ -383,9 +385,17 @@ value = 120
 [node name="Climber" parent="." instance=ExtResource("6_climber")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
 
+[node name="Player" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0.05, 5)
+script = ExtResource("10_player")
+tuning = ExtResource("11_tuning")
+climber_path = NodePath("../Climber")
+camera_rig_path = NodePath("../CameraRig")
+
 [node name="CameraRig" type="Node3D" parent="."]
 script = ExtResource("7_cam")
 climber_path = NodePath("../Climber")
+player_path = NodePath("../Player")
 
 [node name="Effects" type="Node3D" parent="."]
 

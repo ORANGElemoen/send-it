@@ -13,6 +13,15 @@ func _enter_tree() -> void:
 	_keys("right_foot", [KEY_E, KEY_SPACE])
 	_keys("walk_left", [KEY_A, KEY_LEFT])
 	_keys("walk_right", [KEY_D, KEY_RIGHT])
+	# On the ground (third-person): WASD to move, Shift sprint, Ctrl walk,
+	# Space jump, C crouch, F start or stop climbing.
+	_keys("move_forward", [KEY_W, KEY_UP])
+	_keys("move_back", [KEY_S, KEY_DOWN])
+	_keys("sprint", [KEY_SHIFT])
+	_keys("walk_slow", [KEY_CTRL])
+	_keys("jump", [KEY_SPACE])
+	_keys("crouch", [KEY_C])
+	_keys("climb", [KEY_F])
 	_keys("restart", [KEY_R])
 	_keys("debug_panel", [KEY_F1, KEY_TAB])
 	_keys("free_mouse", [KEY_ESCAPE])

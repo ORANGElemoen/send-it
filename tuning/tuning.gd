@@ -59,6 +59,19 @@ extends Resource
 ## Walking speed on ledges and the ground.
 @export_range(0.2, 6, 0.1) var walk_speed: float = 1.6
 
+@export_group("Ground")
+@export_range(0.5, 6, 0.1) var ground_walk_speed: float = 1.7
+@export_range(1, 10, 0.1) var ground_jog_speed: float = 3.8
+@export_range(2, 14, 0.1) var ground_sprint_speed: float = 6.5
+@export_range(0.3, 4, 0.1) var ground_crouch_speed: float = 1.4
+## How fast you speed up and slow down on the ground, m/s^2.
+@export_range(2, 60, 1) var ground_accel: float = 20.0
+@export_range(1, 12, 0.1) var jump_velocity: float = 5.0
+## How fast the character turns to face where it's going.
+@export_range(1, 30, 0.5) var turn_speed: float = 12.0
+## How close to the wall you must be to start climbing (metres).
+@export_range(0.3, 3, 0.05) var climb_start_distance: float = 1.2
+
 @export_group("Debug")
 ## Grip never drains. Handy for testing a route layout.
 @export var infinite_grip: bool = false

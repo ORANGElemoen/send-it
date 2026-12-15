@@ -33,6 +33,8 @@ const BODY_Z := 0.34
 const LIMB_Z := 0.07
 
 @export var tuning: Tuning
+## Climbing starts switched off; the Player turns it on at the wall.
+@export var start_active := false
 
 var state: State = State.CLIMBING
 var torso := Vector2.ZERO
@@ -46,6 +48,8 @@ var aim := Vector2.ZERO
 ## The hold the active limb would grab if released now.
 var aim_hold: Hold = null
 var input_enabled := true
+## False while the player is walking around on the ground.
+var active := false
 ## Limb buttons are ignored until this time (ms), e.g. right after the click
 ## that recaptures the mouse.
 var block_input_until_msec := 0
@@ -73,7 +77,48 @@ func _ready() -> void:
 		_ends[i] = _rest_pos(i)
 	_rig = ClimberRig.new()
 	add_child(_rig)
-	_stand_on_surface_below.call_deferred()
+	active = start_active
+	visible = active
+	if active:
+		_stand_on_surface_below.call_deferred()
+
+
+## Start climbing standing at the foot of the wall at x (called by Player).
+func activate(start_x: float, ground_y: float) -> void:
+	active = true
+	visible = true
+	state = State.CLIMBING
+	active_limb = -1
+	for i in 4:
+		_holds[i] = null
+		_surfaces[i] = null
+	torso = Vector2(start_x, ground_y - _stand_offset() + 0.05)
+	_vel_y = 0.0
+	_stand_on_surface_below()
+	for i in 4:
+		_ends[i] = _rest_pos(i)
+	_rig.update_pose(self)
+
+
+## Stop climbing (called by Player when you step off the wall).
+func deactivate() -> void:
+	active = false
+	visible = false
+	active_limb = -1
+	_set_highlight(null)
+	for i in 4:
+		_holds[i] = null
+		_surfaces[i] = null
+
+
+## True when standing on the ground with no hands on: you can walk away.
+func can_step_off() -> bool:
+	if not active or state != State.CLIMBING or hands_on() > 0 or active_limb >= 0:
+		return false
+	for i in [2, 3]:
+		if _surfaces[i] != null and _surfaces[i].is_ground:
+			return true
+	return false
 
 
 # --- Queries ------------------------------------------------------------------
@@ -202,7 +247,7 @@ func set_aim(point: Vector2) -> void:
 # --- Frame update -------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _can_control():
+	if not active or not _can_control():
 		return
 	if event is InputEventMouseMotion and active_limb >= 0:
 		var rel := (event as InputEventMouseMotion).relative
@@ -210,6 +255,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if not active:
+		return
 	_anim_t += delta
 	match state:
 		State.CLIMBING:

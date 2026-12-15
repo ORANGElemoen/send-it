@@ -4,6 +4,14 @@ extends CanvasLayer
 ## Built in code so it is easy to read and change.
 
 var climber: Climber
+var player: Player
+
+const CLIMB_HINT := "Hold a limb, move the mouse, release on a hold:  Left mouse = left hand   Right mouse = right hand\n" \
+	+ "Q = left foot   E = right foot   (hold a hand button while falling to catch)   A/D walk on ledges\n" \
+	+ "Back on the ground: F or S to step off the wall    R restart   F1 tuning   Esc free the mouse"
+const GROUND_HINT := "WASD move   Shift sprint   Ctrl walk   C crouch   Space jump   Mouse look\n" \
+	+ "Walk up to the wall and press F (or click) to start climbing\n" \
+	+ "R restart   F1 tuning   Esc free the mouse"
 
 var _grip_meter: GripMeter
 var _stats: Label
@@ -11,11 +19,13 @@ var _message: Label
 var _hint: Label
 var _win_panel: PanelContainer
 var _win_label: Label
+var _prompt: Label
 var _msg_tween: Tween
 
 
-func setup(c: Climber) -> void:
+func setup(c: Climber, p: Player = null) -> void:
 	climber = c
+	player = p
 	_grip_meter.climber = c
 
 
@@ -43,11 +53,16 @@ func _ready() -> void:
 	_hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_hint.position = Vector2(24, -86)
 	_hint.size = Vector2(1000, 70)
-	_hint.text = "Hold a limb, move the mouse, release on a hold:  Left mouse = left hand   Right mouse = right hand\n" \
-		+ "Q = left foot   E = right foot   (hold a hand button while falling to catch)   A/D walk on ledges\n" \
-		+ "R restart   F1 tuning   Esc free the mouse"
+	_hint.text = GROUND_HINT
 	_hint.modulate.a = 0.75
 	add_child(_hint)
+
+	_prompt = _label(22, HORIZONTAL_ALIGNMENT_CENTER)
+	_prompt.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_prompt.position = Vector2(-300, -170)
+	_prompt.size = Vector2(600, 40)
+	_prompt.add_theme_color_override("font_color", Color("ffb35c"))
+	add_child(_prompt)
 
 	_win_panel = PanelContainer.new()
 	_win_panel.set_anchors_preset(Control.PRESET_CENTER)
@@ -68,7 +83,16 @@ func update_stats(height_m: float, time_s: float, best_s: float) -> void:
 	if climber == null:
 		return
 	var best := "--" if best_s <= 0.0 else _fmt_time(best_s)
-	_hint.modulate.a = 0.85 if time_s < 20.0 else 0.4
+	var climbing := player == null or player.climbing
+	_grip_meter.visible = climbing
+	_hint.text = CLIMB_HINT if climbing else GROUND_HINT
+	_hint.modulate.a = 0.85 if time_s < 20.0 or not climbing else 0.4
+	if player != null and player.near_wall():
+		_prompt.text = "F / click: start climbing"
+	elif player != null and player.climbing and climber.can_step_off():
+		_prompt.text = "F / S: step off the wall"
+	else:
+		_prompt.text = ""
 	_stats.text = "Height  %.1f m\nTime  %s   Best  %s\nPack  %.1f kg   Loot  $%d" % [
 		height_m, _fmt_time(time_s), best, climber.carried_weight, climber.carried_value]
 

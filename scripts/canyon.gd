@@ -36,7 +36,7 @@ func _build() -> void:
 	_environment()
 
 	# Main wall slab; its front face is the climbing plane z = 0.
-	_box(Vector3(wall_width + 4.0, wall_height + 2.0, 3.0), Vector3(0, wall_height * 0.5, -1.5), ROCK[0])
+	_box(Vector3(wall_width + 4.0, wall_height + 2.0, 3.0), Vector3(0, wall_height * 0.5, -1.5), ROCK[0], true)
 	# Chunky sandstone bulges around the edges and behind the route, kept just
 	# behind the climbing plane so holds stay readable.
 	for i in 70:
@@ -45,8 +45,10 @@ func _build() -> void:
 		var x := side * rng.randf_range(wall_width * 0.38, wall_width * 0.5 + 2.5)
 		var y := rng.randf_range(0.0, wall_height + 0.5)
 		var z := rng.randf_range(-size.z * 0.5, 0.25 - size.z * 0.5)
-		var b := _box(size, Vector3(x, y, z), ROCK[rng.randi() % ROCK.size()])
+		var b := _box(size, Vector3(x, y, z), ROCK[rng.randi() % ROCK.size()], y < 4.0)
 		b.rotation = Vector3(rng.randf_range(-0.2, 0.2), rng.randf_range(-0.3, 0.3), rng.randf_range(-0.4, 0.4))
+		if b.has_meta("body"):
+			(b.get_meta("body") as Node3D).rotation = b.rotation
 	for i in 45:
 		var size := Vector3(rng.randf_range(0.4, 1.4), rng.randf_range(0.3, 1.0), 0.3)
 		var pos := Vector3(rng.randf_range(-wall_width * 0.35, wall_width * 0.35), rng.randf_range(0.3, wall_height), -0.16)
@@ -65,7 +67,7 @@ func _build() -> void:
 		m.rotation.y = rng.randf_range(0, PI)
 		_box(Vector3(w * 1.05, 1.0, w * 0.9), Vector3(pos.x, h - 2.0, pos.z), ROCK[2].darkened(0.15)).rotation.y = m.rotation.y
 	# Canyon floor.
-	_box(Vector3(400, 1, 400), Vector3(0, -2.5, 0), Color("b8754a"))
+	_box(Vector3(400, 1, 400), Vector3(0, -2.5, 0), Color("b8754a"), true)
 
 
 func _environment() -> void:
@@ -93,13 +95,13 @@ func _environment() -> void:
 	add_child(we)
 	var sun := DirectionalLight3D.new()
 	sun.light_color = Color("ffe2b8")
-	sun.light_energy = 0.85
+	sun.light_energy = 0.7
 	sun.shadow_enabled = true
 	sun.rotation_degrees = Vector3(-35, 55, 0)
 	add_child(sun)
 
 
-func _box(size: Vector3, pos: Vector3, col: Color) -> MeshInstance3D:
+func _box(size: Vector3, pos: Vector3, col: Color, solid := false) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var m := BoxMesh.new()
 	m.size = size
@@ -110,4 +112,14 @@ func _box(size: Vector3, pos: Vector3, col: Color) -> MeshInstance3D:
 	mi.material_override = mat
 	mi.position = pos
 	add_child(mi)
+	if solid and not Engine.is_editor_hint():
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = size
+		shape.shape = bs
+		body.add_child(shape)
+		body.position = pos
+		add_child(body)
+		mi.set_meta("body", body)
 	return mi

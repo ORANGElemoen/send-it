@@ -19,8 +19,32 @@ func _run() -> void:
 	root.add_child(_main)
 	await _frames(10)
 	_c = _main.get_node("Climber")
+	var player: Player = _main.get_node("Player")
 	var holds := _main.get_tree().get_nodes_in_group("holds")
 	_check(holds.size() >= 40, "test wall has at least 40 holds (%d)" % holds.size())
+
+	# Ground movement with the animated mannequin.
+	for anim in ["Idle", "Walk", "Jog_Fwd", "Sprint", "Jump", "Crouch_Idle"]:
+		_check(player.has_animation(anim), "mannequin has %s" % anim)
+	_check(not _c.active and not player.climbing, "starts on foot, not climbing")
+	await _frames(30)
+	_check(player.is_on_floor(), "player stands on the ground")
+	player.global_position.x = 0.0  # line up with the route
+	await _frames(5)
+	var p0 := player.global_position
+	player.debug_move = Vector2(0, -1)  # forward, towards the wall
+	await _frames(40)
+	_check(player.current_animation() == "Jog_Fwd", "jog animation plays when moving (%s)" % player.current_animation())
+	await _frames(200)
+	player.debug_move = Vector2.ZERO
+	await _frames(40)
+	_check(player.global_position.z < p0.z - 2.0, "player walked towards the wall (z %.2f -> %.2f)" % [p0.z, player.global_position.z])
+	_check(player.global_position.z > 0.2, "the wall stops the player (z %.2f)" % player.global_position.z)
+	_check(player.current_animation() == "Idle", "idle animation when stopped (%s)" % player.current_animation())
+	_check(player.near_wall(), "player is close enough to climb")
+	player.start_climbing()
+	await _frames(10)
+	_check(player.climbing and _c.active and not player.visible, "climbing hands off to the climber")
 	_check(_c.is_standing(), "climber starts standing on the ground")
 	var start_y := _c.torso.y
 
@@ -53,6 +77,15 @@ func _run() -> void:
 	_check(_c.state != Climber.State.FALLING and _c.is_standing(), "pumped climber falls and lands (%s)" % Climber.State.keys()[_c.state])
 	await _frames(120)
 	_check(_c.grip[0] > 20.0, "grip recovers on the ground (%.1f)" % _c.grip[0])
+
+	# Step off the wall and walk again, then come back.
+	_check(_c.can_step_off(), "can step off the wall when standing on the ground")
+	player.stop_climbing()
+	await _frames(20)
+	_check(not player.climbing and player.visible and not _c.active, "stepping off returns to walking")
+	player.start_climbing()
+	await _frames(20)
+	_check(_c.is_standing(), "back on the wall")
 
 	# Bot climb with infinite grip.
 	_c.tuning.infinite_grip = true
