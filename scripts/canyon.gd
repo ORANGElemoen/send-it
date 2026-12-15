@@ -20,6 +20,9 @@ extends Node3D
 		if is_inside_tree():
 			_build()
 
+const KIT := "res://assets/nature/stylized_nature_megakit/"
+const ROCKS: Array[String] = ["Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3"]
+const PEBBLES: Array[String] = ["Pebble_Round_1", "Pebble_Round_2", "Pebble_Round_3", "Pebble_Square_1", "Pebble_Square_2", "Pebble_Square_3"]
 const ROCK := [Color("d9844a"), Color("cf6f45"), Color("e8946a"), Color("c25b3c"), Color("e5a07a")]
 
 
@@ -35,37 +38,54 @@ func _build() -> void:
 
 	_environment()
 
-	# Main wall slab; its front face is the climbing plane z = 0.
-	_box(Vector3(wall_width + 4.0, wall_height + 2.0, 3.0), Vector3(0, wall_height * 0.5, -1.5), ROCK[0], true)
-	# Chunky sandstone bulges around the edges and behind the route, kept just
-	# behind the climbing plane so holds stay readable.
-	for i in 70:
-		var size := Vector3(rng.randf_range(0.6, 2.2), rng.randf_range(0.5, 2.0), rng.randf_range(0.3, 1.2))
-		var side := -1.0 if rng.randf() < 0.5 else 1.0
-		var x := side * rng.randf_range(wall_width * 0.38, wall_width * 0.5 + 2.5)
-		var y := rng.randf_range(0.0, wall_height + 0.5)
-		var z := rng.randf_range(-size.z * 0.5, 0.25 - size.z * 0.5)
-		var b := _box(size, Vector3(x, y, z), ROCK[rng.randi() % ROCK.size()], y < 4.0)
-		b.rotation = Vector3(rng.randf_range(-0.2, 0.2), rng.randf_range(-0.3, 0.3), rng.randf_range(-0.4, 0.4))
-		if b.has_meta("body"):
-			(b.get_meta("body") as Node3D).rotation = b.rotation
-	for i in 45:
-		var size := Vector3(rng.randf_range(0.4, 1.4), rng.randf_range(0.3, 1.0), 0.3)
-		var pos := Vector3(rng.randf_range(-wall_width * 0.35, wall_width * 0.35), rng.randf_range(0.3, wall_height), -0.16)
-		var b := _box(size, pos, ROCK[rng.randi() % ROCK.size()])
-		b.rotation = Vector3(0, 0, rng.randf_range(-0.5, 0.5))
+	# Main wall slab; its front face is the climbing plane z = 0. Textured with
+	# the MegaKit desert rock texture (triplanar, so no UVs needed).
+	var slab := _box(Vector3(wall_width + 4.0, wall_height + 2.0, 3.0), Vector3(0, wall_height * 0.5, -1.5), ROCK[0], true)
+	slab.material_override = _rock_material(Color("ffc9a0"), 0.18)
 	# Summit cap and a flat top to stand on.
-	_box(Vector3(wall_width + 4.0, 0.6, 4.0), Vector3(0, wall_height + 0.3, -1.0), ROCK[3])
+	_box(Vector3(wall_width + 4.0, 0.6, 4.0), Vector3(0, wall_height + 0.3, -1.0), ROCK[3]).material_override = _rock_material(Color("f5b98a"), 0.5)
 
-	# Distant mesas.
+	# Boulders stacked along both sides of the wall, framing the route.
 	for i in 26:
 		var side := -1.0 if i % 2 == 0 else 1.0
-		var pos := Vector3(side * rng.randf_range(12.0, 120.0), 0, rng.randf_range(-130.0, 30.0))
-		var h := rng.randf_range(8.0, 30.0)
-		var w := rng.randf_range(6.0, 20.0)
-		var m := _box(Vector3(w, h, w * rng.randf_range(0.6, 1.2)), Vector3(pos.x, h * 0.5 - 2.0, pos.z), ROCK[rng.randi() % ROCK.size()].darkened(0.1))
-		m.rotation.y = rng.randf_range(0, PI)
-		_box(Vector3(w * 1.05, 1.0, w * 0.9), Vector3(pos.x, h - 2.0, pos.z), ROCK[2].darkened(0.15)).rotation.y = m.rotation.y
+		var sc := rng.randf_range(1.0, 2.4)
+		var x := side * (wall_width * 0.5 + 0.4 + sc * 1.3 + rng.randf_range(0.0, 1.5))
+		var y := rng.randf_range(-0.5, wall_height + 0.5)
+		var z := rng.randf_range(-1.2, 0.2)
+		_prop(_pick(rng, ROCKS), Vector3(x, y, z), rng.randf_range(0, TAU), Vector3.ONE * sc, "rock" if y < 4.0 else "")
+
+	# Canyon side walls: big boulders forming a corridor in front of the wall.
+	for i in 40:
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var sc := rng.randf_range(4.0, 9.0)
+		# Rock_Medium is about 3.2 m across, so keep its inner edge 10 m+ from the wall.
+		var x := side * (10.0 + sc * 1.6 + rng.randf_range(0.0, 8.0))
+		var z := rng.randf_range(-15.0, 45.0)
+		_prop(_pick(rng, ROCKS), Vector3(x, -1.0, z), rng.randf_range(0, TAU),
+			Vector3(sc, sc * rng.randf_range(1.0, 2.2), sc), "rock")
+
+	# Distant mesas: tall stretched boulders far away.
+	# Kept behind the wall and far out to the sides so they never block the play area.
+	for i in 24:
+		var sc := rng.randf_range(8.0, 18.0)
+		var pos := Vector3(rng.randf_range(-140.0, 140.0), -3.0, rng.randf_range(-140.0, 60.0))
+		if absf(pos.x) < 45.0 + sc * 1.7 and pos.z > -25.0 - sc * 1.7:
+			pos.z = -40.0 - sc * 1.7 - rng.randf_range(0.0, 60.0)
+		_prop(_pick(rng, ROCKS), pos, rng.randf_range(0, TAU),
+			Vector3(sc, sc * rng.randf_range(1.2, 2.5), sc), "")
+
+	# Floor dressing. Keep the wall base and the walk from the start clear.
+	_scatter(rng, PEBBLES, 70, 0.8, 1.6, "")
+	_scatter(rng, ["Grass_Wispy_Short", "Grass_Wispy_Tall"], 90, 0.6, 1.2, "")
+	_scatter(rng, ["Plant_1", "Plant_7", "Plant_1_Big"], 30, 0.6, 1.0, "")
+	_scatter(rng, ["Bush_Common"], 14, 0.6, 1.0, "")
+	_scatter(rng, ["DeadTree_1", "DeadTree_2", "DeadTree_3"], 7, 0.5, 0.8, "trunk")
+	_scatter(rng, ["TwistedTree_1", "TwistedTree_3"], 3, 0.4, 0.55, "trunk")
+	# A path of flat stones from the start to the foot of the wall.
+	for i in 6:
+		_prop(_pick(rng, ["RockPath_Round_Wide", "RockPath_Round_Thin"]),
+			Vector3(-1.2 + i * 0.25 + rng.randf_range(-0.2, 0.2), 0.0, 5.5 - i * 1.0), rng.randf_range(0, TAU), Vector3.ONE * 0.8, "")
+
 	# Canyon floor.
 	_box(Vector3(400, 1, 400), Vector3(0, -2.5, 0), Color("b8754a"), true)
 
@@ -99,6 +119,68 @@ func _environment() -> void:
 	sun.shadow_enabled = true
 	sun.rotation_degrees = Vector3(-35, 55, 0)
 	add_child(sun)
+
+
+## Places a MegaKit model. collide: "rock" (box), "trunk" (thin cylinder) or "".
+func _prop(model: String, pos: Vector3, rot_y: float, scl: Vector3, collide: String) -> Node3D:
+	var packed := load(KIT + model + ".gltf") as PackedScene
+	if packed == null:
+		return null
+	var node := packed.instantiate() as Node3D
+	node.position = pos
+	node.rotation.y = rot_y
+	node.scale = scl
+	add_child(node)
+	if collide != "" and not Engine.is_editor_hint():
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		if collide == "rock":
+			var bs := BoxShape3D.new()
+			bs.size = Vector3(2.4, 1.8, 2.4) * scl
+			shape.shape = bs
+			shape.position = Vector3(0, 0.9 * scl.y, 0)
+		else:
+			var cs := CylinderShape3D.new()
+			cs.radius = 0.6 * scl.x
+			cs.height = 4.0 * scl.y
+			shape.shape = cs
+			shape.position = Vector3(0, 2.0 * scl.y, 0)
+		body.add_child(shape)
+		body.position = pos
+		body.rotation.y = rot_y
+		add_child(body)
+	return node
+
+
+func _scatter(rng: RandomNumberGenerator, models: Array, count: int, min_s: float, max_s: float, collide: String) -> void:
+	var placed := 0
+	var tries := 0
+	while placed < count and tries < count * 10:
+		tries += 1
+		var pos := Vector3(rng.randf_range(-15.0, 15.0), 0.0, rng.randf_range(1.0, 40.0))
+		if absf(pos.x) < wall_width * 0.5 + 1.5 and pos.z < 4.0:
+			continue  # foot of the wall
+		if absf(pos.x) < 6.0 and pos.z < 14.0:
+			continue  # start spot and the camera's view of the wall
+		if collide == "trunk" and pos.z < 12.0:
+			continue  # big trees further out
+		var sc := rng.randf_range(min_s, max_s)
+		_prop(models[rng.randi() % models.size()], pos, rng.randf_range(0, TAU), Vector3.ONE * sc, collide)
+		placed += 1
+
+
+func _pick(rng: RandomNumberGenerator, list: Array) -> String:
+	return list[rng.randi() % list.size()]
+
+
+func _rock_material(tint: Color, uv_scale: float) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = load(KIT + "Rocks_Desert_Diffuse.png")
+	mat.albedo_color = tint
+	mat.uv1_triplanar = true
+	mat.uv1_scale = Vector3.ONE * uv_scale
+	mat.roughness = 1.0
+	return mat
 
 
 func _box(size: Vector3, pos: Vector3, col: Color, solid := false) -> MeshInstance3D:
