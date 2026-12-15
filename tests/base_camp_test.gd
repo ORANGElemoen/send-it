@@ -1,0 +1,160 @@
+extends SceneTree
+## Headless test for Base Camp. Run from the project folder:
+##   godot --headless --path . --script res://tests/base_camp_test.gd
+## Walks up to the NPCs, takes and hands in quests, shops, gambles, climbs the
+## Camp Boulder and rides the shuttle to the canyon.
+
+var _failures: PackedStringArray = []
+var _camp: BaseCamp
+var _quests: Node
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	EconomyLink.reset_fallback()
+	_quests = root.get_node("Quests")
+	_quests.reset()
+	_camp = load("res://scenes/base_camp.tscn").instantiate()
+	root.add_child(_camp)
+	current_scene = _camp
+	await _frames(20)
+	var player := _camp.player
+	var box := _camp.dialogue
+	_check(player.is_on_floor(), "player stands on the camp floor")
+	_check(get_nodes_in_group(CampNpc.GROUP).size() >= 4, "camp has at least 4 NPCs")
+	_check(_camp.nearest_npc() == null, "nobody to talk to at the spawn point")
+
+	# Old Mags: take the warm-up quest.
+	var mags := _npc(&"mags")
+	await _walk_to(mags)
+	_check(_camp.nearest_npc() == mags, "standing by Old Mags lets you talk to her")
+	_camp.talk_to(mags)
+	_check(box.is_open() and not player.input_enabled, "talking opens the dialogue and stops the player")
+	box.choose(0)  # Got any work?
+	_check(box.choice_texts()[0] == "Take: Warm-up", "Mags offers the Warm-up quest (%s)" % [box.choice_texts()])
+	box.choose(0)
+	_check(_quests.state(&"warm_up") == _quests.State.ACTIVE, "Warm-up quest taken")
+	box.close()
+	_check(player.input_enabled, "closing the dialogue gives control back")
+
+	# Climb the Camp Boulder.
+	var b := CampBuilder.BOULDER_POS
+	player.global_position = Vector3(b.x, 0.05, b.z + CampBuilder.BOULDER_SIZE.z * 0.5 + 2.5)
+	await _frames(10)
+	player.debug_move = Vector2(0, -1)
+	await _until(func() -> bool: return player.climbing, 400)
+	_check(player.climbing, "running at the Camp Boulder starts climbing")
+	await _until(func() -> bool: return _quests.state(&"warm_up") == _quests.State.READY, 1200)
+	player.debug_move = Vector2.ZERO
+	_check(_quests.state(&"warm_up") == _quests.State.READY, "topping out the Camp Boulder completes Warm-up (y %.1f)" % player.global_position.y)
+
+	# Hand it in.
+	var money := EconomyLink.money()
+	await _walk_to(mags)
+	_camp.talk_to(mags)
+	box.choose(0)
+	_check(box.choice_texts()[0] == "Hand in: Warm-up", "Mags takes the finished quest")
+	box.choose(0)
+	_check(EconomyLink.money() == money + 50, "Warm-up pays $50 (%d -> %d)" % [money, EconomyLink.money()])
+	_check(_quests.state(&"first_send") == _quests.State.AVAILABLE, "finishing Warm-up unlocks First Send")
+	box.close()
+
+	# Juniper: buy, sell, and the Lost Axe fetch quest.
+	var juniper := _npc(&"juniper")
+	await _walk_to(juniper)
+	_check(_camp.nearest_npc() == juniper, "can talk to Juniper at the Gear Loft")
+	_camp.talk_to(juniper)
+	box.choose(0)  # buy menu
+	money = EconomyLink.money()
+	box.choose(0)  # chalk
+	_check(EconomyLink.has_item(&"chalk") and EconomyLink.money() == money - 40, "buying chalk costs $40")
+	box.choose(box.choice_texts().size() - 1)  # back
+	box.choose(1)  # sell menu
+	money = EconomyLink.money()
+	box.choose(0)
+	_check(not EconomyLink.has_item(&"chalk") and EconomyLink.money() > money, "selling the chalk pays out")
+	box.choose(box.choice_texts().size() - 1)
+	box.choose(2)  # quests
+	box.choose(0)
+	_check(_quests.state(&"lost_axe") == _quests.State.ACTIVE, "Lost Axe quest taken from Juniper")
+	EconomyLink.add_item(&"ice_axe")  # as if carried back from the canyon
+	box.choose(box.choice_texts().size() - 1)
+	box.choose(2)
+	_check(box.choice_texts()[0] == "Hand in: The Lost Axe", "Juniper sees you have the axe")
+	money = EconomyLink.money()
+	box.choose(0)
+	_check(_quests.state(&"lost_axe") == _quests.State.DONE and not EconomyLink.has_item(&"ice_axe")
+		and EconomyLink.has_item(&"rope") and EconomyLink.money() == money + 250, "Lost Axe hands in the axe for $250 and a rope")
+	box.close()
+
+	# Lucky Ray: a bet always ends in one of three outcomes.
+	var ray := _npc(&"ray")
+	await _walk_to(ray)
+	_camp.talk_to(ray)
+	for i in 5:
+		money = EconomyLink.money()
+		box.choose(0)  # bet $20
+		var diff := EconomyLink.money() - money
+		_check(diff == 20 or diff == 0 or diff == -20, "a $20 bet wins, ties or loses $20 (%d)" % diff)
+	box.close()
+
+	# Extraction reports: loot carried out goes to the stash, extract quests count.
+	_quests.report_loot("Lost camera", 120)
+	_quests.report_extract()
+	_check(EconomyLink.has_item(&"lost_camera"), "loot carried out of the canyon lands in the stash")
+
+	# Dusty: ride to the canyon.
+	var dusty := _npc(&"dusty")
+	await _walk_to(dusty)
+	_camp.talk_to(dusty)
+	box.choose(0)
+	await _frames(int(1.5 * Engine.physics_ticks_per_second))
+	await process_frame
+	_check(current_scene != null and current_scene.scene_file_path == BaseCamp.OPEN_WORLD_SCENE,
+		"the shuttle drives to the canyon (%s)" % (current_scene.scene_file_path if current_scene else "none"))
+
+	if _failures.is_empty():
+		print("BASE CAMP TEST PASSED")
+	else:
+		print("BASE CAMP TEST FAILED")
+		for f in _failures:
+			print("  - " + f)
+	quit(0 if _failures.is_empty() else 1)
+
+
+func _npc(id: StringName) -> CampNpc:
+	for n: CampNpc in get_nodes_in_group(CampNpc.GROUP):
+		if n.npc_id == id:
+			return n
+	return null
+
+
+## Puts the player a step in front of an NPC, on the plaza side.
+func _walk_to(npc: CampNpc) -> void:
+	var p := _camp.player
+	p.debug_move = Vector2.INF
+	var away := Vector3(-npc.global_position.x, 0, -npc.global_position.z).normalized()
+	p.global_position = npc.global_position + away * 1.6 + Vector3(0, 0.05, 0)
+	p.velocity = Vector3.ZERO
+	await _frames(8)
+
+
+func _check(ok: bool, what: String) -> void:
+	print(("  ok   " if ok else "  FAIL ") + what)
+	if not ok:
+		_failures.append(what)
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func _until(cond: Callable, max_frames: int) -> void:
+	for i in max_frames:
+		if cond.call():
+			return
+		await physics_frame

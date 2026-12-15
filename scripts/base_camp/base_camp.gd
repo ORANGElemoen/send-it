@@ -1,0 +1,134 @@
+class_name BaseCamp
+extends Node3D
+## Base Camp: the safe hub between expeditions. Walk around, talk to people
+## (E), take quests, trade, gamble, practise on the Camp Boulder, and ride
+## Dusty's shuttle out to the canyon.
+
+## The open world the shuttle drives to.
+const OPEN_WORLD_SCENE := "res://scenes/main.tscn"
+const CAMP_BOULDER_DIFFICULTY := 0
+
+@onready var climber: Climber = $Climber
+@onready var player: Player = $Player
+@onready var hud: CampHud = $CampHud
+@onready var dialogue: DialogueBox = $DialogueBox
+
+var _quests: Node
+var _talk_target: CampNpc
+var _on_boulder := false
+var _fade: ColorRect
+var _leaving := false
+
+
+func _ready() -> void:
+	_quests = get_node(^"/root/Quests")
+	hud.setup(climber)
+	dialogue.closed.connect(_on_dialogue_closed)
+	dialogue.travel_requested.connect(ride_to_canyon)
+	_quests.quest_changed.connect(_on_quest_changed)
+	_fade = ColorRect.new()
+	_fade.color = Color(0.08, 0.06, 0.1, 0.0)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var layer := CanvasLayer.new()
+	layer.layer = 20
+	layer.add_child(_fade)
+	add_child(layer)
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	hud.flash("Welcome to Base Camp", Color("fff3e0"))
+
+
+func _process(_delta: float) -> void:
+	_quests.refresh()
+	var lines := PackedStringArray()
+	for id: StringName in _quests.tracked():
+		lines.append("- " + _quests.describe(id))
+	hud.update_info(EconomyLink.money(), lines, player.climbing)
+	_talk_target = null if dialogue.is_open() or player.climbing else nearest_npc()
+	hud.set_prompt("E  Talk to %s" % _talk_target.display_name if _talk_target != null else "")
+	_check_boulder()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if dialogue.is_open() or _leaving:
+		return
+	if event.is_action_pressed(&"interact") and _talk_target != null:
+		talk_to(_talk_target)
+	elif event.is_action_pressed(&"restart"):
+		get_tree().reload_current_scene()
+	elif event.is_action_pressed(&"free_mouse"):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## The closest NPC you are near enough to talk to, or null.
+func nearest_npc() -> CampNpc:
+	var best: CampNpc = null
+	var best_d := INF
+	for n: CampNpc in get_tree().get_nodes_in_group(CampNpc.GROUP):
+		if not n.can_talk_from(player.global_position):
+			continue
+		var d := n.global_position.distance_squared_to(player.global_position)
+		if d < best_d:
+			best_d = d
+			best = n
+	return best
+
+
+func talk_to(npc: CampNpc) -> void:
+	npc.face(player.global_position)
+	player.input_enabled = false
+	player.velocity = Vector3.ZERO
+	hud.set_talking(true)
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	dialogue.open(npc)
+
+
+func ride_to_canyon() -> void:
+	if _leaving:
+		return
+	_leaving = true
+	player.input_enabled = false
+	hud.flash("Riding out to the canyon...", Color("ffb35c"))
+	EconomyLink.begin_expedition()
+	_quests.clear_run()
+	var tw := create_tween()
+	tw.tween_property(_fade, "color:a", 1.0, 0.8)
+	tw.tween_callback(func() -> void: get_tree().change_scene_to_file(OPEN_WORLD_SCENE))
+
+
+func _on_dialogue_closed() -> void:
+	hud.set_talking(false)
+	if _leaving:
+		return
+	player.input_enabled = true
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _on_quest_changed(id: StringName) -> void:
+	var q: Dictionary = _quests.info(id)
+	match _quests.state(id):
+		_quests.State.READY:
+			hud.flash("Quest ready: %s. Hand it in!" % q["title"], Color("7fe0b0"))
+		_quests.State.AVAILABLE:
+			hud.flash("New quest on the board: %s" % q["title"], Color("ffb35c"))
+
+
+## Standing on top of the Camp Boulder after climbing it counts as a send.
+func _check_boulder() -> void:
+	var top := CampBuilder.BOULDER_POS + Vector3(0, CampBuilder.BOULDER_SIZE.y, 0)
+	var p := player.global_position
+	var half := CampBuilder.BOULDER_SIZE * 0.5
+	var on_top := player.is_on_floor() and not player.climbing and p.y > top.y - 0.3 \
+		and absf(p.x - top.x) < half.x + 0.2 and absf(p.z - top.z) < half.z + 0.2
+	if on_top and not _on_boulder:
+		hud.flash("Sent the Camp Boulder! %s" % _quests.grade_name(CAMP_BOULDER_DIFFICULTY), Color("f2c14e"))
+		_quests.report_send("Camp Boulder", "camp", CAMP_BOULDER_DIFFICULTY)
+	if on_top:
+		_on_boulder = true
+	elif player.is_on_floor() and p.y < 0.5:
+		_on_boulder = false

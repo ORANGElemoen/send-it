@@ -104,7 +104,7 @@ func flash(text: String, color: Color = Color.WHITE) -> void:
 
 
 func show_win(time_s: float, best_s: float, new_best: bool, weight: float, value: int) -> void:
-	var lines := "SENT IT!\n\nTime  %s%s\nBest  %s\nLoot extracted  $%d  (%.1f kg)\n\nPress R to climb again" % [
+	var lines := "SENT IT!\n\nTime  %s%s\nBest  %s\nLoot extracted  $%d  (%.1f kg)\n\nB  ride the shuttle back to Base Camp\nR  climb again" % [
 		_fmt_time(time_s), "   NEW BEST" if new_best else "", _fmt_time(best_s), value, weight]
 	_win_label.text = lines
 	_win_panel.visible = true

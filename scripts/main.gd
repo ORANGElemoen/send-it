@@ -3,6 +3,9 @@ extends Node3D
 ## and keeps the run timer and best time.
 
 const RECORDS_PATH := "user://records.cfg"
+const BASE_CAMP_SCENE := "res://scenes/base_camp.tscn"
+## Grade of this wall for Base Camp quests (V3, blue square).
+const ROUTE_DIFFICULTY := 3
 
 ## Height of the top of the wall (metres). Standing up there ends the run.
 @export var summit_height := 14.0
@@ -21,6 +24,7 @@ var best_time := 0.0
 
 func _ready() -> void:
 	best_time = _load_best()
+	Quests.clear_run()
 	hud.setup(climber, player)
 	debug_panel.setup(climber)
 	debug_panel.visibility_changed.connect(_on_debug_toggled)
@@ -45,7 +49,9 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"restart"):
+	if event.is_action_pressed(&"return_to_camp") and finished:
+		get_tree().change_scene_to_file(BASE_CAMP_SCENE)
+	elif event.is_action_pressed(&"restart"):
 		get_tree().reload_current_scene()
 	elif event.is_action_pressed(&"free_mouse"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -77,6 +83,7 @@ func _on_landed(fall_m: float, hard: bool) -> void:
 
 
 func _on_loot_picked(item_name: String, weight_kg: float, value: int) -> void:
+	Quests.report_loot(item_name, value)
 	hud.flash("+ %s  $%d  (+%.1f kg)" % [item_name, value, weight_kg], Color("f2c14e"))
 
 
@@ -93,6 +100,10 @@ func _on_summit() -> void:
 		_chalk_puff(player.global_position + Vector3(randf_range(-0.6, 0.6), randf_range(1.0, 1.8), 0.3), 14)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hud.show_win(run_time, best_time, new_best, climber.carried_weight, climber.carried_value)
+	# Topping out is the extraction: tell Base Camp's quests about it.
+	EconomyLink.end_expedition()
+	Quests.report_send("Canyon test wall", "canyon", ROUTE_DIFFICULTY)
+	Quests.report_extract()
 
 
 func _build_summit() -> void:

@@ -24,6 +24,11 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
   `no_climb` to make them unclimbable. `climber_rig.gd` pulls the same model's limbs into place
   with `TwoBoneIK3D` (`Climber.ROOTS` match its shoulders and hips); `camera_rig.gd` is the
   third-person camera; `canyon.gd` builds the placeholder world, sky and light.
+- `scenes/base_camp.tscn` + `scripts/base_camp/`: the Base Camp hub (game start scene).
+  `camp_builder.gd` builds the village, NPCs are `CampNpc` nodes in the scene, their lines
+  live in `camp_dialogue.gd`, quests in the `Quests` autoload (`quest_log.gd`). Money and
+  items only go through `EconomyLink`, which forwards to the economy's `Inventory` autoload.
+  Design: `docs/base_camp.md`.
 - `assets/`: third-party assets. Add each to `CREDITS.md` with its licence; only CC0 or MIT-style.
 - `scenes/*.tscn`: small reusable scenes (hold, ledge, loot cache, climber).
 - `tuning/tuning.gd` + `tuning.tres`: every feel number. New gameplay numbers go here as
@@ -45,6 +50,7 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
 ```
 godot --headless --import --path .                          # first run / after adding files
 godot --headless --path . --script res://tests/smoke_test.gd  # must print SMOKE TEST PASSED
+godot --headless --path . --script res://tests/base_camp_test.gd  # BASE CAMP TEST PASSED
 godot --path .                                              # play
 ```
 

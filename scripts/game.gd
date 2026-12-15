@@ -14,6 +14,9 @@ func _enter_tree() -> void:
 	_keys("jump", [KEY_SPACE])
 	_keys("crouch", [KEY_C])
 	_keys("restart", [KEY_R])
+	# Base Camp: E talks to people, B rides back to camp after topping out.
+	_keys("interact", [KEY_E])
+	_keys("return_to_camp", [KEY_B])
 	_keys("debug_panel", [KEY_F1, KEY_TAB])
 	_keys("free_mouse", [KEY_ESCAPE])
 
