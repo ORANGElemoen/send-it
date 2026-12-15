@@ -1,8 +1,7 @@
 class_name CameraRig
 extends Node3D
-## Third-person camera. On the ground it orbits freely around the player; on
-## the wall it sits behind the climber looking at the rock.
-## Move the mouse (with no limb button held) to look around.
+## Third-person camera. On the ground it orbits freely around the player; on a
+## wall it drifts round behind the climber. Move the mouse to look around.
 
 @export var climber_path: NodePath
 @export var player_path: NodePath
@@ -11,7 +10,7 @@ extends Node3D
 @export var follow_speed := 6.0
 @export var look_sensitivity := 0.003
 ## How far you can look sideways while climbing.
-@export var climb_max_yaw := 0.7
+@export var climb_max_yaw := 1.2
 @export var min_pitch := -1.1
 @export var max_pitch := 0.45
 
@@ -36,23 +35,22 @@ func _ready() -> void:
 
 
 func is_climbing() -> bool:
-	return _player == null or _player.climbing
+	return _player.climbing
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED \
-			and not (is_climbing() and _climber.active_limb >= 0):
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var rel := (event as InputEventMouseMotion).relative
 		yaw -= rel.x * look_sensitivity
-		if is_climbing():
-			yaw = clampf(yaw, -climb_max_yaw, climb_max_yaw)
 		pitch = clampf(pitch - rel.y * look_sensitivity, min_pitch, max_pitch)
 
 
 func _process(delta: float) -> void:
 	if is_climbing():
-		# Swing back behind the climber when on the wall.
-		yaw = clampf(wrapf(yaw, -PI, PI), -climb_max_yaw, climb_max_yaw)
+		# Swing back behind the climber when on a wall.
+		var behind := atan2(_climber.normal.x, _climber.normal.z)
+		var off := wrapf(yaw - behind, -PI, PI)
+		yaw += (clampf(off, -climb_max_yaw, climb_max_yaw) - off) * (1.0 - exp(-6.0 * delta))
 	var k := 1.0 - exp(-follow_speed * delta)
 	_focus = _focus.lerp(_target_focus(), k)
 	_distance = lerpf(_distance, _target_distance(), k)
@@ -71,9 +69,7 @@ func _process(delta: float) -> void:
 
 
 func _target_focus() -> Vector3:
-	if is_climbing():
-		return Vector3(_climber.torso.x, _climber.torso.y + 0.25, Climber.BODY_Z)
-	return _player.global_position + Vector3(0, 1.5, 0)
+	return _player.body_center() + Vector3(0, 0.3, 0)
 
 
 func _target_distance() -> float:

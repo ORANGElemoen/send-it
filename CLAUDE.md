@@ -15,15 +15,15 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
 ## Project layout
 - `scenes/main.tscn`: the 3D test wall. Holds, ledges and loot are hand-placed instances
   on the wall plane (z = 0), so routes are edited in the Godot editor, not in code.
-- `scripts/climber.gd`: four-limb climbing logic on the wall plane (Vector2 metres, y up).
-  `climber_rig.gd` poses the same mannequin on the wall with `TwoBoneIK3D` (hands and feet
-  pulled to the climber's limb positions; `Climber.ROOTS` match the mannequin's shoulders
-  and hips); `camera_rig.gd` is the third-person camera;
-  `canyon.gd` builds the placeholder world, sky and light.
-- `scripts/player.gd`: third-person ground movement with the Universal Animation Library
-  mannequin (`assets/characters/universal_animation_library/`, CC0). Walking up to the wall
-  hands control to the Climber; stepping off hands it back. The importer strips "_Loop" from
-  clip names (use "Idle", "Walk", "Jog_Fwd", "Sprint", "Jump", ...).
+- `scripts/player.gd`: the player character (CharacterBody3D) with the Universal Animation
+  Library mannequin (`assets/characters/universal_animation_library/`, CC0). Ground movement,
+  and deciding when running or jumping at something becomes climbing. The importer strips
+  "_Loop" from clip names (use "Idle", "Walk", "Jog_Fwd", "Sprint", "Jump", ...).
+- `scripts/climber.gd`: climbing on any steep solid surface on physics layer 1: following the
+  wall, automatic hands and feet, leaps, pulling up onto ledges, grip. Put bodies in the group
+  `no_climb` to make them unclimbable. `climber_rig.gd` pulls the same model's limbs into place
+  with `TwoBoneIK3D` (`Climber.ROOTS` match its shoulders and hips); `camera_rig.gd` is the
+  third-person camera; `canyon.gd` builds the placeholder world, sky and light.
 - `assets/`: third-party assets. Add each to `CREDITS.md` with its licence; only CC0 or MIT-style.
 - `scenes/map/` + `scripts/map/`: the map stages (base camp, boulder field, three walls). Each stage
   builds itself in code from `MapKit` helpers; move or add stages in `scenes/map/map_stages.tscn`.
@@ -39,7 +39,7 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
 - Placeholder art is primitive meshes built in code (boxes, capsules, spheres), warm
   sandstone palette from the brief. Swap for free
   assets (Kenney, OpenGameArt, freesound) later; keep every asset's licence in `CREDITS.md`.
-- Units are metres, y up. Climbing happens on the wall plane; the body hangs in front at z ≈ 0.34.
+- Units are metres, y up. Walls can face any way; holds go on the rock surface.
 - Keep scenes text-friendly: build small helper nodes in code rather than giant .tscn files.
 - Prefer signals from the climber to the main scene over the climber knowing about UI.
 

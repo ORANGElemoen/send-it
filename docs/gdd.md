@@ -25,51 +25,46 @@ and the most expensive, so they come last.
 6. **Progress & redeploy:** better gear and options, cosmetics, harder expeditions.
 
 ## 3. Climbing [Built unless marked]
-- **Four limbs, one button each:** left mouse = left hand, right mouse = right hand, Q = left
-  foot, E = right foot. Hold the button to lift that limb, steer it with the mouse, release over
-  a hold to grab. Only one limb moves at a time. *(Original control scheme; genre-typical, not
-  copied from any specific game.)*
-- **Body placement:** the body settles between attached limbs. With feet on, legs hold the body
-  up and hands only steady it (`hand_pull_with_feet`); with no feet on, you hang from your hands.
-  Every attached limb must stay within reach (`arm_length` 0.66 m, `leg_length` 0.88 m), so to go
-  higher you step your feet up, then reach. Over-stretched feet slip off.
-- **Reach feedback:** a disc shows the lifted limb's reach; the target marker is green over a
-  grabbable hold, red otherwise; the target hold glows.
-- **Precision:** each hold type has a snap radius (`snap_radius` x type scale). Jugs are
-  forgiving, crimps need a precise release.
-- **Grip per hand:** each hand has 100 grip. A loaded hand drains
-  `hang_drain_per_sec` x hold multiplier x weight factor x (1 - `foot_support` per foot on) / hands on.
-  A free hand recovers (`free_hand_recover_per_sec`), so you shake out by hanging off one arm on a
-  good hold. Standing on a ledge recovers both. Each grab costs `grab_cost`.
+Orange found steering each hand and foot too difficult, so since 15 Dec 2026 you steer the body
+and the limbs place themselves. (The old four-limb version is in git at `f39dd07`.)
 
-| Hold | Drain x | Snap x | Notes |
-|---|---|---|---|
-| Jug (teal) | 0.45 | 1.4 | Rest hold |
-| Edge (pale grey) | 1.0 | 1.0 | Default |
-| Crimp (pink-red) | 1.8 | 0.6 | Fast direct lines |
-| Sloper (purple) | 1.4 | 1.0 | Will get worse in weather [Suggestion] |
-| Foot chip (dark grey) | n/a | 0.9 | Feet only |
+- **No climb mode:** run into a wall for a moment (`climb_push_time`) or jump at it and you are
+  climbing. Speed carries over. Any steep solid surface works, whatever way it faces, except
+  bodies in the group `no_climb` (trees, the cliffs at the edge of the map).
+- **Move:** WASD along the wall. Hands and feet step by themselves to the best hold near where
+  they want to be (`hold_magnet`), or smear on bare rock.
+- **Leap:** Space plus a direction, up to `leap_distance`, aimed at a hold if there is one that
+  way (it glows). Costs `leap_cost` grip. S + Space springs off backwards.
+- **Let go:** C. Steering at a wall while falling catches it, for grip (`catch_cost`).
+- **Pull up:** onto ledges and over the top, from the wall or from a jump on the ground.
+- **Grip:** one shared meter. Moving drains `climb_drain_per_sec` x hold multiplier x weight
+  factor; hanging still drains `hang_drain_share` of that. At zero you slip.
+- **Rest:** standing anywhere recovers quickly; hanging still on two jugs recovers slowly.
 
-- **Failure:** a hand at 0 grip slips. Lifting your last hand with no feet on a ledge means
-  falling. While falling, hold a hand button to catch a hold near your hand (`catch_cost`).
-  Falls over `hard_landing_m` stun you.
-- **Weight:** each kg adds `weight_drain_per_kg` (4%) to hand load. Backpack grows with weight.
-- **Ledges** are rest spots: stand, walk (A/D), recover. One-way: you climb past them.
+| Under the hand | Drain x | Notes |
+|---|---|---|
+| Jug (teal) | 0.45 | Rest hold |
+| Edge (pale grey) | 1.0 | Default |
+| Sloper (purple) | 1.4 | Will get worse in weather [Suggestion] |
+| Crimp (pink-red) | 1.8 | Fast direct lines |
+| Bare rock | 2.6 | Go anywhere, but not for long |
+| Foot chip (dark grey) | n/a | Feet only |
+
+- **Weight:** each kg adds `weight_drain_per_kg` (4%) to the drain. Backpack grows with weight.
+  Loot is picked up by climbing close to it.
+- Falls over `hard_landing_m` stun you.
 
 **Next climbing features** [Suggestion]: rope and anchors (a clip point every few metres
-limits fall distance and loot loss); chalk as a consumable that refills one hand; overhangs
-where feet cut loose unless you hold a key; dynamic moves (jump to a hold) on a separate button.
+limits fall distance and loot loss); chalk as a consumable that refills grip; overhangs that
+cost more; wall runs.
 
 ## 3b. Moving on the ground [Built]
 - Third-person character using the Quaternius Universal Animation Library mannequin (CC0):
   idle, walk, jog, sprint, crouch, jump. WASD relative to the camera, Shift sprint, Ctrl walk,
   C crouch, Space jump, free mouse orbit camera that avoids clipping into rock.
-- **Handoff:** within `climb_start_distance` of the wall, F or a click starts climbing; the
-  climber appears standing at the foot of the wall. Standing on the ground with no hands on,
-  F or S steps off and you walk again.
-- [Built] The same mannequin climbs: `TwoBoneIK3D` pulls its hands and feet to the climber's
-  limb positions, elbows and knees bend away from the wall. Shoulder and hip positions and
-  `arm_length` (0.66 m) were matched to the mannequin's skeleton.
+- [Built] One model does it all: on a wall `TwoBoneIK3D` fades in and pulls the mannequin's hands
+  and feet to the climber's limb positions. Shoulder and hip positions and `arm_length` (0.66 m)
+  were matched to the mannequin's skeleton.
 - [Suggestion] Next for the body: lean the hips into the wall when feet are high, turn the head
   toward the moving limb, and hand-grip poses on holds.
 

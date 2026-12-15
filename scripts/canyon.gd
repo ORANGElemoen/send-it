@@ -61,7 +61,7 @@ func _build() -> void:
 	var slab := _box(Vector3(wall_width + 4.0, wall_height + 2.0, 3.0), Vector3(0, wall_height * 0.5, -1.5), ROCK[0], true)
 	slab.material_override = _rock_material(Color("ffc9a0"), 0.18)
 	# Summit cap and a flat top to stand on.
-	_box(Vector3(wall_width + 4.0, 0.6, 4.0), Vector3(0, wall_height + 0.3, -1.0), ROCK[3]).material_override = _rock_material(Color("f5b98a"), 0.5)
+	_box(Vector3(wall_width + 4.1, 0.6, 3.1), Vector3(0, wall_height + 0.71, -1.5), ROCK[3]).material_override = _rock_material(Color("f5b98a"), 0.5)
 
 	# Boulders stacked along both sides of the wall, framing the route.
 	for i in 26:
@@ -70,7 +70,7 @@ func _build() -> void:
 		var x := side * (wall_width * 0.5 + 0.4 + sc * 1.3 + rng.randf_range(0.0, 1.5))
 		var y := rng.randf_range(-0.5, wall_height + 0.5)
 		var z := rng.randf_range(-1.2, 0.2)
-		_prop(_pick(rng, ROCKS), Vector3(x, y, z), rng.randf_range(0, TAU), Vector3.ONE * sc, "rock" if y < 4.0 else "")
+		_prop(_pick(rng, ROCKS), Vector3(x, y, z), rng.randf_range(0, TAU), Vector3.ONE * sc, "hull")
 
 	# Canyon side walls: big boulders forming a corridor in front of the wall.
 	for i in 40:
@@ -166,6 +166,7 @@ func _cliffs() -> void:
 	if not Engine.is_editor_hint():
 		var body := StaticBody3D.new()
 		body.collision_layer = 1 | CLIFF_LAYER
+		body.add_to_group(Climber.NO_CLIMB)  # they're the edge of the map
 		var shape := CollisionShape3D.new()
 		var trimesh := mesh.create_trimesh_shape()
 		trimesh.backface_collision = true
@@ -205,8 +206,8 @@ func _environment() -> void:
 	add_child(sun)
 
 
-## Places a MegaKit model. collide: "rock" (box), "hull" (follows the
-## model's shape, for big rocks), "trunk" (thin cylinder) or "".
+## Places a MegaKit model. collide: "hull" (follows the model's shape,
+## for rocks), "trunk" (thin cylinder) or "".
 func _prop(model: String, pos: Vector3, rot_y: float, scl: Vector3, collide: String) -> Node3D:
 	var packed := load(KIT + model + ".gltf") as PackedScene
 	if packed == null:
@@ -219,12 +220,7 @@ func _prop(model: String, pos: Vector3, rot_y: float, scl: Vector3, collide: Str
 	if collide != "" and not Engine.is_editor_hint():
 		var body := StaticBody3D.new()
 		var shape := CollisionShape3D.new()
-		if collide == "rock":
-			var bs := BoxShape3D.new()
-			bs.size = Vector3(2.4, 1.8, 2.4) * scl
-			shape.shape = bs
-			shape.position = Vector3(0, 0.9 * scl.y, 0)
-		elif collide == "hull":
+		if collide == "hull":
 			shape.shape = _hull(node, scl)
 		else:
 			var cs := CylinderShape3D.new()
@@ -232,6 +228,7 @@ func _prop(model: String, pos: Vector3, rot_y: float, scl: Vector3, collide: Str
 			cs.height = 4.0 * scl.y
 			shape.shape = cs
 			shape.position = Vector3(0, 2.0 * scl.y, 0)
+			body.add_to_group(Climber.NO_CLIMB)
 		body.add_child(shape)
 		body.position = pos
 		body.rotation.y = rot_y
