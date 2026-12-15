@@ -1,50 +1,58 @@
 class_name Combat
 extends Node
 ## Combat rules for the prototype (see docs/combat.md).
-## On the wall you don't lose health, you lose grip: a hit drains grip from a
-## hand, and an ice axe can knock a hand off its hold. Gravity does the rest.
-## Works on any Climber through its public grip, torso and state, so it doesn't
-## depend on how the climbing itself is controlled.
+## On the wall you don't lose health, you lose grip: every hit drains the
+## climber's grip, the ice axe also shoves them along the wall, and at zero grip
+## the climber slips off by itself. Gravity does the rest. On the ground a hit
+## leaves you winded (low grip), so you can't jump straight onto a wall.
+## Talks to players only through public values (Player.climbing, body_center,
+## landed; Climber.grip, velocity), so it doesn't care how climbing works.
 
-signal hit_landed(target: Climber, kind: StringName, knocked_hand: int)
-signal hit_blocked(target: Climber, reason: String)
+signal hit_landed(target: Player, kind: StringName)
+signal hit_blocked(target: Player, reason: String)
 
 const ROCK := &"rock"
 const AXE := &"axe"
 const GUN := &"gun"
-## Stepping onto the wall also counts as a "landing"; only real falls give grace.
-const MIN_FALL_FOR_GRACE := 0.3
+## Only real falls give a grace window (Player.landed fires from 0.5 m).
+const MIN_FALL_FOR_GRACE := 1.0
 
 @export var tuning: Tuning
 
 ## Game time in seconds (follows physics frames, so pauses and tests behave).
 var time := 0.0
 
-var _climbers: Array[Climber] = []
-var _grace_until: Dictionary = {}  # Climber -> time
-var _knock_until: Dictionary = {}  # Climber -> time
+var _players: Array[Player] = []
+var _climbers: Dictionary = {}  # Player -> Climber
+var _grace_until: Dictionary = {}  # Player -> time
+var _hit_until: Dictionary = {}  # Player -> time
 
 
 func _physics_process(delta: float) -> void:
 	time += delta
 
 
-func register(c: Climber) -> void:
-	if c in _climbers:
+func register(p: Player, c: Climber) -> void:
+	if p in _players:
 		return
-	_climbers.append(c)
-	c.landed.connect(func(fall_m: float, _hard: bool) -> void:
-		if fall_m > MIN_FALL_FOR_GRACE:
-			_grace_until[c] = time + tuning.fall_grace_sec)
+	_players.append(p)
+	_climbers[p] = c
+	p.landed.connect(func(fall_m: float, _hard: bool) -> void:
+		if fall_m >= MIN_FALL_FOR_GRACE:
+			_grace_until[p] = time + tuning.fall_grace_sec)
 
 
-func climbers() -> Array[Climber]:
-	return _climbers
+func players() -> Array[Player]:
+	return _players
 
 
-## Centre of a climber's body in world space.
-static func body_pos(c: Climber) -> Vector3:
-	return Vector3(c.torso.x, c.torso.y, Climber.BODY_Z)
+func climber_of(p: Player) -> Climber:
+	return _climbers.get(p) as Climber
+
+
+## Centre of a player's body in world space, on the wall or on foot.
+static func body_pos(p: Player) -> Vector3:
+	return p.body_center()
 
 
 ## Launch velocity that lands a ballistic throw from `from` on `to`.
@@ -53,48 +61,33 @@ static func aim_velocity(from: Vector3, to: Vector3, speed: float, gravity: floa
 	return (to - from) / t + Vector3.UP * 0.5 * gravity * t
 
 
-## "" when the climber can be hit right now, else why not.
-func protected_reason(c: Climber) -> String:
-	if not c.active:
-		return "not climbing"
-	if c.state == Climber.State.FALLING:
+## "" when the player can be hit right now, else why not.
+func protected_reason(p: Player) -> String:
+	if not p.climbing and not p.is_on_floor():
 		return "falling"
-	if time < float(_grace_until.get(c, 0.0)):
+	if time < float(_grace_until.get(p, 0.0)):
 		return "grace"
+	if time < float(_hit_until.get(p, 0.0)):
+		return "cooldown"
 	return ""
 
 
-func in_grace(c: Climber) -> bool:
-	return time < float(_grace_until.get(c, 0.0))
-
-
 ## Applies a hit coming from `from`. Returns false if fairness rules blocked it.
-func hit(c: Climber, kind: StringName, from: Vector3) -> bool:
-	var why := protected_reason(c)
+func hit(p: Player, kind: StringName, from: Vector3) -> bool:
+	var why := protected_reason(p)
 	if why != "":
-		hit_blocked.emit(c, why)
+		hit_blocked.emit(p, why)
 		return false
-	var hand := _hand_facing(c, from)
-	var knocked := -1
-	if kind == AXE and c.hold_of(hand) != null and time >= float(_knock_until.get(c, 0.0)):
-		c.grip[hand] = 0.0  # the climber's own grip check makes the hand slip
-		knocked = hand
-		_knock_until[c] = time + tuning.knock_cooldown_sec
-	else:
-		var dmg := tuning.rock_grip_damage
-		if kind == AXE:
-			dmg = tuning.axe_grip_damage
-		elif kind == GUN:
-			dmg = tuning.gun_grip_damage
-		c.grip[hand] = maxf(c.grip[hand] - dmg, 0.0)
-	hit_landed.emit(c, kind, knocked)
+	var c := climber_of(p)
+	var dmg := tuning.rock_grip_damage
+	if kind == AXE:
+		dmg = tuning.axe_grip_damage
+	elif kind == GUN:
+		dmg = tuning.gun_grip_damage
+	c.grip = maxf(c.grip - dmg, 0.0)  # at 0 on a wall, the climber slips by itself
+	if kind == AXE and p.climbing:
+		var side := signf((c.torso() - from).dot(c.right))
+		c.velocity.x += (side if side != 0.0 else 1.0) * tuning.axe_shove
+	_hit_until[p] = time + tuning.hit_cooldown_sec
+	hit_landed.emit(p, kind)
 	return true
-
-
-## The hand on the side the hit comes from, or the other one if that is free.
-func _hand_facing(c: Climber, from: Vector3) -> int:
-	var hand := Climber.Limb.LEFT_HAND if from.x < c.torso.x else Climber.Limb.RIGHT_HAND
-	if c.hold_of(hand) == null and c.hold_of(1 - hand) != null:
-		hand = 1 - hand
-	return hand
-

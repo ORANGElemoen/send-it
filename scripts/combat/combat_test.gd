@@ -4,15 +4,20 @@ extends Node3D
 ## place routes are edited. Open scenes/combat_test.tscn and press F6.
 
 const CLIMBER_SCENE := preload("res://scenes/climber.tscn")
-const HINT := "COMBAT TEST   G throw rock   V ice axe   T flare pistol\n" \
-	+ "Rock and axe on the wall: free a hand first.  Pistol: only from the ground or standing on a ledge.\n" \
-	+ "Hits on a climber drain grip, the axe knocks a hand off. Rocks and flares refill on the ground."
+const HINT := "COMBAT TEST   Left mouse throw rock   Right mouse ice axe   F flare pistol\n" \
+	+ "On the wall, throwing or swinging costs grip.  Pistol: only from the ground or a ledge.\n" \
+	+ "Hits drain grip (at 0 you slip). Rocks and flares refill on the ground."
+## Players' capsules go on this physics layer so climbing rays and rocks,
+## which look at layer 1, don't treat another climber as a wall.
+const PLAYER_LAYER := 2
 
 @onready var world: Node3D = $World
 
 var combat: Combat
 var climber: Climber
-var rival: Climber
+var player: Player
+var rival: Player
+var rival_climber: Climber
 var bot: RivalBot
 var player_combat: PlayerCombat
 var hud: Hud
@@ -23,39 +28,48 @@ var _info: Label
 
 func _ready() -> void:
 	climber = world.get_node("Climber")
+	player = world.get_node("Player")
 	hud = world.get_node("HUD")
 	_effects = world.get_node("Effects")
-	var player: Player = world.get_node("Player")
+	player.collision_layer = PLAYER_LAYER
 
 	combat = Combat.new()
 	combat.name = "Combat"
 	combat.tuning = climber.tuning
 	add_child(combat)
-	combat.register(climber)
+	combat.register(player, climber)
 
-	rival = CLIMBER_SCENE.instantiate()
+	# The rival is a second Player + Climber pair, steered by the bot.
+	rival_climber = CLIMBER_SCENE.instantiate()
+	rival_climber.name = "RivalClimber"
+	rival_climber.tuning = climber.tuning.duplicate()  # own copy: the F1 panel edits yours
+	world.add_child(rival_climber)
+	rival = Player.new()
 	rival.name = "Rival"
-	var rival_tuning: Tuning = climber.tuning.duplicate()
-	rival_tuning.infinite_grip = true  # the bot never rests, so only hits drain it
-	rival.tuning = rival_tuning
+	rival.tuning = rival_climber.tuning
+	rival.climber_path = rival_climber.get_path()
 	rival.input_enabled = false
+	rival.debug_move = Vector2.ZERO
+	rival.collision_layer = PLAYER_LAYER
+	rival.position = Vector3(combat.tuning.rival_start_x, 0.05, 4.0)
 	world.add_child(rival)
-	rival.activate(combat.tuning.rival_start_x, 0.0)
-	combat.register(rival)
+	combat.register(rival, rival_climber)
 	_tint_later(rival, Color(0.85, 0.1, 0.25, 0.55))
 
 	bot = RivalBot.new()
 	bot.name = "RivalBot"
 	add_child(bot)
-	bot.setup(rival, climber, combat, world.get("summit_height"))
+	bot.setup(rival, rival_climber, player, combat, world.get("summit_height"))
+	bot.route_x = _route_x
 	bot.summited.connect(func() -> void: hud.flash("The rival sent the route first!", Color("ff6b3d")))
-	rival.loot_picked.connect(func(item: String, _w: float, _v: int) -> void:
+	rival_climber.loot_picked.connect(func(item: String, _w: float, _v: int) -> void:
 		hud.flash("The rival grabbed the %s" % item, Color("ff6b3d")))
+	rival_climber.slipped.connect(func() -> void: hud.flash("The rival slipped!", Color("f2c14e")))
 
 	player_combat = PlayerCombat.new()
 	player_combat.name = "PlayerCombat"
 	add_child(player_combat)
-	player_combat.setup(combat, climber, player, hud.flash)
+	player_combat.setup(combat, player, climber, hud.flash)
 
 	player_combat.fired.connect(_on_fired)
 	combat.hit_landed.connect(_on_hit)
@@ -68,19 +82,31 @@ func _process(_delta: float) -> void:
 		player_combat.ammo, combat.tuning.gun_ammo, HINT]
 
 
-func _on_hit(target: Climber, kind: StringName, knocked: int) -> void:
-	var pos := Combat.body_pos(target) + Vector3(0, 0.3, 0.1)
-	_puff(pos, Color("ff6b3d") if kind == Combat.AXE else Color("c9a27e"))
+## Middle of the hand holds about 2 m above p (the route up the test wall),
+## aiming for the ledge on the way so the rival can rest there.
+func _route_x(p: Player) -> float:
+	var y := p.global_position.y
+	if y > 4.5 and y < 6.5:
+		return -0.6
+	var sum := 0.0
+	var n := 0
+	for node in get_tree().get_nodes_in_group("holds"):
+		var pos := (node as Hold).global_position
+		if (node as Hold).for_hands() and absf(pos.x) < 0.95 and absf(pos.y - y - 2.0) < 0.6:
+			sum += pos.x
+			n += 1
+	return sum / n if n > 0 else p.global_position.x
+
+
+func _on_hit(target: Player, kind: StringName) -> void:
+	_puff(Combat.body_pos(target) + Vector3(0, 0.3, 0.1), Color("ff6b3d") if kind == Combat.AXE else Color("c9a27e"))
 	var who := "Rival" if target == rival else "You"
-	if knocked >= 0:
-		hud.flash("%s: %s knocked off!" % [who, Climber.LIMB_NAMES[knocked].to_lower()], Color("ff6b3d"))
-	else:
-		var what := "a rock"
-		if kind == Combat.AXE:
-			what = "the ice axe"
-		elif kind == Combat.GUN:
-			what = "a flare"
-		hud.flash("%s got hit by %s" % [who, what], Color("f2c14e"))
+	var what := "a rock"
+	if kind == Combat.AXE:
+		what = "the ice axe"
+	elif kind == Combat.GUN:
+		what = "a flare"
+	hud.flash("%s got hit by %s" % [who, what], Color("f2c14e"))
 
 
 ## A short-lived orange tracer from the pistol to where the shot went.
@@ -103,7 +129,7 @@ func _on_fired(from: Vector3, to: Vector3, hit: bool) -> void:
 		hud.flash("Missed", Color("fff3e0"))
 
 
-func _on_blocked(target: Climber, reason: String) -> void:
+func _on_blocked(target: Player, reason: String) -> void:
 	if reason == "grace" and target == rival:
 		hud.flash("Rival just landed: can't be hit yet", Color("fff3e0"))
 

@@ -1,13 +1,13 @@
 class_name ThrownRock
 extends MeshInstance3D
-## A thrown rock: flies on a ballistic arc and hits the first climber it
-## passes close to (except whoever threw it).
+## A thrown rock: flies on a ballistic arc and hits the first player it passes
+## close to (except whoever threw it). Stops when it hits rock or the ground.
 
 const LIFETIME := 5.0
 const COLOR := Color("8a5a44")
 
 var velocity := Vector3.ZERO
-var thrower: Climber = null
+var thrower: Player = null
 var combat: Combat
 
 var _age := 0.0
@@ -28,16 +28,19 @@ func _physics_process(delta: float) -> void:
 	velocity.y -= combat.tuning.rock_gravity * delta
 	var from := global_position
 	var to := from + velocity * delta
-	global_position = to
-	for c in combat.climbers():
-		if c == thrower or not c.active:
+	for p in combat.players():
+		if p == thrower:
 			continue
-		if _segment_distance(from, to, Combat.body_pos(c)) < combat.tuning.rock_hit_radius:
-			combat.hit(c, Combat.ROCK, from)
+		if _segment_distance(from, to, Combat.body_pos(p)) < combat.tuning.rock_hit_radius:
+			combat.hit(p, Combat.ROCK, from)
 			queue_free()
 			return
-	if to.y < -0.2 or to.z < -0.1 or _age > LIFETIME:
+	# Players' capsules are on another layer, so this only finds the world.
+	var query := PhysicsRayQueryParameters3D.create(from, to, 1)
+	if not get_world_3d().direct_space_state.intersect_ray(query).is_empty() or _age > LIFETIME:
 		queue_free()
+		return
+	global_position = to
 
 
 static func _segment_distance(a: Vector3, b: Vector3, p: Vector3) -> float:
