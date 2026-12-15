@@ -33,9 +33,10 @@ var _steel_dark: StandardMaterial3D
 
 ## Switches to another axe's colours, rebuilding the meshes if already shown.
 func set_look(item_id: StringName) -> void:
-	if item_id == look:
+	var next: StringName = item_id if LOOKS.has(item_id) else &""
+	if next == look:
 		return
-	look = item_id if LOOKS.has(item_id) else &""
+	look = next
 	if is_inside_tree():
 		for c in get_children():
 			c.free()

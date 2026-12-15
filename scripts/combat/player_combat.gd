@@ -70,6 +70,8 @@ func setup(rules: Combat, player_climber: Climber, ground_player: Player, flash:
 func equip(item_id: StringName) -> bool:
 	if ALIASES.get(item_id, item_id) == ICE_AXE:
 		axe_item = item_id if item_id != &"ice_axe" else ICE_AXE
+		if wielder != null and wielder.axe != null:
+			wielder.axe.set_look(axe_item)  # steel and titanium axes have their own colours
 	item_id = ALIASES.get(item_id, item_id)
 	var known := item_id in [&"", ICE_AXE, ROCK, FLARE_PISTOL]
 	if not known:
