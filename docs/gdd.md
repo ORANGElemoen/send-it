@@ -143,34 +143,46 @@ buy, barter and gamble, then ride a van out to the open world. Separate scene fr
 ## 7. World [Brief]
 Sandstone walls and spires, ravines, arches, caves, abandoned climbing camps, cliffside bridges,
 old lifts, lookout posts, summit platforms. Open and interconnected, with visible landmarks.
-- [Built] One open world: every stage is reachable on foot from the start with no loading or
-  cutscenes (the smoke test walks it). Floating icons (the same as on the compass) show the way and the distance.
-- [Suggestion] Prototype world: one compact canyon (about 150 m across) with three walls of
-  rising difficulty and one extraction tower, not an open world.
-- [Built] **Map stages** (`scenes/map/`, one scene per stage, placed in `map_stages.tscn`):
-  | Key | Stage | What it is |
-  |---|---|---|
-  | 1 | Abandoned Camp | Old climbers' camp (not the Base Camp hub): tents, campfire, crates to hop up to a lookout deck. Most loot spots, all low tier. |
-  | 2 | Boulder Field | Jumping line over rock pillars up to Lookout Rock (3.7 m); a riskier sprint-jump line to a rare loot spot. |
-  | 3 | Practice Slab | Easy wall, 9 m, rest ledge halfway. Walking ramp to the top. |
-  | 4 | Red Spire | Medium wall, 17 m stepped spire, rest ledges at 5.5 and 11.5 m. Ramp at the back to the 6 m shoulder. |
-  | 5 | Extraction Tower | Hard wall, 30 m, rest ledges every 8 m, landing pad and orange smoke beacon on top. Standing on top ends the run (extraction). |
-  Ctrl + 1-5 teleport there for testing (plain 1-5 are the hotbar), Ctrl + 6 to the tower summit (doesn't count as extracting), 0 back
-  to the start. No signs or banners: the compass names the place you face. Every rock is climbable with the new
-  climbing; posts, poles and tents are in `no_climb`. Each route is a `ClimbFace`
-  (group `climb_faces`: grade, height, extraction flag) that fills itself with holds by grade:
-  easy = close jugs and edges, medium = edges with some crimps and slopers, hard = far-apart
-  crimps and slopers with a rest jug every 6 m. Rest ledges sit on the route line. Only the top
-  of the Extraction Tower extracts. Loot positions are `Marker3D`s in group `loot_spots` with a
-  `tier` (1-3); `MapKit.LOOT` says which items each tier holds.
-- [Suggestion] Stage placement makes a loop: start wall in the middle, easy and medium walls to
-  the sides, loot-rich but flat areas behind, extraction tower at the far end so you have to cross
-  the map with your pack.
+- [Built] **One 1 km x 1 km world** (`scripts/map/world_terrain.gd`, the Terrain node in
+  `main.tscn`), built from one height function in 100 m chunks, about 4 s to load:
+  - **The valley:** rolling ground, flat around the start wall, forest patches.
+  - **The mountain** in the middle, four levels, each ringed by a cliff: Lower Shelf 30 m,
+    Middle Terraces 75 m, High Camp 125 m, Summit 170 m. The upper levels lean north-east, so
+    it's gentler on one side. Walking trails go up to the shelf and to the terraces; **above the
+    terraces you can only climb** (the smoke test checks this by walking the whole map).
+  - **The ridge** all round the edge: 190 m jagged cliffs, too much bare rock to climb out, and
+    invisible no-climb walls behind the crest. Thick forest along its foot (trunks are solid) so
+    the edge is a slog, not a running track.
+  - **Three caves** in the ridge (`cave.gd`): a tunnel, a lit chamber with loot, and a 39 m
+    climbing shaft up the back wall to a crystal grotto with rare loot.
+  - Forest: about 12,000 MegaKit pines and broadleaf trees with ferns, grass, flowers and
+    mushrooms underneath; past 160 m they swap to cheap cone stand-ins.
+- [Built] **Stages and routes** (`scenes/map/`, placed in `map_stages.tscn`; the terrain
+  flattens itself under each one, so moving a stage in the editor just works):
+  | Ctrl + | Stage | Where | What it is |
+  |---|---|---|---|
+  | 1 | Practice Slab | Valley | Easy 9 m wall near the start, ramp to its top. |
+  | 2 | Abandoned Camp | Lower Shelf | Old climbers' camp: tents, crates up to a lookout deck, lots of common loot. |
+  | 3 | Boulder Field | Lower Shelf | Jumping line over pillars, risky sprint line to rare loot. |
+  | 4 | Red Spire | Middle Terraces | Medium 17 m spire, ramp at the back to its shoulder. |
+  | 5 | Lookout Hut | High Camp | Ranger's hut, the best loot outside the caves. Climb-only. |
+  | 6 | Extraction Tower | Summit | Hard 30 m tower; topping it out ends the run. Ctrl+6 drops you on top just to look (doesn't extract). |
+  | 7-9 | Echo Cave, Ember Grotto, Deep Hollow | Ridge foot | Caves. |
+  Climbing routes up the cliff bands (`route_wall.gd`: a buttress with holds for its grade, a
+  rest ledge every 8 m, its top level with the plateau): Shelf Route (easy, 28 m, valley to
+  shelf), Terrace Crack (medium, 46 m), High Wall (medium, 49 m), Summit Headwall (hard, 45 m).
+  Ctrl+0 goes back to the start. No signs or banners: the compass names the place you face, and a
+  floating icon with the distance (the same as on the compass) shows places within 450 m. Each route is a `ClimbFace` (group `climb_faces`) that fills itself with
+  holds by grade; rivals wait at every route but the extraction. Loot positions are `Marker3D`s
+  in group `loot_spots` with a `tier` (1-3); `MapKit.LOOT` says what each tier holds.
+- [Suggestion] Next for the world: a map screen (M) with your position, a few rope bridges
+  between terraces, water (a stream and a waterfall off the shelf), wildlife and wind sounds,
+  and weather that makes the high levels harder.
 
 ## 8. Art direction [Brief]
-- [Built] The whole map is one flat floor that runs out past the haze, closed off by a ring of
-  giant terraced cliffs about 110 m out (no invisible edge). `cliff_radius` and `cliff_height`
-  are on the Canyon node.
+- [Built] The start wall and the boulders round it come from `canyon.gd` (with `open_world` on,
+  it skips its old ring of cliffs and mesas); everything else is the WorldTerrain. Warm sandstone
+  cliffs banded by height, olive valley floor, sandy plateaus, light haze so the far ridge shows.
 - [Built] Canyon dressed with a subset of Quaternius' Stylized Nature MegaKit (CC0): boulders
   framing the wall and canyon sides, distant mesas, dead and twisted trees, grass, plants and a
   path of stones; the wall uses the kit's desert rock texture.

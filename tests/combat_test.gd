@@ -33,8 +33,9 @@ func _run() -> void:
 	_c = main.get_node("Climber")
 	_pc = _world.player_combat
 	_combat = _world.combat
-	_check(_world.bots.size() == 3, "a rival at each wall except the extraction (%d)" % _world.bots.size())
-	_check(_combat.climbers().size() == 4, "you and the rivals are registered")
+	var faces := get_nodes_in_group("climb_faces").size()
+	_check(_world.bots.size() == faces, "a rival at the start wall and each route except the extraction (%d)" % _world.bots.size())
+	_check(_combat.climbers().size() == faces + 1, "you and the rivals are registered")
 	_player.debug_move = Vector2.ZERO
 	_combat.tuning.rival_start_delay = 0.0
 
@@ -46,9 +47,9 @@ func _run() -> void:
 		_check(bot.started, "rival %d wakes up when you come near" % other)
 		await _until(func() -> bool: return bot.finished, 120 * 120)
 		_check(bot.finished, "rival %d climbs its route (y %.1f of %.1f)" % [other, bot.body.global_position.y, bot.height])
-		_put(Vector3(0, 0.05, 60.0) if other != 0 else Vector3(0, 0.05, 80.0))
+		_put(Vector3(0, 0.05, 50.0) if other != 0 else Vector3(0, 0.05, 60.0))
 		await _frames(30)
-		_check(not bot.started and bot.body.global_position.y < 0.5, "rival %d goes back when you leave" % other)
+		_check(not bot.started and bot.body.global_position.y < bot.foot.y + 0.5, "rival %d goes back when you leave" % other)
 
 	# You can climb every stage wall with your own grip, tower included.
 	_combat.tuning.rival_wake_range = 0.0
@@ -142,7 +143,7 @@ func _run() -> void:
 	await _rival_up(3.0)
 	_check(_rival.active, "rival is on the wall")
 	_put(_bot.body.global_position * Vector3(1, 0, 1) + Vector3(0, 0.05, 4.0))
-	await _frames(20)
+	await _frames(240)  # the camera eases over from wherever you were
 	inv.select_slot(gun_slot)
 	_check(_pc.equipped == &"flare_pistol" and _pc.wielder.holding == AxeWielder.PISTOL and not _pc.wielder.axe.visible,
 		"picking its belt slot puts the flare pistol in your hand")
@@ -227,7 +228,7 @@ func _climb_face(main: Node, face: ClimbFace) -> void:
 	guide.set_physics_process(false)
 	guide.climber = _c
 	guide.body = _player
-	guide.foot = Vector3(face.global_position.x, 0, face.global_position.z)
+	guide.foot = face.global_position
 	guide.out = out
 	guide.height = face.height
 	var rig: CameraRig = main.get_node("CameraRig")

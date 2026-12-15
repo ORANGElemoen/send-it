@@ -59,8 +59,7 @@ func _start(player: Player) -> void:
 	for node in get_tree().get_nodes_in_group("climb_faces"):
 		var face := node as ClimbFace
 		if not face.is_extraction:
-			var foot := face.global_position
-			_add_rival(face.route_name, Vector3(foot.x, 0, foot.z), face.global_basis.z.normalized(), face.height)
+			_add_rival(face.route_name, face.global_position, face.global_basis.z.normalized(), face.height)
 	_scatter_pickups(player)
 
 
@@ -70,7 +69,7 @@ func _scatter_pickups(player: Player) -> void:
 	var feet: Array[Array] = [[Vector3.ZERO, Vector3.BACK]]
 	for node in get_tree().get_nodes_in_group("climb_faces"):
 		var face := node as ClimbFace
-		feet.append([Vector3(face.global_position.x, 0, face.global_position.z), face.global_basis.z.normalized()])
+		feet.append([face.global_position, face.global_basis.z.normalized()])
 	var flares_left := 2
 	for f in feet:
 		var foot: Vector3 = f[0]
@@ -92,7 +91,7 @@ func _add_pickup(player: Player, item_id: StringName, at: Vector3, respawn: floa
 	p.name = "%s%d" % [String(item_id).capitalize().replace(" ", ""), pickups.size() + 1]
 	add_child(p)
 	# Sit on whatever ground is there.
-	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 30.0, at + Vector3.DOWN * 5.0, 1))
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 6.0, at + Vector3.DOWN * 8.0, 1))
 	p.global_position = hit["position"] if not hit.is_empty() else at
 	pickups.append(p)
 

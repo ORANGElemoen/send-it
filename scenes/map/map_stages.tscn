@@ -1,26 +1,75 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/map/map_stages.gd" id="1_stages"]
-[ext_resource type="PackedScene" path="res://scenes/map/stage_abandoned_camp.tscn" id="2_abandoned_camp"]
-[ext_resource type="PackedScene" path="res://scenes/map/stage_boulder_field.tscn" id="3_boulder_field"]
-[ext_resource type="PackedScene" path="res://scenes/map/stage_practice_slab.tscn" id="4_practice_slab"]
-[ext_resource type="PackedScene" path="res://scenes/map/stage_red_spire.tscn" id="5_red_spire"]
-[ext_resource type="PackedScene" path="res://scenes/map/stage_extraction_tower.tscn" id="6_extraction_tower"]
+[ext_resource type="PackedScene" path="res://scenes/map/stage_practice_slab.tscn" id="2_slab"]
+[ext_resource type="PackedScene" path="res://scenes/map/stage_abandoned_camp.tscn" id="3_camp"]
+[ext_resource type="PackedScene" path="res://scenes/map/stage_boulder_field.tscn" id="4_boulder"]
+[ext_resource type="PackedScene" path="res://scenes/map/stage_red_spire.tscn" id="5_spire"]
+[ext_resource type="PackedScene" path="res://scenes/map/stage_lookout_hut.tscn" id="6_hut"]
+[ext_resource type="PackedScene" path="res://scenes/map/stage_extraction_tower.tscn" id="7_tower"]
+[ext_resource type="Script" path="res://scripts/map/route_wall.gd" id="8_route"]
 
 [node name="MapStages" type="Node3D"]
 script = ExtResource("1_stages")
 
-[node name="AbandonedCamp" parent="." instance=ExtResource("2_abandoned_camp")]
-transform = Transform3D(-0.8178, 0, 0.5755, 0, 1, 0, -0.5755, 0, -0.8178, -38, 0, 74)
+[node name="PracticeSlab" parent="." instance=ExtResource("2_slab")]
+transform = Transform3D(0.5547, 0, -0.8321, 0, 1, 0, 0.8321, 0, 0.5547, -90.00, 2.35, -60.00)
 
-[node name="BoulderField" parent="." instance=ExtResource("3_boulder_field")]
-transform = Transform3D(-0.8296, 0, -0.5584, 0, 1, 0, 0.5584, 0, -0.8296, 35, 0, 72)
+[node name="AbandonedCamp" parent="." instance=ExtResource("3_camp")]
+transform = Transform3D(0.2843, 0, 0.9587, 0, 1, 0, -0.9587, 0, 0.2843, -225.46, 30.00, -353.14)
 
-[node name="PracticeSlab" parent="." instance=ExtResource("4_practice_slab")]
-transform = Transform3D(0.4347, 0, 0.9006, 0, 1, 0, -0.9006, 0, 0.4347, -58, 0, -8)
+[node name="BoulderField" parent="." instance=ExtResource("4_boulder")]
+transform = Transform3D(0.0540, 0, -0.9985, 0, 1, 0, 0.9985, 0, 0.0540, 241.29, 30.00, -406.95)
 
-[node name="RedSpire" parent="." instance=ExtResource("5_red_spire")]
-transform = Transform3D(0.4347, 0, -0.9006, 0, 1, 0, 0.9006, 0, 0.4347, 58, 0, -8)
+[node name="RedSpire" parent="." instance=ExtResource("5_spire")]
+transform = Transform3D(-0.6399, 0, 0.7685, 0, 1, 0, -0.7685, 0, -0.6399, -85.60, 75.00, -534.59)
 
-[node name="ExtractionTower" parent="." instance=ExtResource("6_extraction_tower")]
-transform = Transform3D(-1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, -1.0000, 0, 0, 84)
+[node name="LookoutHut" parent="." instance=ExtResource("6_hut")]
+transform = Transform3D(-0.4854, 0, -0.8743, 0, 1, 0, 0.8743, 0, -0.4854, 108.69, 125.00, -503.13)
+
+[node name="ExtractionTower" parent="." instance=ExtResource("7_tower")]
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 55.00, 170.00, -482.00)
+
+[node name="ShelfRoute" type="Node3D" parent="."]
+transform = Transform3D(0.9483, 0, 0.3175, 0, 1, 0, -0.3175, 0, 0.9483, -72.40, 2.06, -203.74)
+script = ExtResource("8_route")
+stage_name = "Shelf Route"
+blurb = "Easy climb, 27 m"
+radius = 8.0
+seed_value = 21
+route_name = "Shelf Route"
+grade = 1
+height = 27.9
+
+[node name="TerraceCrack" type="Node3D" parent="."]
+transform = Transform3D(0.8130, 0, -0.5823, 0, 1, 0, 0.5823, 0, 0.8130, 127.37, 29.24, -297.90)
+script = ExtResource("8_route")
+stage_name = "Terrace Crack"
+blurb = "Medium climb, 45 m"
+radius = 8.0
+seed_value = 22
+route_name = "Terrace Crack"
+grade = 2
+height = 45.8
+
+[node name="HighWall" type="Node3D" parent="."]
+transform = Transform3D(0.7444, 0, 0.6677, 0, 1, 0, -0.6677, 0, 0.7444, -21.80, 76.02, -396.11)
+script = ExtResource("8_route")
+stage_name = "High Wall"
+blurb = "Medium climb, 48 m"
+radius = 8.0
+seed_value = 23
+route_name = "High Wall"
+grade = 2
+height = 49.0
+
+[node name="SummitHeadwall" type="Node3D" parent="."]
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 55.00, 125.21, -438.93)
+script = ExtResource("8_route")
+stage_name = "Summit Headwall"
+blurb = "Hard climb, 44 m"
+radius = 8.0
+seed_value = 24
+route_name = "Summit Headwall"
+grade = 3
+height = 44.8
