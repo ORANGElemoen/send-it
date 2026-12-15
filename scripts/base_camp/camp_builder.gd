@@ -19,6 +19,10 @@ const BOULDER_POS := Vector3(0, 0, -24)
 const BOULDER_SIZE := Vector3(8, 4, 5)
 const VAN_POS := Vector3(21, 0, 15)
 const PLAZA_RADIUS := 15.0
+## Heights of surfaces on the MegaKit models (measured), for putting things on them.
+const BENCH_SEAT := 0.5
+const STALL_COUNTER := 0.83
+const TABLE_TOP := 0.81
 const RING_RADIUS := 44.0
 
 const TIMBER := Color("a8714a")
@@ -99,12 +103,16 @@ func _campfire() -> void:
 		var a := TAU * i / 5.0 + 0.3
 		var pos := Vector3(sin(a), 0, cos(a)) * 3.5
 		_asset(PROPS + "Bench.gltf", pos, a, Vector3(0.8, 1.0, 1.0), "box")
-		_asset(PROPS + "Mug.gltf", pos + Vector3(sin(a + 0.5), 0, cos(a + 0.5)) * 0.9 + Vector3(0, 0.0, 0), a, Vector3.ONE, "")
+		if i % 2 == 0:
+			# A mug left on the seat.
+			_asset(PROPS + "Mug.gltf", pos + Vector3(cos(a), 0, -sin(a)) * 0.7 + Vector3(0, BENCH_SEAT, 0), a, Vector3.ONE, "")
 	for i in 3:
 		var a := TAU * i / 3.0 + 1.0
 		_asset(PROPS + "Stool.gltf", Vector3(sin(a), 0, cos(a)) * 5.2, a, Vector3.ONE, "box")
-	_asset(PROPS + "Anvil_Log.gltf", Vector3(-4.2, 0, 3.2), 0.4, Vector3.ONE * 0.8, "box")
-	_asset(PROPS + "Axe_Bronze.gltf", Vector3(-4.2, 0.92, 3.2), 0.4, Vector3.ONE, "").rotation.z = 0.9
+	# Firewood stacked by the fire.
+	for i in 5:
+		var wood := _cylinder(0.09, 0.9, Vector3(-4.0 + (i % 3) * 0.19 + (i / 3) * 0.095, 0.09 + (i / 3) * 0.165, 3.2), TIMBER_DARK)
+		wood.rotation.x = PI * 0.5
 	_asset(PROPS + "Bucket_Wooden_1.gltf", Vector3(1.6, 0, 1.6), 0.0, Vector3.ONE * 1.2, "")
 	var light := OmniLight3D.new()
 	light.position = Vector3(0, 1.0, 0)
@@ -169,32 +177,32 @@ func _gear_loft(at: Vector3) -> void:
 	for z in [-1.0, 1.0]:
 		_asset(PROPS + "Stall_Empty.gltf", at + Vector3(2.0, 0, z), PI * 0.5, Vector3(1.1, 1.1, 1.1), "box")
 	# Gear on the counters.
-	_asset(PROPS + "Rope_2.gltf", at + Vector3(2.0, 1.02, -1.4), 0.0, Vector3.ONE * 0.6, "")
-	_asset(PROPS + "Rope_1.gltf", at + Vector3(2.0, 1.02, -0.6), 0.5, Vector3.ONE * 0.8, "")
-	_asset(PROPS + "Pouch_Large.gltf", at + Vector3(2.0, 1.02, 0.7), 0.3, Vector3.ONE * 1.4, "")
-	_asset(PROPS + "Bag.gltf", at + Vector3(2.0, 1.02, 1.4), 1.2, Vector3.ONE * 0.6, "")
-	# Racks of tools against the tent front.
-	var rack := _asset(PROPS + "Peg_Rack.gltf", at + Vector3(0.45, 1.9, 0), PI * 0.5, Vector3.ONE * 1.4, "")
-	rack.rotation.y = PI * 0.5
-	_asset(PROPS + "Pickaxe_Bronze.gltf", at + Vector3(0.5, 1.5, -0.4), PI * 0.5, Vector3.ONE, "")
-	_asset(PROPS + "Axe_Bronze.gltf", at + Vector3(0.5, 1.6, 0.5), PI * 0.5, Vector3.ONE, "").rotation.x = -1.2
-	_asset(PROPS + "Barrel.gltf", at + Vector3(1.0, 0, 3.0), 0.0, Vector3.ONE, "hull")
-	_asset(PROPS + "Barrel_Apples.gltf", at + Vector3(1.9, 0, 3.2), 1.0, Vector3.ONE, "hull")
-	_asset(PROPS + "Crate_Wooden.gltf", at + Vector3(1.2, 0, -3.3), 0.2, Vector3.ONE * 0.9, "box")
-	_asset(PROPS + "Crate_Wooden.gltf", at + Vector3(1.2, 1.05, -3.3), 0.6, Vector3.ONE * 0.7, "box")
-	_asset(PROPS + "Chest_Wood.gltf", at + Vector3(2.2, 0, -3.2), -0.3, Vector3.ONE, "box")
-	_sign("JUNIPER'S GEAR LOFT", at + Vector3(0.55, 3.55, 0), PI * 0.5, 64)
+	# Gear on the counters.
+	var counter := STALL_COUNTER * 1.1
+	_asset(PROPS + "Rope_2.gltf", at + Vector3(2.0, counter, -1.4), 0.0, Vector3.ONE * 0.6, "")
+	_asset(PROPS + "Rope_1.gltf", at + Vector3(2.0, counter, -0.6), 0.5, Vector3.ONE * 0.8, "")
+	_asset(PROPS + "Pouch_Large.gltf", at + Vector3(2.0, counter, 0.7), 0.3, Vector3.ONE * 1.4, "")
+	_asset(PROPS + "Bag.gltf", at + Vector3(2.0, counter, 1.4), 1.2, Vector3.ONE * 0.6, "")
+	_asset(PROPS + "Pickaxe_Bronze.gltf", at + Vector3(2.05, counter + 0.07, 0.05), PI * 0.5, Vector3.ONE * 0.8, "").rotation.z = PI * 0.5
+	# Stock out front: barrels side by side, crates stacked square on each other.
+	_asset(PROPS + "Barrel.gltf", at + Vector3(1.2, 0, 2.9), 0.0, Vector3.ONE, "hull")
+	_asset(PROPS + "Barrel_Apples.gltf", at + Vector3(2.0, 0, 3.0), 1.0, Vector3.ONE, "hull")
+	var crate := _asset(PROPS + "Crate_Wooden.gltf", at + Vector3(1.2, 0, -3.1), 0.0, Vector3.ONE * 0.9, "box")
+	_stack_on(crate, PROPS + "Crate_Wooden.gltf", 0.15, Vector3.ONE * 0.75, "box")
+	_asset(PROPS + "Crate_Wooden.gltf", at + Vector3(1.2, 0, -4.15), 0.05, Vector3.ONE * 0.9, "box")
+	_asset(PROPS + "Chest_Wood.gltf", at + Vector3(2.4, 0, -3.6), -0.2, Vector3.ONE, "box")
+	_signboard("JUNIPER'S GEAR LOFT", at + Vector3(3.0, 0, 4.7), PI * 0.5 - 0.5, 2.6, true)
 	_lamp(at + Vector3(2.2, 2.6, 0))
 
 
 func _route_board(at: Vector3) -> void:
 	for x in [-1.7, 1.7]:
-		_cylinder(0.1, 3.3, at + Vector3(x, 1.65, 0), TIMBER_DARK, true)
+		_cylinder(0.1, 3.7, at + Vector3(x, 1.85, 0), TIMBER_DARK, true)
 	_box(Vector3(3.4, 2.0, 0.12), at + Vector3(0, 1.8, 0), TIMBER)
 	_box(Vector3(3.6, 0.1, 0.14), at + Vector3(0, 2.84, 0), TIMBER_DARK)
 	_box(Vector3(3.6, 0.1, 0.14), at + Vector3(0, 0.76, 0), TIMBER_DARK)
 	# A little shingle roof over the board.
-	var roof := _box(Vector3(4.2, 0.08, 1.1), at + Vector3(0, 3.25, 0.25), CORAL)
+	var roof := _box(Vector3(4.2, 0.08, 1.1), at + Vector3(0, 3.62, 0.25), CORAL)
 	roof.rotation.x = 0.35
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
@@ -202,13 +210,14 @@ func _route_board(at: Vector3) -> void:
 		var note := _box(Vector3(0.5, 0.6, 0.02), at + Vector3(-1.25 + (i % 5) * 0.62, 2.3 - (i / 5) * 0.8, 0.08), [CREAM, PEACH, YELLOW, Color("dfe8f0")][i % 4])
 		note.rotation.z = rng.randf_range(-0.15, 0.15)
 		_cylinder(0.025, 0.03, note.position + Vector3(0, 0.24, 0.02), CORAL).rotation.x = PI * 0.5
-	_sign("ROUTE BOARD", at + Vector3(0, 3.6, 0.3), 0.0, 56)
+	_plank("ROUTE BOARD", at + Vector3(0, 3.2, 0.0), 0.0, 3.3, 0.55)
 	_asset(PROPS + "Lantern_Wall.gltf", at + Vector3(1.8, 2.3, 0.1), 0.0, Vector3.ONE * 0.6, "")
 	_asset(PROPS + "Table_Large.gltf", at + Vector3(-3.6, 0, 1.4), 0.4, Vector3.ONE * 0.7, "box")
-	_asset(PROPS + "Scroll_1.gltf", at + Vector3(-3.6, 0.58, 1.4), 0.9, Vector3.ONE * 1.5, "")
-	_asset(PROPS + "Candle_1.gltf", at + Vector3(-3.2, 0.58, 1.2), 0.0, Vector3.ONE * 1.5, "")
-	_asset(PROPS + "Coin_Pile.gltf", at + Vector3(-4.0, 0.58, 1.6), 0.0, Vector3.ONE * 1.5, "")
-	_lamp(at + Vector3(0, 3.0, 0.6))
+	var table := TABLE_TOP * 0.7
+	_asset(PROPS + "Scroll_1.gltf", at + Vector3(-3.6, table, 1.4), 0.9, Vector3.ONE * 1.5, "")
+	_asset(PROPS + "Candle_1.gltf", at + Vector3(-3.2, table, 1.2), 0.0, Vector3.ONE * 1.5, "")
+	_asset(PROPS + "Coin_Pile.gltf", at + Vector3(-4.0, table, 1.6), 0.0, Vector3.ONE * 1.5, "")
+	_lamp(at + Vector3(0, 3.5, 0.6))
 
 
 ## A market cart with a striped awning, a dice table, coins and stools.
@@ -235,7 +244,10 @@ func _dice_stall(at: Vector3) -> void:
 		_asset(PROPS + "Stool.gltf", at + Vector3(-3.2, 0, z), 0.0, Vector3.ONE, "box")
 	_asset(PROPS + "Barrel.gltf", at + Vector3(-0.8, 0, 2.9), 0.0, Vector3.ONE, "hull")
 	_asset(PROPS + "Chest_Wood.gltf", at + Vector3(0.9, 0, -2.6), 0.3, Vector3.ONE * 0.8, "box")
-	_sign("LUCKY RAY'S DICE", at + Vector3(-2.95, 3.2, 0), -PI * 0.5, 56)
+	# Name plank hanging from the front of the awning on two ropes.
+	_plank("LUCKY RAY'S DICE", at + Vector3(-3.0, 1.95, 0), -PI * 0.5, 2.6, 0.5)
+	for z in [-1.0, 1.0]:
+		_rope(at + Vector3(-3.0, 2.2, z), at + Vector3(-2.95, 2.42, z))
 	_lamp(at + Vector3(-2.9, 2.5, 1.9))
 	_lamp(at + Vector3(-2.9, 2.5, -1.9))
 
@@ -249,7 +261,7 @@ func _camp_boulder() -> void:
 	# Crash pads in front (flat, no collision).
 	for i in 3:
 		_box(Vector3(1.8, 0.12, 1.3), BOULDER_POS + Vector3(-2.2 + i * 2.2, 0.06, BOULDER_SIZE.z * 0.5 + 0.9), [TEAL, CORAL, LAVENDER][i])
-	_sign("CAMP BOULDER  V0", BOULDER_POS + Vector3(0, 0.9, BOULDER_SIZE.z * 0.5 + 0.03), 0.0, 64)
+	_signboard("CAMP BOULDER  V0", BOULDER_POS + Vector3(-BOULDER_SIZE.x * 0.5 - 0.6, 0, BOULDER_SIZE.z * 0.5 + 2.0), 0.25, 2.8, false)
 
 
 func _van_and_road() -> void:
@@ -282,15 +294,21 @@ func _van_and_road() -> void:
 	for z in [-0.7, 0.7]:
 		_cylinder(0.12, 0.04, v + Vector3(2.53, 1.1, z), Color("fff2c0")).rotation.z = PI * 0.5  # headlights
 	# Gear waiting to be loaded, and fences along the road.
-	_asset(PROPS + "Crate_Wooden.gltf", v + Vector3(-3.6, 0, 1.6), 0.3, Vector3.ONE * 0.8, "box")
-	_asset(PROPS + "Crate_Wooden.gltf", v + Vector3(-3.4, 0.95, 1.5), 0.9, Vector3.ONE * 0.6, "box")
+	var crate := _asset(PROPS + "Crate_Wooden.gltf", v + Vector3(-3.6, 0, 1.6), 0.0, Vector3.ONE * 0.8, "box")
+	_stack_on(crate, PROPS + "Crate_Wooden.gltf", 0.12, Vector3.ONE * 0.65, "box")
 	_asset(PROPS + "Barrel.gltf", v + Vector3(-4.6, 0, 1.0), 0.0, Vector3.ONE, "hull")
 	_asset(PROPS + "Bag.gltf", v + Vector3(-4.4, 0, 2.3), 2.0, Vector3.ONE * 0.8, "")
 	for i in 8:
 		for z in [-1.0, 1.0]:
 			_asset(VILLAGE + ("Prop_WoodenFence_Single.gltf" if i % 3 == 0 else "Prop_WoodenFence_Extension1.gltf"),
 				Vector3(v.x + 4.5 + i * 2.05, 0, v.z + z * 3.0), 0.0, Vector3.ONE, "")
-	_sign("CANYON SHUTTLE", v + Vector3(0, 3.9, 0), 0.0, 64)
+	# Name painted on both sides of the van.
+	for side in [-1.0, 1.0]:
+		var paint := _text("CANYON SHUTTLE", 3.4, Color("2f3550"), Color(0, 0, 0, 0))
+		paint.position = v + Vector3(0, 1.45, side * 1.115)
+		paint.rotation.y = 0.0 if side > 0.0 else PI
+		paint.outline_size = 0
+		add_child(paint)
 	# A gate where the road leaves camp, so you go by van.
 	for z in [-2.8, 2.8]:
 		_box(Vector3(0.3, 1.4, 0.3), Vector3(RING_RADIUS - 2, 0.7, VAN_POS.z + z), TIMBER_DARK, true)
@@ -529,17 +547,81 @@ func _environment() -> void:
 
 # --- Helpers --------------------------------------------------------------------
 
-func _sign(text: String, pos: Vector3, rot_y: float, font_size: int) -> void:
+func _signboard(text: String, base: Vector3, rot_y: float, width: float, posts: bool) -> void:
+	var board_y := 2.15 if posts else 1.2
+	var height := 0.55 if posts else 0.5
+	var root := Node3D.new()
+	root.position = base
+	root.rotation.y = rot_y
+	add_child(root)
+	if posts:
+		for x in [-width * 0.5 + 0.1, width * 0.5 - 0.1]:
+			_reparent(_cylinder(0.07, board_y + height * 0.5 + 0.15, Vector3(x, (board_y + height * 0.5 + 0.15) * 0.5, 0), TIMBER_DARK, true), root)
+		# A little roof keeps the paint dry.
+		var cap := _box(Vector3(width + 0.3, 0.06, 0.35), Vector3(0, board_y + height * 0.5 + 0.2, 0), CORAL)
+		_reparent(cap, root)
+	else:
+		_reparent(_cylinder(0.06, board_y, Vector3(0, board_y * 0.5, -0.06), TIMBER_DARK), root)
+	var plank := _plank(text, Vector3(0, board_y, 0), 0.0, width, height)
+	_reparent(plank, root)
+
+
+## A plank with a dark frame and painted letters on both faces. Returns its node.
+func _plank(text: String, pos: Vector3, rot_y: float, width: float, height: float) -> Node3D:
+	var root := Node3D.new()
+	root.position = pos
+	root.rotation.y = rot_y
+	add_child(root)
+	_reparent(_box(Vector3(width, height, 0.08), Vector3.ZERO, TIMBER), root)
+	for y in [-1.0, 1.0]:
+		_reparent(_box(Vector3(width + 0.06, 0.06, 0.1), Vector3(0, y * height * 0.5, 0), TIMBER_DARK), root)
+	for x in [-1.0, 1.0]:
+		_reparent(_box(Vector3(0.06, height + 0.06, 0.1), Vector3(x * width * 0.5, 0, 0), TIMBER_DARK), root)
+	for face in [1.0, -1.0]:
+		var label := _text(text, width * 0.86, CREAM, Color("4a2c1e"))
+		label.position = Vector3(0, 0, face * 0.045)
+		label.rotation.y = 0.0 if face > 0.0 else PI
+		root.add_child(label)
+	return root
+
+
+## Flat painted text (not floating, not facing the camera) about `width` metres wide.
+func _text(text: String, width: float, col: Color, outline: Color) -> Label3D:
 	var l := Label3D.new()
 	l.text = text
-	l.position = pos
-	l.rotation.y = rot_y
-	l.font_size = font_size
-	l.pixel_size = 0.01
-	l.outline_size = 14
-	l.modulate = CREAM
-	l.outline_modulate = Color("3a2030")
-	add_child(l)
+	l.font_size = 64
+	l.outline_size = 10
+	l.modulate = col
+	l.outline_modulate = outline
+	l.double_sided = false
+	l.pixel_size = width / (text.length() * 0.62 * l.font_size)
+	return l
+
+
+## Puts a model squarely on top of another one (by their bounding boxes).
+func _stack_on(below: Node3D, path: String, rot_y: float, scl: Vector3, collide: String) -> Node3D:
+	if below == null:
+		return null
+	var top := _bounds(below).end.y
+	var node := _asset(path, below.position, below.rotation.y + rot_y, scl, "")
+	if node == null:
+		return null
+	node.position.y += top - _bounds(node).position.y
+	if collide != "":
+		node.queue_free()
+		node = _asset(path, Vector3(below.position.x, node.position.y, below.position.z), below.rotation.y + rot_y, scl, collide)
+	return node
+
+
+## World-space bounding box of a model's meshes.
+func _bounds(node: Node3D) -> AABB:
+	var box := AABB(node.global_position, Vector3.ZERO)
+	var first := true
+	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		var b := mi.global_transform * mi.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	return box
 
 
 func _lamp(pos: Vector3) -> void:

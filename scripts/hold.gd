@@ -43,8 +43,14 @@ var chalked := false:
 			chalked = value
 			_update_material()
 
+## Holds further from the camera than this (m) are not drawn. The map has over a
+## thousand, and each one is its own draw call.
+const DRAW_RANGE := 60.0
+
+## Holds that look the same share one material, so the renderer can batch them.
+static var _mats := {}
+
 var _mesh: MeshInstance3D
-var _mat: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -64,11 +70,13 @@ func _build() -> void:
 	if _mesh != null:
 		_mesh.queue_free()
 	_mesh = MeshInstance3D.new()
-	_mat = StandardMaterial3D.new()
-	_mat.roughness = 0.8
+	_mesh.visibility_range_end = DRAW_RANGE
+	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	match type:
 		Type.JUG:
 			var m := SphereMesh.new()
+			m.radial_segments = 16
+			m.rings = 8
 			m.radius = 0.075
 			m.height = 0.11
 			_mesh.mesh = m
@@ -85,6 +93,8 @@ func _build() -> void:
 			_mesh.position = Vector3(0, 0, 0.025)
 		Type.SLOPER:
 			var m := SphereMesh.new()
+			m.radial_segments = 16
+			m.rings = 8
 			m.radius = 0.1
 			m.height = 0.1
 			_mesh.mesh = m
@@ -97,19 +107,24 @@ func _build() -> void:
 			_mesh.position = Vector3(0, 0, 0.03)
 	_mesh.scale *= 1.35
 	_mesh.position.z *= 1.35
-	_mesh.material_override = _mat
 	add_child(_mesh)
 	_update_material()
 
 
 func _update_material() -> void:
-	if _mat == null:
+	if _mesh == null:
 		return
-	var col: Color = COLORS[type]
-	if chalked:
-		col = col.lerp(Color.WHITE, 0.3)
-	_mat.albedo_color = col
-	# A little self-glow keeps holds readable against bright rock.
-	_mat.emission_enabled = true
-	_mat.emission = Color(1, 1, 1) if highlighted else col
-	_mat.emission_energy_multiplier = 0.9 if highlighted else 0.25
+	var key := [type, chalked, highlighted]
+	if not _mats.has(key):
+		var col: Color = COLORS[type]
+		if chalked:
+			col = col.lerp(Color.WHITE, 0.3)
+		var mat := StandardMaterial3D.new()
+		mat.roughness = 0.8
+		mat.albedo_color = col
+		# A little self-glow keeps holds readable against bright rock.
+		mat.emission_enabled = true
+		mat.emission = Color(1, 1, 1) if highlighted else col
+		mat.emission_energy_multiplier = 0.9 if highlighted else 0.25
+		_mats[key] = mat
+	_mesh.material_override = _mats[key]

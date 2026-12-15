@@ -9,6 +9,8 @@ extends Node3D
 @export_multiline var blurb: String = ""
 ## Rough size of the stage on the floor, for knowing when you are in it.
 @export_range(4, 40, 1) var radius: float = 14.0
+## Float this stage's name over it when you're far away.
+@export var show_pointer := true
 @export var seed_value: int = 1:
 	set(value):
 		seed_value = value
@@ -42,3 +44,10 @@ func spawn_local() -> Vector3:
 
 func spawn_point() -> Vector3:
 	return global_transform * spawn_local()
+
+
+## Where the terrain should be flat for this stage: Vector4(x, z, radius,
+## height) in world space. The ground under the stage by default.
+func terrain_pads() -> Array[Vector4]:
+	var p := global_position
+	return [Vector4(p.x, p.z, radius, p.y)]

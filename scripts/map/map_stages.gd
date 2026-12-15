@@ -1,10 +1,16 @@
 @tool
 class_name MapStages
 extends Node3D
-## Holds every map stage (children of this node). Floats a marker with the
-## distance over each stage (same icons as the compass), and has test teleports:
-## Ctrl + 1-5 jump to each stage, Ctrl + 6 to the extraction summit, Ctrl + 0 back to the start.
-## (Plain 1-5 pick hotbar slots.)
+## Holds every map stage (children of this node; the caves are built by the
+## terrain and join in). Floats a marker with the distance over each stage
+## (same icons as the compass), and has test teleports:
+## Ctrl + 1-5 the stages in TELEPORTS, Ctrl + 6 the extraction summit,
+## Ctrl + 7-9 the caves, Ctrl + 0 back to the start. (Plain 1-5 pick hotbar slots.)
+
+## Stages for keys 1-5, by name.
+const TELEPORTS: Array[String] = ["Practice Slab", "Abandoned Camp", "Boulder Field", "Red Spire", "Lookout Hut"]
+## Markers show for places closer than this.
+const POINTER_RANGE := 450.0
 
 @export var player_path: NodePath
 ## Optional: turns the camera to face the stage after a teleport.
@@ -12,6 +18,7 @@ extends Node3D
 
 var _player: Player
 var _start := Vector3.ZERO
+var _check_t := 0.0
 ## Floating icon and distance of each stage, so you can find your way on foot.
 var _pointers: Dictionary[MapStage, Control] = {}
 ## True after the summit teleport, until you're back near the ground, so a
@@ -28,11 +35,36 @@ func _ready() -> void:
 	_build_pointers()
 
 
+## Every stage: this node's children, then any other (the caves).
 func stages() -> Array[MapStage]:
 	var list: Array[MapStage] = []
 	for child in get_children():
 		if child is MapStage:
 			list.append(child)
+	if is_inside_tree():
+		for node in get_tree().get_nodes_in_group("map_stages"):
+			if node is MapStage and not list.has(node):
+				list.append(node)
+	return list
+
+
+func stage_named(stage_name: String) -> MapStage:
+	for s in stages():
+		if s.stage_name == stage_name:
+			return s
+	return null
+
+
+## What keys 1-5 and 7-9 go to, in order: the TELEPORTS stages, then the caves.
+func teleport_list() -> Array[MapStage]:
+	var list: Array[MapStage] = []
+	for n in TELEPORTS:
+		var s := stage_named(n)
+		if s != null:
+			list.append(s)
+	for s in stages():
+		if s is Cave:
+			list.append(s)
 	return list
 
 
@@ -45,11 +77,12 @@ func stage_at(pos: Vector3) -> MapStage:
 	return null
 
 
-## Teleport the player for testing. index 0-4 = stages, -1 = back to the start.
+## Teleport the player for testing: an index into teleport_list(), or -1 for
+## back to the start.
 func teleport(index: int) -> void:
 	if _player == null or _player.climbing:
 		return
-	var list := stages()
+	var list := teleport_list()
 	var target := _start
 	var facing := 0.0
 	if index >= 0 and index < list.size():
@@ -87,13 +120,26 @@ func is_extraction_top(pos: Vector3) -> bool:
 	return false
 
 
+func _extraction_height() -> float:
+	for node in get_tree().get_nodes_in_group("climb_faces"):
+		var face := node as ClimbFace
+		if face != null and face.is_extraction:
+			return face.top_point().y
+	return 0.0
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if Engine.is_editor_hint() or not (event is InputEventKey) or not event.pressed or event.echo \
 			or not (event as InputEventKey).ctrl_pressed:
 		return
-	var key := (event as InputEventKey).keycode
+	var key_event := event as InputEventKey
+	if not key_event.ctrl_pressed:
+		return  # plain number keys are the hotbar
+	var key := key_event.keycode
 	if key >= KEY_1 and key <= KEY_5:
 		teleport(key - KEY_1)
+	elif key >= KEY_7 and key <= KEY_9:
+		teleport(TELEPORTS.size() + key - KEY_7)
 	elif key == KEY_6:
 		teleport_summit()
 	elif key == KEY_0:
@@ -104,8 +150,11 @@ func _process(_delta: float) -> void:
 	if Engine.is_editor_hint() or _player == null:
 		return
 	_update_pointers()
-	if _summit_preview and _player.global_position.y < 1.0:
-		_summit_preview = false
+	_check_t -= _delta
+	if _check_t <= 0.0:
+		_check_t = 0.3
+		if _summit_preview and (_player.climbing or _player.global_position.y < _extraction_height() - 20.0):
+			_summit_preview = false
 
 
 func _build_pointers() -> void:
@@ -113,6 +162,8 @@ func _build_pointers() -> void:
 	layer.layer = 4
 	add_child(layer)
 	for s in stages():
+		if not s.show_pointer:
+			continue
 		var extraction := s.has_method("summit_point")
 		var mark := Control.new()
 		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -145,7 +196,7 @@ func _update_pointers() -> void:
 		var mark := _pointers[s]
 		var d := Vector2(_player.global_position.x - s.global_position.x, _player.global_position.z - s.global_position.z).length()
 		var pos := s.global_position + Vector3.UP * 9.0
-		mark.visible = cam != null and d > s.radius + 4.0 and not _player.climbing and not cam.is_position_behind(pos)
+		mark.visible = cam != null and d > s.radius + 4.0 and d < POINTER_RANGE and not _player.climbing and not cam.is_position_behind(pos)
 		if mark.visible:
 			(mark.get_node(^"Distance") as Label).text = "%d m" % roundi(d)
 			var at := cam.unproject_position(pos)

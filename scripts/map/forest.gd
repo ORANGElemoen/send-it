@@ -1,0 +1,277 @@
+@tool
+class_name Forest
+extends Node3D
+## Trees and undergrowth over the whole terrain. Thick along the foot of the
+## ridge (so the edge of the map is a slog, not a running track), patchy round
+## the mountain, sparse pines on the shelves, none on cliffs, trails or stages.
+##
+## Drawn with MultiMeshes in 100 m chunks. Close trees use the MegaKit models;
+## far ones swap to cheap cone and ball stand-ins, so a 1 km view stays fast.
+## Trunks are solid; undergrowth is not.
+
+## Distance where detailed trees swap to stand-ins, and where undergrowth stops.
+const DETAIL_RANGE := 160.0
+const FAR_RANGE := 1400.0
+const UNDERGROWTH_RANGE := 70.0
+## Grid spacing trees are placed on (each cell gets at most one tree).
+const SPACING := 4.5
+const CHUNK_SIZE := 100.0
+
+const PINES: Array[String] = ["Pine_1", "Pine_2", "Pine_3", "Pine_4"]
+const BROADLEAF: Array[String] = ["CommonTree_1", "CommonTree_2", "CommonTree_3", "CommonTree_4"]
+const UNDERGROWTH: Array[String] = ["Fern_1", "Grass_Common_Tall", "Grass_Common_Short", "Bush_Common_Flowers", "Mushroom_Common", "Flower_3_Group", "Flower_4_Group"]
+
+@export var seed_value: int = 5
+
+var tree_count := 0
+var _terrain: WorldTerrain
+var _rng := RandomNumberGenerator.new()
+var _density := FastNoiseLite.new()
+## Per chunk key: model name -> Array[Transform3D].
+var _detail := {}
+var _far := {}
+var _trunks := {}
+
+
+func build(terrain: WorldTerrain) -> void:
+	for child in get_children():
+		child.queue_free()
+	_terrain = terrain
+	_rng.seed = seed_value
+	_density.seed = seed_value
+	_density.frequency = 0.012
+	_detail.clear()
+	_far.clear()
+	_trunks.clear()
+	tree_count = 0
+	_place_trees()
+	_place_undergrowth()
+	_flush()
+
+
+## How thick the forest is here, 0..1.
+func density_at(x: float, z: float) -> float:
+	var e := _terrain.edge_distance(x, z)
+	# The belt along the ridge foot.
+	var d := smoothstep(WorldTerrain.RIDGE_FOOT - 10.0, WorldTerrain.RIDGE_FOOT + 10.0, e) \
+		* smoothstep(WorldTerrain.RIDGE_FOOT + 110.0, WorldTerrain.RIDGE_FOOT + 60.0, e) * 0.9
+	# Patches over the valley, thicker round the mountain's foot.
+	var patch := clampf(_density.get_noise_2d(x, z) * 1.4 + 0.15, 0.0, 1.0)
+	var mr := _terrain._mountain_r(x, z)
+	var foot := smoothstep(330.0, 260.0, mr) * smoothstep(200.0, 240.0, mr)
+	d = maxf(d, patch * (0.25 + 0.5 * foot))
+	# On the shelves: thin stands of pine.
+	var h := _terrain.height_at(x, z)
+	if h > 20.0:
+		d = patch * 0.35
+	return d
+
+
+func _place_trees() -> void:
+	var half := WorldTerrain.SIZE * 0.5 - 4.0
+	var x := WorldTerrain.CENTER.x - half
+	while x < WorldTerrain.CENTER.x + half:
+		var z := WorldTerrain.CENTER.y - half
+		while z < WorldTerrain.CENTER.y + half:
+			var px := x + _rng.randf_range(0.0, SPACING * 0.8)
+			var pz := z + _rng.randf_range(0.0, SPACING * 0.8)
+			var roll := _rng.randf()
+			if roll < density_at(px, pz) and _free(px, pz, 3.0):
+				_add_tree(px, pz)
+			z += SPACING
+		x += SPACING
+
+
+func _add_tree(x: float, z: float) -> void:
+	var h := _terrain.height_at(x, z)
+	if not _flat_enough(x, z, 0.8):
+		return
+	var pine := h > 20.0 or _rng.randf() < 0.55
+	var model: String = (PINES if pine else BROADLEAF)[_rng.randi() % 4]
+	var s := _rng.randf_range(0.9, 1.6)
+	var xf := Transform3D(Basis(Vector3.UP, _rng.randf_range(0, TAU)).scaled(Vector3.ONE * s), Vector3(x, h - 0.2, z))
+	var key := _chunk_key(x, z)
+	_push(_detail, key, model, xf)
+	_push(_far, key, "pine" if pine else "broadleaf", xf)
+	if not _trunks.has(key):
+		_trunks[key] = []
+	(_trunks[key] as Array).append(Vector4(x, h, z, 0.35 * s))
+	tree_count += 1
+
+
+func _place_undergrowth() -> void:
+	# Near trees only, so it reads as forest floor.
+	for key: Vector2i in _trunks:
+		for t: Vector4 in _trunks[key]:
+			for k in 3:
+				var a := _rng.randf_range(0, TAU)
+				var r := _rng.randf_range(1.5, 5.0)
+				var x := t.x + sin(a) * r
+				var z := t.z + cos(a) * r
+				if not _free(x, z, 1.0) or not _flat_enough(x, z, 0.75):
+					continue
+				var model := UNDERGROWTH[_rng.randi() % UNDERGROWTH.size()]
+				var s := _rng.randf_range(0.7, 1.3)
+				var xf := Transform3D(Basis(Vector3.UP, _rng.randf_range(0, TAU)).scaled(Vector3.ONE * s),
+					Vector3(x, _terrain.height_at(x, z) - 0.05, z))
+				_push(_detail, key, "u:" + model, xf)
+
+
+## Not on trails, stages, cave mouths, the start clearing or the edge walls.
+func _free(x: float, z: float, margin: float) -> bool:
+	if _terrain.edge_distance(x, z) < 6.0:
+		return false
+	var c := WorldTerrain.CLEARING
+	if Vector2(x - c.x, z - c.y).length() < c.z + 15.0:
+		return false
+	for p in _terrain._pads:
+		if Vector2(x - p.x, z - p.y).length() < p.z + margin + 2.0:
+			return false
+	for m: Array in _terrain.cave_mouths:
+		var mouth: Vector3 = m[0]
+		if Vector2(x - mouth.x, z - mouth.z).length() < 16.0 + margin:
+			return false
+	if _terrain.on_trail(x, z, margin + 1.0):
+		return false
+	return true
+
+
+func _flat_enough(x: float, z: float, min_up: float) -> bool:
+	var dx := _terrain.height_at(x + 1.0, z) - _terrain.height_at(x - 1.0, z)
+	var dz := _terrain.height_at(x, z + 1.0) - _terrain.height_at(x, z - 1.0)
+	return Vector3(-dx, 2.0, -dz).normalized().y > min_up
+
+
+func _chunk_key(x: float, z: float) -> Vector2i:
+	return Vector2i(floori(x / CHUNK_SIZE), floori(z / CHUNK_SIZE))
+
+
+func _push(store: Dictionary, key: Vector2i, model: String, xf: Transform3D) -> void:
+	if not store.has(key):
+		store[key] = {}
+	var per: Dictionary = store[key]
+	if not per.has(model):
+		per[model] = []
+	(per[model] as Array).append(xf)
+
+
+func _flush() -> void:
+	var far_meshes := {"pine": _pine_standin(), "broadleaf": _broadleaf_standin()}
+	for key: Vector2i in _detail:
+		var per: Dictionary = _detail[key]
+		for model: String in per:
+			var under := model.begins_with("u:")
+			var name := model.substr(2) if under else model
+			var mesh := _model_mesh(name)
+			if mesh == null:
+				continue
+			var mmi := _multimesh(mesh, per[model])
+			mmi.visibility_range_end = UNDERGROWTH_RANGE if under else DETAIL_RANGE
+			mmi.visibility_range_end_margin = 10.0
+			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+			if under:
+				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if _far.has(key):
+			var far: Dictionary = _far[key]
+			for kind: String in far:
+				var mmi := _multimesh(far_meshes[kind], far[kind])
+				mmi.visibility_range_begin = DETAIL_RANGE
+				mmi.visibility_range_begin_margin = 10.0
+				mmi.visibility_range_end = FAR_RANGE
+				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if not Engine.is_editor_hint() and _trunks.has(key):
+			var body := StaticBody3D.new()
+			body.name = "Trunks_%d_%d" % [key.x, key.y]
+			for t: Vector4 in _trunks[key]:
+				var shape := CollisionShape3D.new()
+				var cyl := CylinderShape3D.new()
+				cyl.radius = t.w
+				cyl.height = 5.0
+				shape.shape = cyl
+				shape.position = Vector3(t.x, t.y + 2.0, t.z)
+				body.add_child(shape)
+			add_child(body)
+
+
+func _multimesh(mesh: Mesh, xfs: Array) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = xfs.size()
+	for i in xfs.size():
+		mm.set_instance_transform(i, xfs[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	add_child(mmi)
+	return mmi
+
+
+var _mesh_cache := {}
+
+
+func _model_mesh(model: String) -> Mesh:
+	if _mesh_cache.has(model):
+		return _mesh_cache[model]
+	var packed := load(MapKit.KIT + model + ".gltf") as PackedScene
+	var mesh: Mesh = null
+	if packed != null:
+		var node := packed.instantiate()
+		var mi := node.find_children("*", "MeshInstance3D", true, false)
+		if not mi.is_empty():
+			mesh = (mi[0] as MeshInstance3D).mesh
+		node.free()
+	_mesh_cache[model] = mesh
+	return mesh
+
+
+## A far-away pine: a trunk and two cones, about 7 m tall like Pine_1.
+func _pine_standin() -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_cone(st, Vector3(0, 0, 0), 0.25, 0.2, 2.0, Color("5a3a26"))
+	_cone(st, Vector3(0, 1.5, 0), 2.0, 0.0, 3.6, Color("3f6a3a"))
+	_cone(st, Vector3(0, 3.6, 0), 1.4, 0.0, 3.4, Color("4b7a40"))
+	st.generate_normals()
+	var mesh := st.commit()
+	mesh.surface_set_material(0, _standin_material())
+	return mesh
+
+
+## A far-away broadleaf tree: a trunk and a lumpy crown.
+func _broadleaf_standin() -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_cone(st, Vector3(0, 0, 0), 0.3, 0.25, 3.0, Color("6a4630"))
+	_cone(st, Vector3(0, 2.5, 0), 2.0, 2.2, 1.6, Color("6f8f3a"))
+	_cone(st, Vector3(0, 4.1, 0), 2.2, 0.6, 2.6, Color("7f9f42"))
+	st.generate_normals()
+	var mesh := st.commit()
+	mesh.surface_set_material(0, _standin_material())
+	return mesh
+
+
+func _cone(st: SurfaceTool, base: Vector3, r0: float, r1: float, h: float, col: Color) -> void:
+	const SIDES := 7
+	st.set_color(col)
+	for i in SIDES:
+		var a0 := TAU * i / SIDES
+		var a1 := TAU * (i + 1) / SIDES
+		var b0 := base + Vector3(sin(a0) * r0, 0, cos(a0) * r0)
+		var b1 := base + Vector3(sin(a1) * r0, 0, cos(a1) * r0)
+		var t0 := base + Vector3(sin(a0) * r1, h, cos(a0) * r1)
+		var t1 := base + Vector3(sin(a1) * r1, h, cos(a1) * r1)
+		st.add_vertex(b0)
+		st.add_vertex(t1)
+		st.add_vertex(b1)
+		st.add_vertex(b0)
+		st.add_vertex(t0)
+		st.add_vertex(t1)
+
+
+func _standin_material() -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = 1.0
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return mat

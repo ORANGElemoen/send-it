@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/stage_lookout_hut.gd" id="1_stage"]
+
+[node name="LookoutHut" type="Node3D"]
+script = ExtResource("1_stage")
+stage_name = "Lookout Hut"
+blurb = "Rare loot. Climb on to the summit"
+radius = 12.0
+seed_value = 4
