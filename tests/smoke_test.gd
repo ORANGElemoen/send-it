@@ -26,6 +26,7 @@ func _run() -> void:
 	# Ground movement with the animated mannequin.
 	for anim in ["Idle", "Walk", "Jog_Fwd", "Sprint", "Jump", "Crouch_Idle"]:
 		_check(player.has_animation(anim), "mannequin has %s" % anim)
+	_check(player.find_child("ClimberDresser", true, false) != null, "player mannequin is dressed (helmet, pack, harness)")
 	_check(not _c.active and not player.climbing, "starts on foot, not climbing")
 	await _frames(30)
 	_check(player.is_on_floor(), "player stands on the ground")

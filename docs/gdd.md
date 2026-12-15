@@ -112,6 +112,9 @@ Stylized soft-shaded 3D (not realistic, not strictly low-poly). Sandstone orange
 peach, dusty pink; pastel blue, lavender and pale pink skies; vivid orange accents for gear, UI
 and route markers; golden-hour light. Compact stylized climbers with colourful backpacks.
 - [Built] Placeholder primitives in that palette; distant mesas; warm sky and haze.
+- [Built] Climber look: the UAL mannequin is dressed in code (helmet, goggles, pack with rope
+  coil, harness, chalk bag) with three colour directions; F3 cycles them. Details and reasoning
+  in `docs/character.md`.
 - [Suggestion] Free sources: Kenney and Quaternius for characters and props, Poly Haven for
   sky and rock textures, freesound.org for wind, chalk and rockfall.
 

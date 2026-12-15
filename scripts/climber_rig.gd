@@ -91,6 +91,7 @@ func _setup_mannequin() -> void:
 		return
 	_model = packed.instantiate() as Node3D
 	add_child(_model)
+	ClimberDresser.dress(_model)
 	_model.top_level = true
 	var skeleton := _model.find_child("Skeleton3D", true, false) as Skeleton3D
 	_anim = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer

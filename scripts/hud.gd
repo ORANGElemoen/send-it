@@ -8,10 +8,10 @@ var player: Player
 
 const CLIMB_HINT := "Hold a limb, move the mouse, release on a hold:  Left mouse = left hand   Right mouse = right hand\n" \
 	+ "Q = left foot   E = right foot   (hold a hand button while falling to catch)   A/D walk on ledges\n" \
-	+ "Back on the ground: F or S to step off the wall    R restart   F1 tuning   Esc free the mouse"
+	+ "Back on the ground: F or S to step off the wall    R restart   F1 tuning   F3 outfit   Esc free the mouse"
 const GROUND_HINT := "WASD move   Shift sprint   Ctrl walk   C crouch   Space jump   Mouse look\n" \
 	+ "Walk up to the wall and press F (or click) to start climbing\n" \
-	+ "R restart   F1 tuning   Esc free the mouse"
+	+ "R restart   F1 tuning   F3 outfit   Esc free the mouse"
 
 var _grip_meter: GripMeter
 var _stats: Label

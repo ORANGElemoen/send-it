@@ -48,6 +48,7 @@ func _ready() -> void:
 	add_child(shape)
 	_model = MODEL_SCENE.instantiate()
 	add_child(_model)
+	ClimberDresser.dress(_model)
 	_model.rotation.y = PI  # face the wall at the start
 	_anim = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	# Godot's importer strips the "_Loop" suffix from these clip names and

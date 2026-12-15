@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ClimberLook" format=3]
+
+[ext_resource type="Script" path="res://characters/climber_look/climber_look.gd" id="1_nefi6"]
+
+[resource]
+script = ExtResource("1_nefi6")
+display_name = "Dusk Drifter"
+skin = Color(0.8862745, 0.6901961, 0.54901963, 1)
+top = Color(0.5411765, 0.47058824, 0.7607843, 1)
+sleeve = Color(0.8862745, 0.6901961, 0.54901963, 1)
+glove = Color(0.9137255, 0.5411765, 0.5411765, 1)
+bottom = Color(0.9372549, 0.8901961, 0.8117647, 1)
+shin = Color(0.9137255, 0.5411765, 0.5411765, 1)
+shoe = Color(0.2901961, 0.24705882, 0.3882353, 1)
+shoe_trim = Color(0.9490196, 0.69411767, 0.20392157, 1)
+neck = Color(0.9137255, 0.5411765, 0.5411765, 1)
+helmet = Color(0.9490196, 0.69411767, 0.20392157, 1)
+helmet_trim = Color(0.2901961, 0.24705882, 0.3882353, 1)
+lens = Color(0.18431373, 0.16470589, 0.26666668, 1)
+pack = Color(0.47843137, 0.5176471, 0.3137255, 1)
+pack_lid = Color(0.9137255, 0.5411765, 0.5411765, 1)
+bedroll = Color(0.42352942, 0.35686275, 0.61960787, 1)
+rope = Color(0.9490196, 0.69411767, 0.20392157, 1)
+harness = Color(0.9490196, 0.69411767, 0.20392157, 1)
+chalk_bag = Color(0.9137255, 0.5411765, 0.5411765, 1)
