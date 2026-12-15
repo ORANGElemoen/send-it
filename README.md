@@ -4,8 +4,8 @@
 sandstone canyon. Loot gear and valuables, climb dangerous routes, and send the extraction
 route before rival climbers do.
 
-Status: **prototype**. Walk around the canyon floor as an animated character, walk up to the
-test wall, and climb it limb by limb.
+Status: **prototype**. Run around the canyon as an animated character, run or jump at the
+test wall, and climb it to the flag.
 Design: [`docs/gdd.md`](docs/gdd.md). Pitch: [`docs/pitch.md`](docs/pitch.md).
 
 ## Play it
@@ -20,38 +20,32 @@ Design: [`docs/gdd.md`](docs/gdd.md). Pitch: [`docs/pitch.md`](docs/pitch.md).
 | Sprint / walk slowly | Shift / Ctrl |
 | Jump / crouch | Space / C |
 | Look around | Mouse |
-| Start climbing (at the wall) | F or click |
+| Start climbing | Run or jump at a wall |
+| Pull up onto a ledge | Jump at it |
 
-## Controls on the wall (keyboard and mouse)
+## Controls on the wall
 | Action | Control |
 |---|---|
-| Move the left hand | Hold **left mouse**, move the mouse, release over a hold |
-| Move the right hand | Hold **right mouse**, move the mouse, release over a hold |
-| Move the left foot | Hold **Q** (or Shift), move the mouse, release over a hold |
-| Move the right foot | Hold **E** (or Space), move the mouse, release over a hold |
-| Look around | Move the mouse with nothing held |
-| Catch a hold while falling | Hold a hand button |
-| Walk on a ledge | A / D |
-| Step off the wall (standing on the ground) | F or S |
+| Climb | WASD |
+| Leap | Space + a direction (the hold you'd go for glows) |
+| Jump off backwards | S + Space |
+| Let go | C |
+| Catch a wall while falling | Steer towards it |
+| Look around | Mouse |
 | Restart / tuning panel / free mouse | R / F1 / Esc |
 
-While a limb is lifted, a disc shows its reach and a marker shows where it's going: green
-means releasing will grab a hold, red means it won't.
-
 ## How climbing works
-- Your body settles between the holds you're on. **Legs push you up**: to gain height, step
-  your feet up, then reach higher with your hands.
-- Each hand has its own **grip ring** (centre of the screen). A loaded hand drains; a free
-  hand recovers. Feet on holds take weight off your hands. Standing on a ledge recovers both.
-- If a hand runs out it slips. Lift your last hand with no feet on a ledge and you fall.
-- Loot (orange boxes) is picked up by releasing a hand over it. It adds weight, and weight
-  drains grip faster.
+- Hands and feet find holds by themselves. You choose the way up.
+- The **grip ring** beside the character drains while you climb, slowly on good holds and
+  fast on bare rock. Leaping costs extra. At zero you slip off.
+- Stand on a ledge to recover quickly, or hang still on two big teal holds to recover slowly.
+- Climb close to loot (orange boxes) to take it. It adds weight, and weight drains grip faster.
 
 | Hold | Colour | Notes |
 |---|---|---|
-| Jug | Teal | Big, forgiving to grab, drains slowly |
+| Jug | Teal | Big, drains slowly |
 | Edge | Pale grey | Normal |
-| Crimp | Pink-red | Tiny: release precisely. Drains fast |
+| Crimp | Pink-red | Tiny, drains fast |
 | Sloper | Purple | Round, drains fairly fast |
 | Foot chip | Dark grey | Feet only |
 

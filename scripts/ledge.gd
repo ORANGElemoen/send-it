@@ -66,10 +66,16 @@ func _build() -> void:
 	mat.roughness = 1.0
 	_mesh.material_override = mat
 	add_child(_mesh)
-	if is_ground and not Engine.is_editor_hint():
-		# Solid, endless floor for walking around on.
+	if not Engine.is_editor_hint():
 		_body = StaticBody3D.new()
 		var shape := CollisionShape3D.new()
-		shape.shape = WorldBoundaryShape3D.new()
+		if is_ground:
+			# Solid, endless floor for walking around on.
+			shape.shape = WorldBoundaryShape3D.new()
+		else:
+			var bs := BoxShape3D.new()
+			bs.size = (_mesh.mesh as BoxMesh).size
+			shape.shape = bs
+			shape.position = _mesh.position
 		_body.add_child(shape)
 		add_child(_body)

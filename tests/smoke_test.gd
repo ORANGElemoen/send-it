@@ -1,9 +1,9 @@
 extends SceneTree
 ## Headless smoke test. Run from the project folder:
 ##   godot --headless --path . --script res://tests/smoke_test.gd
-## Loads the test wall, moves limbs through the same functions the mouse uses,
-## and checks grabbing, body movement, grip drain, falling and landing. Then a
-## simple bot climbs the whole route with infinite grip to prove it's climbable.
+## Loads the test wall and plays it through the same functions the keys use:
+## run onto the wall, climb, leap, let go, slip, pull up onto a ledge, and climb
+## the whole route to the flag.
 
 var _failures: PackedStringArray = []
 var _main: Node
@@ -36,70 +36,106 @@ func _run() -> void:
 	player.debug_move = Vector2(0, -1)  # forward, towards the wall
 	await _frames(40)
 	_check(player.current_animation() == "Jog_Fwd", "jog animation plays when moving (%s)" % player.current_animation())
-	await _frames(200)
+	var found: Array[int] = [0]
+	_c.grabbed.connect(func(_limb: int, _hold: Hold) -> void: found[0] += 1)
+	await _until(func() -> bool: return player.climbing, 360)
+	_check(player.climbing, "running at the wall starts climbing, with no key press")
+	await _frames(90)
+	_check(player.global_position.y > 0.8, "holding forward climbs (%.2f m up)" % player.global_position.y)
+	_check(found[0] >= 2, "hands find holds by themselves (%d)" % found[0])
+	var stretched := 0
+	for i in 4:
+		if _c.end_of(i).distance_to(_c.root_of(i)) > _c.reach_of(i) * 1.2:
+			stretched += 1
+	_check(stretched == 0, "hands and feet stay within reach")
+
+	# Grip.
+	var g := _c.grip
+	await _frames(60)
+	_check(_c.grip < g, "climbing tires you (%.1f -> %.1f)" % [g, _c.grip])
+	var moving := _c.grip_rate()
 	player.debug_move = Vector2.ZERO
-	await _frames(40)
-	_check(player.global_position.z < p0.z - 2.0, "player walked towards the wall (z %.2f -> %.2f)" % [p0.z, player.global_position.z])
-	_check(player.global_position.z > 0.2, "the wall stops the player (z %.2f)" % player.global_position.z)
-	_check(player.current_animation() == "Idle", "idle animation when stopped (%s)" % player.current_animation())
-	_check(player.near_wall(), "player is close enough to climb")
-	player.start_climbing()
-	await _frames(10)
-	_check(player.climbing and _c.active and not player.visible, "climbing hands off to the climber")
-	_check(_c.is_standing(), "climber starts standing on the ground")
-	var start_y := _c.torso.y
-
-	# Grab a hold with each hand.
-	_check(await _move(Climber.Limb.RIGHT_HAND), "right hand grabs a hold")
-	_check(await _move(Climber.Limb.LEFT_HAND), "left hand grabs a hold")
-	_check(_c.hands_on() == 2, "both hands on")
-
-	# Feet up onto holds: the body should leave the ground and rise.
-	_check(await _move(Climber.Limb.RIGHT_FOOT), "right foot onto a foothold")
-	_check(await _move(Climber.Limb.LEFT_FOOT), "left foot onto a foothold")
 	await _frames(60)
-	_check(not _c.is_standing(), "off the ground once both feet are on holds")
-	_check(_c.torso.y > start_y + 0.05, "body rose (%.2f -> %.2f)" % [start_y, _c.torso.y])
+	_check(_c.grip_rate() > moving, "hanging still tires you less (%.1f, %.1f per s)" % [moving, _c.grip_rate()])
 
-	# Grip drains while hanging, faster with a foot off.
-	var g := _c.grip[0]
+	# Leap up, then sideways movement, then let go.
+	var y0 := player.global_position.y
+	player.debug_move = Vector2(0, -1)
+	player.jump()
+	_check(_c.is_leaping(), "jump on the wall leaps")
+	await _until(func() -> bool: return not _c.is_leaping(), 120)
+	_check(player.climbing and player.global_position.y > y0 + 0.7, "leap carries you up (%.2f m)" % (player.global_position.y - y0))
+	var x0 := player.global_position.x
+	player.debug_move = Vector2(-1, 0)
 	await _frames(60)
-	_check(_c.grip[0] < g, "grip drains on the wall (%.1f -> %.1f)" % [g, _c.grip[0]])
-	var drain_feet := _c.drain_of(0)
-	_c.lift_limb(Climber.Limb.LEFT_FOOT)
-	var drain_one_foot := _c.drain_of(0)
-	_c.place_limb(Climber.Limb.LEFT_FOOT)
-	_check(drain_one_foot > drain_feet, "lifting a foot loads the hands more (%.1f -> %.1f)" % [drain_feet, drain_one_foot])
+	_check(player.global_position.x < x0 - 0.3, "climbs sideways")
+	player.debug_move = Vector2.ZERO
+	_c.let_go()
+	await _until(func() -> bool: return player.is_on_floor(), 300)
+	_check(not player.climbing and player.is_on_floor(), "letting go drops you to the ground")
+	await _frames(400)
+	_check(_c.grip_ratio() > 0.99, "grip recovers on the ground")
 
-	# Run out of grip: hands slip, climber falls and lands on the ground.
-	_c.grip[0] = 0.2
-	_c.grip[1] = 0.2
-	await _frames(240)
-	_check(_c.state != Climber.State.FALLING and _c.is_standing(), "pumped climber falls and lands (%s)" % Climber.State.keys()[_c.state])
-	await _frames(120)
-	_check(_c.grip[0] > 20.0, "grip recovers on the ground (%.1f)" % _c.grip[0])
-
-	# Step off the wall and walk again, then come back.
-	_check(_c.can_step_off(), "can step off the wall when standing on the ground")
-	player.stop_climbing()
+	# Jumping at the wall grabs it in the air; pulling back jumps off again.
+	player.global_position = Vector3(0.4, 0.02, 2.0)
+	player.velocity = Vector3.ZERO
+	player.debug_move = Vector2(0, -1)
 	await _frames(20)
-	_check(not player.climbing and player.visible and not _c.active, "stepping off returns to walking")
-	player.start_climbing()
-	await _frames(20)
-	_check(_c.is_standing(), "back on the wall")
+	player.jump()
+	await _until(func() -> bool: return player.climbing, 120)
+	_check(player.climbing and player.global_position.y > 0.2, "a running jump grabs the wall in the air (%.2f m up)" % player.global_position.y)
+	await _frames(60)
+	player.debug_move = Vector2(0, 1)
+	player.jump()
+	_check(not player.climbing and player.velocity.z > 2.0, "back + jump springs off the wall")
+	await _until(func() -> bool: return player.is_on_floor(), 300)
 
-	# Bot climb with infinite grip.
+	# Climbing down walks you off at the bottom.
+	await _climb_at(player, 0.4)
+	await _frames(60)
+	player.debug_move = Vector2(0, 1)
+	await _until(func() -> bool: return not player.climbing, 400)
+	_check(not player.climbing and player.global_position.y < 0.1, "climbing down steps off onto the ground")
+	await _frames(30)
+
+	# Slip when the grip runs out.
+	await _climb_at(player, 0.4)
+	await _frames(60)
+	_c.grip = 0.2
+	await _until(func() -> bool: return not player.climbing, 60)
+	_check(not player.climbing, "out of grip slips off")
+	player.debug_move = Vector2.ZERO
+	await _frames(500)
+
+	# Pull up onto the ledge from below.
 	_c.tuning.infinite_grip = true
-	var summit: float = _main.summit_height
-	var moves := 0
-	var order: Array[int] = [1, 0, 3, 2]
-	while _c.torso.y < summit and moves < 400 and _c.state != Climber.State.FALLING:
-		var limb: int = order[moves % 4]
-		moves += 1
-		await _move(limb)
+	await _climb_at(player, -0.9)
+	await _until(func() -> bool: return not player.climbing, 1200)
+	player.debug_move = Vector2.ZERO
+	await _frames(30)
+	_check(player.is_on_floor() and absf(player.global_position.y - 6.6) < 0.05, "pulls up onto the ledge (y %.2f)" % player.global_position.y)
+	player.global_position = Vector3(0.4, 0.02, 2.0)
+	player.velocity = Vector3.ZERO
 	_c.tuning.infinite_grip = false
-	_check(_c.torso.y >= summit, "bot reaches the summit (height %.2f of %.2f, %d moves, %s)" % [
-		_c.torso.y, summit, moves, Climber.State.keys()[_c.state]])
+	await _frames(400)
+
+	# Climb the route with real grip: follow the holds, resting on the ledge.
+	await _climb_at(player, 0.4)
+	var lowest := 100.0
+	var rested := false
+	var summit: float = _main.summit_height
+	for i in 120 * 60:
+		await physics_frame
+		lowest = minf(lowest, _c.grip)
+		if _main.finished or not player.climbing and player.global_position.y < 0.1:
+			break
+		if not player.climbing and player.is_on_floor() and _c.grip_ratio() < 0.95:
+			player.debug_move = Vector2.ZERO  # rest on the ledge
+			rested = true
+		else:
+			player.debug_move = Vector2(clampf((_route_x(player) - player.global_position.x) * 4.0, -1.0, 1.0), -1.0)
+	_check(_main.finished, "climbs the route to the flag with real grip (y %.2f of %.2f, lowest grip %.0f, rested %s)" % [
+		player.global_position.y, summit, lowest, rested])
 
 	if _failures.is_empty():
 		print("SMOKE TEST PASSED")
@@ -110,32 +146,36 @@ func _run() -> void:
 		quit(1)
 
 
-## Moves one limb to the best hold it can reach: highest for hands, highest
-## below the hip for feet. Returns true if it attached.
-func _move(limb: int) -> bool:
-	if _c.is_hand(limb) and _c.hands_on() == 1 and _c.hold_of(limb) != null and not _c.is_standing():
-		return false  # never let go of the only hand
-	var root := _c.root_of(limb)
-	var best: Hold = null
+## Runs the player onto the wall at this x and keeps pushing up.
+func _climb_at(player: Player, x: float) -> void:
+	player.global_position = Vector3(x, 0.02, 1.5)
+	player.velocity = Vector3.ZERO
+	player.debug_move = Vector2(0, -1)
+	await _until(func() -> bool: return player.climbing, 360)
+	_check(player.climbing, "climbs from the ground at x %.1f" % x)
+
+
+## Where the hand holds just above the player are. Below the ledge it aims for
+## the ledge, so the test also proves you can rest there.
+func _route_x(player: Player) -> float:
+	var y := player.global_position.y
+	if y > 4.5 and y < 6.5:
+		return -0.6
+	var sum := 0.0
+	var n := 0
 	for node in _main.get_tree().get_nodes_in_group("holds"):
-		var h := node as Hold
-		var p := Vector2(h.global_position.x, h.global_position.y)
-		if _c.is_hand(limb) and not h.for_hands():
-			continue
-		if not _c.is_hand(limb) and (p.y > root.y - 0.05 or h.for_hands() and h.type != Hold.Type.JUG):
-			continue
-		if p.distance_to(root) > _c.reach_of(limb) * 0.95:
-			continue
-		if best == null or p.y > best.global_position.y:
-			best = h
-	if best == null:
-		return false
-	_c.lift_limb(limb)
-	_c.set_aim(Vector2(best.global_position.x, best.global_position.y))
-	await _frames(6)
-	_c.place_limb(limb)
-	await _frames(30)
-	return _c.hold_of(limb) == best
+		var p := (node as Hold).global_position
+		if (node as Hold).for_hands() and absf(p.x) < 0.95 and absf(p.y - y - 2.0) < 0.6:
+			sum += p.x
+			n += 1
+	return sum / n if n > 0 else player.global_position.x
+
+
+func _until(done: Callable, max_frames: int) -> void:
+	for i in max_frames:
+		if done.call():
+			return
+		await physics_frame
 
 
 func _frames(n: int) -> void:
