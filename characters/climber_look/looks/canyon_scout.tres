@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ClimberLook" format=3]
+
+[ext_resource type="Script" path="res://characters/climber_look/climber_look.gd" id="1_s8l1a"]
+
+[resource]
+script = ExtResource("1_s8l1a")
+display_name = "Canyon Scout"
+bottom = Color(0.35686275, 0.4, 0.47058824, 1)
+shin = Color(0.35686275, 0.4, 0.47058824, 1)

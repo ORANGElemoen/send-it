@@ -16,6 +16,7 @@ func _enter_tree() -> void:
 	_keys("restart", [KEY_R])
 	_keys("debug_panel", [KEY_F1, KEY_TAB])
 	_keys("free_mouse", [KEY_ESCAPE])
+	_keys("cycle_look", [KEY_F3])  # try the climber outfits
 
 
 func _keys(name: StringName, keys: Array) -> void:

@@ -24,6 +24,9 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
   `no_climb` to make them unclimbable. `climber_rig.gd` pulls the same model's limbs into place
   with `TwoBoneIK3D` (`Climber.ROOTS` match its shoulders and hips); `camera_rig.gd` is the
   third-person camera; `canyon.gd` builds the placeholder world, sky and light.
+- `characters/climber_look/`: the climber's outfit. `ClimberDresser.dress(model)` paints clothes
+  on the mannequin by bone and adds gear; colours live in `looks/*.tres` (F3 cycles them in game).
+  See `docs/character.md`.
 - `assets/`: third-party assets. Add each to `CREDITS.md` with its licence; only CC0 or MIT-style.
 - `scenes/*.tscn`: small reusable scenes (hold, ledge, loot cache, climber).
 - `tuning/tuning.gd` + `tuning.tres`: every feel number. New gameplay numbers go here as
