@@ -27,7 +27,7 @@ const QUESTS := {
 	&"first_send": {
 		"title": "First Send",
 		"giver": &"mags",
-		"text": "Take the shuttle to the canyon and top out the red wall at the flag.",
+		"text": "Take the shuttle to the canyon and top out any route, like the Start Wall with the flag.",
 		"type": "send", "area": "canyon", "min_difficulty": 0,
 		"reward_money": 150, "reward_items": {&"chalk": 2},
 		"requires": &"warm_up",
@@ -42,7 +42,7 @@ const QUESTS := {
 	&"pack_mule": {
 		"title": "Pack Mule",
 		"giver": &"mags",
-		"text": "Carry out loot worth $300 or more in a single run.",
+		"text": "Carry out loot worth $300 or more in one run: top out the Extraction Tower with it.",
 		"type": "extract", "min_value": 300,
 		"reward_money": 200,
 		"requires": &"first_send",
@@ -50,7 +50,7 @@ const QUESTS := {
 	&"black_diamond": {
 		"title": "Black Diamond",
 		"giver": &"mags",
-		"text": "Send a black diamond route (V5 or harder).",
+		"text": "Send a black diamond route (V5 or harder). The Extraction Tower is V6.",
 		"type": "send", "area": "", "min_difficulty": 5,
 		"reward_money": 400,
 		"requires": &"first_send",

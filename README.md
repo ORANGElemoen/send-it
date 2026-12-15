@@ -5,8 +5,9 @@ sandstone canyon. Loot gear and valuables, climb dangerous routes, and send the 
 route before rival climbers do.
 
 Status: **prototype**. Start in **Base Camp**, the safe hub: talk to people, take quests,
-trade and gamble, then ride the shuttle to the canyon, run or jump at the test wall, and
-climb it to the flag. Press B at the top to ride back to camp.
+trade and gamble, then ride the shuttle out. In the canyon: one open canyon with five places to visit on foot, loot
+to grab, rivals to race and fight, and a 30 m tower to climb to extract.
+Press B to ride back to camp (extract first, or you lose your loot).
 Design: [`docs/gdd.md`](docs/gdd.md). Pitch: [`docs/pitch.md`](docs/pitch.md).
 
 ## Play it
@@ -21,7 +22,7 @@ Design: [`docs/gdd.md`](docs/gdd.md). Pitch: [`docs/pitch.md`](docs/pitch.md).
 | Pick an answer | Click it, or press its number (1, 2, 3...) |
 | Stop talking | Esc |
 | Ride to the canyon | Talk to Dusty by the van, pick "Let's go" |
-| Ride back to camp | B, after topping out in the canyon |
+| Ride back to camp | B (extract first, or you lose your loot) |
 
 ## Controls on the ground
 | Action | Control |
@@ -44,12 +45,19 @@ Design: [`docs/gdd.md`](docs/gdd.md). Pitch: [`docs/pitch.md`](docs/pitch.md).
 | Look around | Mouse |
 | Restart / tuning panel / free mouse | R / F1 / Esc |
 
+## Weapons
+| Action | Control |
+|---|---|
+| Throw a rock (ground or wall) | Left click |
+| Ice axe (ground or wall) | Right click |
+| Flare pistol (standing only) | F |
+
 ## How climbing works
 - Hands and feet find holds by themselves. You choose the way up.
 - The **grip ring** beside the character drains while you climb, slowly on good holds and
   fast on bare rock. Leaping costs extra. At zero you slip off.
 - Stand on a ledge to recover quickly, or hang still on two big teal holds to recover slowly.
-- Climb close to loot (orange boxes) to take it. It adds weight, and weight drains grip faster.
+- Climb or walk close to loot (orange boxes) to take it. It adds weight, and weight drains grip faster.
 
 | Hold | Colour | Notes |
 |---|---|---|
@@ -71,4 +79,5 @@ Character and animations: Universal Animation Library by Quaternius (CC0). See `
 ```
 godot --headless --path . --script res://tests/smoke_test.gd
 godot --headless --path . --script res://tests/base_camp_test.gd
+godot --headless --path . --script res://tests/combat_test.gd
 ```

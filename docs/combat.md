@@ -1,0 +1,98 @@
+# VERTEX: combat design
+
+Status: **Orange chose Option B** (15 Dec 2026). Labels as in `gdd.md`:
+**[Brief]** from the concept brief, **[Suggestion]** Claude's proposal, **[Built]** in the prototype.
+
+## What the brief asks for [Brief]
+- Optional weapons in the loadout; ranged or close-range combat "in suitable areas".
+- Ambushes at loot spots and route chokepoints, stealing from defeated players.
+- Route interference and gear sabotage (cutting ropes) only if it stays fair.
+- High-risk fights on exposed ledges where positioning matters.
+- No cheap deaths, no spawn camping, no griefing that makes climbing unfun.
+- Prototype is solo vs AI rivals first; multiplayer later.
+
+## The one rule that makes it a climbing game [Suggestion]
+**On the wall, you don't lose health, you lose grip.** Every hit on a climber drains grip
+(and an ice axe shoves you along the wall). The gravity does the damage: a hit
+is only deadly if it makes you fall, and that depends on how well you were climbing (feet on,
+good holds, grip left, rope clipped). On the ground and on ledges you have normal health.
+
+Why: it keeps combat and climbing one system instead of two, makes positioning and good
+climbing your armour, and gives a fair counter to every attack (keep three points on,
+rest on jugs, clip the rope, get out of the line of fire).
+
+## Option A: Gear is the weapon (no guns)
+Everything you fight with is climbing kit or the mountain itself.
+- **Ice axe** (melee): on the ground a swing staggers and damages. On a wall you can
+  strike a rival within reach: a big grip drain plus a shove along the wall.
+- **Rocks** (thrown): pick up loose rock on ledges and the ground, throw in an arc. A hit on a
+  climber drains grip and makes them flinch; on the ground it's light damage.
+- **Rockfall**: loose blocks on routes that anyone above can kick loose onto climbers below.
+- **Rope sabotage**: you can cut a rival's anchor, but it takes 3 seconds of standing next to
+  it with a loud, visible effect, and it only removes their safety, it never drops them.
+- Pros: most original, fits the brief's "climbing must not become griefing", cheap to build,
+  AI rivals can use the same tools. Cons: less of the "extraction shooter" punch.
+
+## Option B: Guns on the ground, gear on the wall (recommended)
+Option A, plus a small set of guns that only work when both feet are planted.
+- **Guns** (flare pistol, bolt rifle, slingshot as the starter): usable on the ground, ledges
+  and summit platforms. While hanging on a wall you can't aim a gun: your hands are busy.
+  Pick a stance on a ledge to shoot, and you're exposed while you do.
+- **Shots on a climber** do grip damage, not health. A good climber with feet on
+  survives a hit; a pumped climber on crimps may slip. Headshot or instant kill on a wall: never.
+- **Wall tools** stay Option A (axe, rocks, rockfall, slow anchor cut).
+- Shape of a fight: ambush at a loot ledge, a sniper on a spire covering a route, a race where
+  the rival above drops rocks on you. Walls become the "safe but slow" lane, ledges the
+  "strong but exposed" spots.
+- Pros: keeps the extraction-shooter feel from the brief without breaking the climbing; clear
+  places to fight. Cons: guns need aiming, hit feedback and AI cover behaviour, so it costs
+  about a week more than A.
+
+## Option C: Full shooter
+Guns usable anywhere, one-handed pistols while hanging, normal health everywhere.
+- Pros: familiar, punchy. Cons: climbing becomes a slow, helpless target state; the
+  ambush-on-the-wall griefing the brief warns about becomes the best strategy; biggest build.
+
+## Fairness rules (all options) [Suggestion]
+1. No one-shot kills while climbing. Damage on the wall is grip damage only.
+2. **Grace window:** after you land or catch a fall, 2 s where you can't be hit again.
+3. **Hit cooldown:** after a hit, a climber can't be hit again for a moment (no stun-locking).
+4. Sabotage is slow, loud and visible, and removes safety rather than killing.
+5. Rivals can't start fights near the base of an extraction route (no camping the exit).
+6. Loot from a defeated climber drops as a bag on the nearest ledge, so it's reachable.
+
+## Solo vs AI rivals first [Suggestion]
+- **Rival climbers** use the same climbing and combat rules. Behaviour: race for caches;
+  if you're directly below them on the same route, drop a rock; if you're beside them, ice axe.
+- **Ground bandit** (later, Option B only): holds a ledge near a cache, shoots at you on open
+  ground, can't follow you up a wall.
+
+## Recommendation
+**Option B, built in two steps.** Step 1 is Option A's wall combat (grip damage, rocks, ice
+axe, an AI rival who throws rocks down), because it tests whether fighting on a wall is fun at all.
+Step 2 adds guns that only fire from a planted stance. Option A stays the fallback if the guns
+don't feel good.
+
+## Prototype [Built]
+Combat is in the main world: press F5. (`scenes/combat_test.tscn` is now just the main scene.)
+`scripts/combat/combat_world.gd` adds it all at runtime: your weapons, and a rival at the foot
+of the start wall, the Practice Slab and the Red Spire. None at the Extraction Tower (rule 5).
+- `combat.gd` (`Combat`): the rules. A hit on the wall drains grip; at 0 the climber slips off by
+  itself. The axe also shoves a climber along the wall. A hit on the ground knocks you back and
+  makes you stumble (`stagger_push`, `stagger_time`). No hits while falling, for `fall_grace_sec`
+  after a real fall, or within `hit_cooldown_sec` of the last hit.
+- `player_combat.gd`: **left mouse** (or G) throws a rock, **right mouse** (or V) swings the ice
+  axe, **F** (or T) fires the flare pistol. On the wall, throwing or swinging costs
+  `wall_attack_cost` grip, and the pistol doesn't work. Aim with the crosshair: shots lock on to a
+  rival within `aim_assist_deg` of it, on the wall to the nearest one, never through rock.
+  Rocks and flares refill on the ground.
+- `rival_bot.gd` (`RivalBot`): steers a second `Player` + `Climber` (`is_bot`) through
+  `debug_move`, so it climbs, rests and slips by your rules. It wakes when you come within
+  `rival_wake_range`, races you up, warns "ROCK!" for `rival_warn_sec` before throwing at you
+  below it, and goes back to the start when you leave.
+- `thrown_rock.gd`: ballistic rock that hits the first climber it passes near and stops on rock.
+- Characters are on physics layer 3 (value 4), so nobody climbs on anybody.
+- All numbers are in the **Combat** and **Rival** groups of `tuning.tres` (F1 panel).
+- Test: `godot --headless --path . --script res://tests/combat_test.gd`.
+
+Not yet: ground health, rivals using the pistol or axe, loot drop on defeat.

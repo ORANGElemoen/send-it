@@ -251,7 +251,7 @@ func tick(delta: float, input: Vector2) -> void:
 		for i in 4:
 			_plant(i, Vector3.ZERO)
 	_update_limbs(delta)
-	_take_loot()
+	take_loot()
 	var aiming := input.length() > 0.2 and input.y > -0.5 and _leap_left == 0.0
 	_set_highlight(_leap_target(input.normalized()) if aiming else null)
 	var change := grip_rate() * delta
@@ -304,7 +304,7 @@ func _move_vertically(dist: float) -> void:
 		return
 	if not _ray(_center, up * 0.75).is_empty():
 		# Something overhead, like the underside of a ledge: climb onto it.
-		if not _mantle_at(_center + Vector3.UP * 2.0, 1.3, 0.5):
+		if not _mantle_at(_center + Vector3.UP * 2.0, 1.9, 0.5):
 			velocity.y = 0.0
 		return
 	if _wall(_center + up * 0.6, -normal * 1.1).is_empty():
@@ -366,11 +366,15 @@ func _mark_started() -> void:
 # --- Pulling up ----------------------------------------------------------------
 
 func _mantle_at(from: Vector3, depth: float, out: float) -> bool:
-	var top := _ray(from, Vector3.DOWN * depth)
-	if top.is_empty() or not _standable(top):
-		return false
-	_start_mantle(top["position"], out)
-	return true
+	# Straight up if there's room, else a bit to one side or further out, so a
+	# bulge in the rock or the end of a ledge doesn't leave you stuck below it.
+	for aside: float in [0.0, 0.2, -0.2, 0.4, -0.4]:
+		for away: float in [0.0, 0.12]:
+			var top := _ray(from + right * aside + _flat(normal) * away, Vector3.DOWN * depth)
+			if not top.is_empty() and _standable(top):
+				_start_mantle(top["position"], out)
+				return true
+	return false
 
 
 ## out: how far to swing away from the wall to get around an overhanging ledge.
@@ -532,14 +536,22 @@ func _set_highlight(h: Hold) -> void:
 
 # --- Helpers --------------------------------------------------------------------
 
-func _take_loot() -> void:
+## Picks up loot close to the body. Called by the Player too, on foot.
+func take_loot() -> void:
 	for node in get_tree().get_nodes_in_group("loot"):
 		var loot := node as LootCache
-		if loot != null and not loot.is_queued_for_deletion() and loot.global_position.distance_to(torso()) < 0.85:
+		if loot != null and not loot.is_queued_for_deletion() and _near_body(loot.global_position):
 			carried_weight += loot.weight_kg
 			carried_value += loot.value
 			loot_picked.emit(loot.item_name, loot.weight_kg, loot.value)
 			loot.queue_free()
+
+
+func _near_body(pos: Vector3) -> bool:
+	var v := pos - player.body_center()
+	if active:
+		return v.length() < 0.85
+	return absf(v.y) < 1.3 and Vector2(v.x, v.z).length() < 1.0
 
 
 func _spend(amount: float) -> void:

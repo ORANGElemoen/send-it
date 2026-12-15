@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/stage_red_spire.gd" id="1_stage"]
+
+[node name="RedSpire" type="Node3D"]
+script = ExtResource("1_stage")
+stage_name = "Red Spire"
+blurb = "Medium wall, 17 m. Ramp at the back to the shoulder"
+radius = 13.0
+seed_value = 9

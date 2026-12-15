@@ -4,10 +4,12 @@ extends Node3D
 
 const RECORDS_PATH := "user://records.cfg"
 const BASE_CAMP_SCENE := "res://scenes/base_camp.tscn"
-## Grade of this wall for Base Camp quests (V3, blue square).
-const ROUTE_DIFFICULTY := 3
+## Route difficulty for Base Camp quests (V-grade number). The start wall is
+## V3; map routes go by their grade: easy V1, medium V4, hard V6.
+const START_WALL_DIFFICULTY := 3
+const GRADE_DIFFICULTY := {1: 1, 2: 4, 3: 6}
 
-## Height of the top of the wall (metres). Standing up there ends the run.
+## Height of the top of the start wall (metres).
 @export var summit_height := 14.0
 
 @onready var climber: Climber = $Climber
@@ -20,6 +22,8 @@ var run_time := 0.0
 var running := false
 var finished := false
 var best_time := 0.0
+## Names of the routes topped out this run.
+var sent: Array[String] = []
 
 
 func _ready() -> void:
@@ -36,20 +40,22 @@ func _ready() -> void:
 	_build_summit()
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	hud.flash("Run at the wall and climb to the flag", Color("fff3e0"))
+	hud.flash("Climb, loot, then top out the Extraction Tower", Color("fff3e0"))
 
 
 func _process(delta: float) -> void:
 	if running and not finished:
 		run_time += delta
 	hud.update_stats(height_m(), run_time, best_time)
-	if not finished and player.is_on_floor() and not player.climbing \
-			and player.global_position.y >= summit_height - 0.1:
-		_on_summit()
+	if player.is_on_floor() and not player.climbing and player.global_position.y > 5.0:
+		_check_top()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"return_to_camp") and finished:
+	if event.is_action_pressed(&"return_to_camp"):
+		# Leaving before you extract loses what you carry.
+		if not finished:
+			Quests.clear_run()
 		get_tree().change_scene_to_file(BASE_CAMP_SCENE)
 	elif event.is_action_pressed(&"restart"):
 		get_tree().reload_current_scene()
@@ -87,23 +93,55 @@ func _on_loot_picked(item_name: String, weight_kg: float, value: int) -> void:
 	hud.flash("+ %s  $%d  (+%.1f kg)" % [item_name, value, weight_kg], Color("f2c14e"))
 
 
-func _on_summit() -> void:
+## Standing on top of a route counts it as sent. Topping out the extraction
+## route ends the run, but the world stays open: you can walk on.
+func _check_top() -> void:
+	var pos := player.global_position
+	if absf(pos.x) < 5.0 and pos.z < 0.5 and pos.z > -3.5 and pos.y > summit_height - 0.1:
+		_on_sent("Start Wall", START_WALL_DIFFICULTY)
+	for node in get_tree().get_nodes_in_group("climb_faces"):
+		var face := node as ClimbFace
+		var top := face.top_point()
+		if pos.y > top.y - 0.3 and Vector2(pos.x - top.x, pos.z - top.z).length() < 8.0:
+			if face.is_extraction:
+				# Key 6 drops you up there to look around; that doesn't count.
+				if (get_node("MapStages") as MapStages).is_extraction_top(pos):
+					_on_sent(face.route_name, GRADE_DIFFICULTY[face.grade])
+					_on_extracted()
+			else:
+				_on_sent(face.route_name, GRADE_DIFFICULTY[face.grade])
+
+
+func _on_sent(route: String, difficulty: int) -> void:
+	if route in sent:
+		return
+	sent.append(route)
+	Quests.report_send(route, "canyon", difficulty)
+	_celebrate()
+	hud.flash("SENT: %s!" % route, Color("f2c14e"))
+
+
+func _on_extracted() -> void:
+	if finished:
+		return
 	finished = true
 	running = false
-	player.input_enabled = false
-	# Runs with the infinite grip cheat on don't count as records.
-	var new_best := not climber.tuning.infinite_grip and (best_time <= 0.0 or run_time < best_time)
+	# Cheats (infinite grip) and automatic test runs don't count as records.
+	var counts := not climber.tuning.infinite_grip and player.debug_move == Vector2.INF
+	var new_best := counts and (best_time <= 0.0 or run_time < best_time)
 	if new_best:
 		best_time = run_time
 		_save_best(best_time)
+	_celebrate()
+	hud.show_win(run_time, best_time, new_best, climber.carried_weight, climber.carried_value)
+	# Extraction: bank the haul and tell Base Camp's quests.
+	EconomyLink.end_expedition()
+	Quests.report_extract()
+
+
+func _celebrate() -> void:
 	for i in 6:
 		_chalk_puff(player.global_position + Vector3(randf_range(-0.6, 0.6), randf_range(1.0, 1.8), 0.3), 14)
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	hud.show_win(run_time, best_time, new_best, climber.carried_weight, climber.carried_value)
-	# Topping out is the extraction: tell Base Camp's quests about it.
-	EconomyLink.end_expedition()
-	Quests.report_send("Canyon test wall", "canyon", ROUTE_DIFFICULTY)
-	Quests.report_extract()
 
 
 func _build_summit() -> void:
@@ -165,11 +203,11 @@ func _load_best() -> float:
 	var cfg := ConfigFile.new()
 	if cfg.load(RECORDS_PATH) != OK:
 		return 0.0
-	return float(cfg.get_value("test_wall_3d", "best_time", 0.0))
+	return float(cfg.get_value("extraction", "best_time", 0.0))
 
 
 func _save_best(t: float) -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(RECORDS_PATH)
-	cfg.set_value("test_wall_3d", "best_time", t)
+	cfg.set_value("extraction", "best_time", t)
 	cfg.save(RECORDS_PATH)

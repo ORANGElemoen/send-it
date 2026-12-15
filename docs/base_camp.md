@@ -34,14 +34,15 @@ Gameplay reports what happens: `report_send(route, area, difficulty)`,
 | Quest | From | Goal | Reward | Unlocks after |
 |---|---|---|---|---|
 | Warm-up | Old Mags | Top out the Camp Boulder | $50 | |
-| First Send | Old Mags | Top out the canyon wall | $150, 2 chalk | Warm-up |
+| First Send | Old Mags | Top out any canyon route | $150, 2 chalk | Warm-up |
 | The Lost Axe | Juniper | Bring back the Old ice axe from the canyon wall | $250, rope | |
 | Pack Mule | Old Mags | Extract $300+ of loot in one run | $200 | First Send |
 | Black Diamond | Old Mags | Send a V5+ route | $400 | First Send |
 | The V7 Project | Old Mags | Send a V7 | $800, 5 chalk | Black Diamond |
 
-Black Diamond and V7 can't be finished yet: they wait for harder walls (the map stages'
-Red Spire and Extraction Tower need grades and summit reports).
+Canyon route grades for quests: Start Wall V3, map routes by grade (easy V1, medium V4,
+hard V6), so the Extraction Tower counts for Black Diamond. Nothing is V7 yet.
+In the canyon, B rides back to camp at any time; before you extract, the run's loot is lost.
 
 ## Money and items (`economy_link.gd`)
 Base Camp never stores money itself. `EconomyLink` calls the economy system's `Inventory`

@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/map_stages.gd" id="1_stages"]
+[ext_resource type="PackedScene" path="res://scenes/map/stage_abandoned_camp.tscn" id="2_abandoned_camp"]
+[ext_resource type="PackedScene" path="res://scenes/map/stage_boulder_field.tscn" id="3_boulder_field"]
+[ext_resource type="PackedScene" path="res://scenes/map/stage_practice_slab.tscn" id="4_practice_slab"]
+[ext_resource type="PackedScene" path="res://scenes/map/stage_red_spire.tscn" id="5_red_spire"]
+[ext_resource type="PackedScene" path="res://scenes/map/stage_extraction_tower.tscn" id="6_extraction_tower"]
+
+[node name="MapStages" type="Node3D"]
+script = ExtResource("1_stages")
+
+[node name="AbandonedCamp" parent="." instance=ExtResource("2_abandoned_camp")]
+transform = Transform3D(-0.8178, 0, 0.5755, 0, 1, 0, -0.5755, 0, -0.8178, -38, 0, 74)
+
+[node name="BoulderField" parent="." instance=ExtResource("3_boulder_field")]
+transform = Transform3D(-0.8296, 0, -0.5584, 0, 1, 0, 0.5584, 0, -0.8296, 35, 0, 72)
+
+[node name="PracticeSlab" parent="." instance=ExtResource("4_practice_slab")]
+transform = Transform3D(0.4347, 0, 0.9006, 0, 1, 0, -0.9006, 0, 0.4347, -58, 0, -8)
+
+[node name="RedSpire" parent="." instance=ExtResource("5_red_spire")]
+transform = Transform3D(0.4347, 0, -0.9006, 0, 1, 0, 0.9006, 0, 0.4347, 58, 0, -8)
+
+[node name="ExtractionTower" parent="." instance=ExtResource("6_extraction_tower")]
+transform = Transform3D(-1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, -1.0000, 0, 0, 84)
