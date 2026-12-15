@@ -20,6 +20,19 @@ can stand around without crowding.
 
 The road leaves camp through a gate you can't walk past: the van is the only way out.
 
+## Look (art pass, 15 Dec 2026)
+- Props from Quaternius' Fantasy Props and Medieval Village MegaKits (CC0, `assets/props/`):
+  market stalls for the Gear Loft counter and Lucky Ray's cart, benches, stools, barrels, crates,
+  chests, lanterns and torches, ropes and tools, coins and mugs, a cooking pot over the fire,
+  wooden fences along the road.
+- Built in code: A-frame tents with ridge poles, tied-back door flaps, guy ropes, bedrolls and
+  kit by the door; Juniper's canvas wall tent; the fire's tripod, logs and smoke.
+- NPCs are dressed with `ClimberDresser` in their own looks (`characters/npc_looks/*.tres`),
+  with a camp hat instead of a helmet (`CampNpc.hat`: brim, beanie, cap, bandana), the pack
+  hidden unless `wear_pack`, and an optional prop in hand (`hand_prop`).
+- Still wanted: Kenney's Survival Kit (CC0: tents, campfire, bedrolls) can't be downloaded from
+  this workspace; real tents and a campfire model would be the next upgrade.
+
 ## Talking (`dialogue_box.gd`, `camp_dialogue.gd`)
 Walk up to someone and press E. Click an answer or press its number; Esc closes.
 Each NPC's lines are small functions in `camp_dialogue.gd`. A choice can run an action:

@@ -8,6 +8,10 @@ extends Node3D
 ## About 90 m across: roomy for 20 climbers at once.
 
 const KIT := "res://assets/nature/stylized_nature_megakit/"
+## Quaternius Fantasy Props MegaKit (CC0): barrels, stalls, benches, lanterns...
+const PROPS := "res://assets/props/fantasy_props_megakit/"
+## Quaternius Medieval Village MegaKit (CC0): fences, wagon, wooden supports.
+const VILLAGE := "res://assets/props/medieval_village_megakit/"
 const ROCKS: Array[String] = ["Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3"]
 
 ## Where things are. base_camp.gd reads these too.
@@ -78,19 +82,30 @@ func _plaza() -> void:
 
 
 func _campfire() -> void:
-	for i in 9:
-		var a := TAU * i / 9.0
-		_prop("Pebble_Round_%d" % (1 + i % 3), Vector3(sin(a), 0, cos(a)) * 1.1, a, Vector3.ONE * 0.7, "")
+	for i in 10:
+		var a := TAU * i / 10.0
+		_prop("Pebble_Round_%d" % (1 + i % 3), Vector3(sin(a), 0, cos(a)) * 1.1, a, Vector3.ONE * 0.75, "")
+	# Crossed logs and a cooking pot on a tripod.
+	for i in 4:
+		var log := _cylinder(0.11, 1.3, Vector3(0, 0.14, 0), TIMBER_DARK)
+		log.rotation = Vector3(PI * 0.5, i * PI * 0.25, 0.25)
 	for i in 3:
-		var log := _box(Vector3(1.4, 0.18, 0.18), Vector3(0, 0.12, 0), TIMBER_DARK)
-		log.rotation.y = i * PI / 3.0
-	# Log benches round the fire.
+		var a := TAU * i / 3.0
+		var leg := _cylinder(0.04, 2.0, Vector3(sin(a) * 0.55, 0.92, cos(a) * 0.55), TIMBER_DARK)
+		leg.rotation = Vector3(cos(a) * 0.3, 0, -sin(a) * 0.3)
+	_asset(PROPS + "Cauldron.gltf", Vector3(0, 0.75, 0), 0.0, Vector3.ONE * 0.55, "")
+	# Benches round the fire, with mugs, stools and a chopping block.
 	for i in 5:
 		var a := TAU * i / 5.0 + 0.3
-		var bench := _box(Vector3(2.2, 0.45, 0.5), Vector3(sin(a), 0, cos(a)) * 3.4 + Vector3(0, 0.22, 0), TIMBER, true)
-		bench.rotation.y = a + PI * 0.5
-		if bench.has_meta("body"):
-			(bench.get_meta("body") as Node3D).rotation.y = bench.rotation.y
+		var pos := Vector3(sin(a), 0, cos(a)) * 3.5
+		_asset(PROPS + "Bench.gltf", pos, a, Vector3(0.8, 1.0, 1.0), "box")
+		_asset(PROPS + "Mug.gltf", pos + Vector3(sin(a + 0.5), 0, cos(a + 0.5)) * 0.9 + Vector3(0, 0.0, 0), a, Vector3.ONE, "")
+	for i in 3:
+		var a := TAU * i / 3.0 + 1.0
+		_asset(PROPS + "Stool.gltf", Vector3(sin(a), 0, cos(a)) * 5.2, a, Vector3.ONE, "box")
+	_asset(PROPS + "Anvil_Log.gltf", Vector3(-4.2, 0, 3.2), 0.4, Vector3.ONE * 0.8, "box")
+	_asset(PROPS + "Axe_Bronze.gltf", Vector3(-4.2, 0.92, 3.2), 0.4, Vector3.ONE, "").rotation.z = 0.9
+	_asset(PROPS + "Bucket_Wooden_1.gltf", Vector3(1.6, 0, 1.6), 0.0, Vector3.ONE * 1.2, "")
 	var light := OmniLight3D.new()
 	light.position = Vector3(0, 1.0, 0)
 	light.light_color = Color("ff9a4a")
@@ -99,7 +114,7 @@ func _campfire() -> void:
 	add_child(light)
 	var fire := CPUParticles3D.new()
 	fire.position = Vector3(0, 0.25, 0)
-	fire.amount = 40
+	fire.amount = 48
 	fire.lifetime = 0.9
 	fire.direction = Vector3.UP
 	fire.spread = 12.0
@@ -124,63 +139,105 @@ func _campfire() -> void:
 	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	fire.material_override = fm
 	add_child(fire)
+	var smoke := CPUParticles3D.new()
+	smoke.position = Vector3(0, 1.4, 0)
+	smoke.amount = 14
+	smoke.lifetime = 3.0
+	smoke.direction = Vector3.UP
+	smoke.spread = 8.0
+	smoke.gravity = Vector3(0.25, 0.3, 0)
+	smoke.initial_velocity_min = 0.3
+	smoke.initial_velocity_max = 0.6
+	smoke.scale_amount_min = 1.0
+	smoke.scale_amount_max = 2.5
+	var sramp := Gradient.new()
+	sramp.set_color(0, Color(0.85, 0.8, 0.75, 0.35))
+	sramp.set_color(1, Color(0.9, 0.85, 0.8, 0.0))
+	smoke.color_ramp = sramp
+	var puff := SphereMesh.new()
+	puff.radius = 0.25
+	puff.height = 0.5
+	smoke.mesh = puff
+	smoke.material_override = fm
+	add_child(smoke)
 
 
-## A timber hut with an orange awning and a counter, open towards the plaza (+x).
+## The outfitter: a big canvas wall tent with two market stalls as the counter,
+## gear on racks, barrels and crates. Open towards the plaza (+x).
 func _gear_loft(at: Vector3) -> void:
-	_box(Vector3(5, 3.2, 6), at + Vector3(-1.5, 1.6, 0), TIMBER, true)
-	_roof(Vector3(5.8, 1.6, 6.8), at + Vector3(-1.5, 4.0, 0), CORAL)
-	var awning := _box(Vector3(2.6, 0.08, 6.2), at + Vector3(2.1, 2.9, 0), CANVAS)
-	awning.rotation.z = -0.25
-	for z in [-2.9, 2.9]:
-		_box(Vector3(0.14, 2.6, 0.14), at + Vector3(3.2, 1.3, z), TIMBER_DARK, true)
-	_box(Vector3(0.8, 1.05, 4.5), at + Vector3(2.4, 0.52, 0), TIMBER_DARK, true)
-	# Gear on the counter: rope coils and chalk bags.
-	for i in 3:
-		var coil := MeshInstance3D.new()
-		var torus := TorusMesh.new()
-		torus.inner_radius = 0.12
-		torus.outer_radius = 0.24
-		coil.mesh = torus
-		coil.position = at + Vector3(2.4, 1.1, -1.4 + i * 0.5)
-		coil.material_override = _mat([TEAL, YELLOW, LAVENDER][i])
-		add_child(coil)
-	for i in 2:
-		_box(Vector3(0.22, 0.26, 0.22), at + Vector3(2.4, 1.18, 0.8 + i * 0.5), CREAM)
-	for i in 4:
-		_box(Vector3(0.7, 0.7, 0.7), at + Vector3(1.0 + (i % 2) * 0.8, 0.35 + (i / 2) * 0.7, 3.6 + (i % 2) * 0.3), Color("c58b5a"), i < 2)
-	_sign("JUNIPER'S GEAR LOFT", at + Vector3(1.1, 3.75, 0), PI * 0.5, 64)
-	_lamp(at + Vector3(3.0, 2.4, 0))
+	_wall_tent(at + Vector3(-2.0, 0, 0), Vector3(5.0, 2.4, 7.0), Color("e8d4ae"), Color("c7613a"))
+	for z in [-1.0, 1.0]:
+		_asset(PROPS + "Stall_Empty.gltf", at + Vector3(2.0, 0, z), PI * 0.5, Vector3(1.1, 1.1, 1.1), "box")
+	# Gear on the counters.
+	_asset(PROPS + "Rope_2.gltf", at + Vector3(2.0, 1.02, -1.4), 0.0, Vector3.ONE * 0.6, "")
+	_asset(PROPS + "Rope_1.gltf", at + Vector3(2.0, 1.02, -0.6), 0.5, Vector3.ONE * 0.8, "")
+	_asset(PROPS + "Pouch_Large.gltf", at + Vector3(2.0, 1.02, 0.7), 0.3, Vector3.ONE * 1.4, "")
+	_asset(PROPS + "Bag.gltf", at + Vector3(2.0, 1.02, 1.4), 1.2, Vector3.ONE * 0.6, "")
+	# Racks of tools against the tent front.
+	var rack := _asset(PROPS + "Peg_Rack.gltf", at + Vector3(0.45, 1.9, 0), PI * 0.5, Vector3.ONE * 1.4, "")
+	rack.rotation.y = PI * 0.5
+	_asset(PROPS + "Pickaxe_Bronze.gltf", at + Vector3(0.5, 1.5, -0.4), PI * 0.5, Vector3.ONE, "")
+	_asset(PROPS + "Axe_Bronze.gltf", at + Vector3(0.5, 1.6, 0.5), PI * 0.5, Vector3.ONE, "").rotation.x = -1.2
+	_asset(PROPS + "Barrel.gltf", at + Vector3(1.0, 0, 3.0), 0.0, Vector3.ONE, "hull")
+	_asset(PROPS + "Barrel_Apples.gltf", at + Vector3(1.9, 0, 3.2), 1.0, Vector3.ONE, "hull")
+	_asset(PROPS + "Crate_Wooden.gltf", at + Vector3(1.2, 0, -3.3), 0.2, Vector3.ONE * 0.9, "box")
+	_asset(PROPS + "Crate_Wooden.gltf", at + Vector3(1.2, 1.05, -3.3), 0.6, Vector3.ONE * 0.7, "box")
+	_asset(PROPS + "Chest_Wood.gltf", at + Vector3(2.2, 0, -3.2), -0.3, Vector3.ONE, "box")
+	_sign("JUNIPER'S GEAR LOFT", at + Vector3(0.55, 3.55, 0), PI * 0.5, 64)
+	_lamp(at + Vector3(2.2, 2.6, 0))
 
 
 func _route_board(at: Vector3) -> void:
-	for x in [-1.6, 1.6]:
-		_box(Vector3(0.18, 3.0, 0.18), at + Vector3(x, 1.5, 0), TIMBER_DARK, true)
+	for x in [-1.7, 1.7]:
+		_cylinder(0.1, 3.3, at + Vector3(x, 1.65, 0), TIMBER_DARK, true)
 	_box(Vector3(3.4, 2.0, 0.12), at + Vector3(0, 1.8, 0), TIMBER)
+	_box(Vector3(3.6, 0.1, 0.14), at + Vector3(0, 2.84, 0), TIMBER_DARK)
+	_box(Vector3(3.6, 0.1, 0.14), at + Vector3(0, 0.76, 0), TIMBER_DARK)
+	# A little shingle roof over the board.
+	var roof := _box(Vector3(4.2, 0.08, 1.1), at + Vector3(0, 3.25, 0.25), CORAL)
+	roof.rotation.x = 0.35
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
-	for i in 9:
-		var note := _box(Vector3(0.5, 0.6, 0.02), at + Vector3(-1.2 + (i % 5) * 0.6, 2.3 - (i / 5) * 0.8, 0.08), [CREAM, PEACH, YELLOW][i % 3])
+	for i in 10:
+		var note := _box(Vector3(0.5, 0.6, 0.02), at + Vector3(-1.25 + (i % 5) * 0.62, 2.3 - (i / 5) * 0.8, 0.08), [CREAM, PEACH, YELLOW, Color("dfe8f0")][i % 4])
 		note.rotation.z = rng.randf_range(-0.15, 0.15)
-	_box(Vector3(3.8, 0.12, 0.5), at + Vector3(0, 3.0, 0.05), CORAL)
-	_sign("ROUTE BOARD", at + Vector3(0, 3.35, 0.1), 0.0, 56)
-	_lamp(at + Vector3(0, 3.2, 0.6))
+		_cylinder(0.025, 0.03, note.position + Vector3(0, 0.24, 0.02), CORAL).rotation.x = PI * 0.5
+	_sign("ROUTE BOARD", at + Vector3(0, 3.6, 0.3), 0.0, 56)
+	_asset(PROPS + "Lantern_Wall.gltf", at + Vector3(1.8, 2.3, 0.1), 0.0, Vector3.ONE * 0.6, "")
+	_asset(PROPS + "Table_Large.gltf", at + Vector3(-3.6, 0, 1.4), 0.4, Vector3.ONE * 0.7, "box")
+	_asset(PROPS + "Scroll_1.gltf", at + Vector3(-3.6, 0.58, 1.4), 0.9, Vector3.ONE * 1.5, "")
+	_asset(PROPS + "Candle_1.gltf", at + Vector3(-3.2, 0.58, 1.2), 0.0, Vector3.ONE * 1.5, "")
+	_asset(PROPS + "Coin_Pile.gltf", at + Vector3(-4.0, 0.58, 1.6), 0.0, Vector3.ONE * 1.5, "")
+	_lamp(at + Vector3(0, 3.0, 0.6))
 
 
-## Striped canopy, a table with dice, and lanterns. Open towards the plaza (-x).
+## A market cart with a striped awning, a dice table, coins and stools.
+## Open towards the plaza (-x).
 func _dice_stall(at: Vector3) -> void:
-	for x in [-1.8, 1.8]:
-		for z in [-2.0, 2.0]:
-			_box(Vector3(0.14, 2.7, 0.14), at + Vector3(x, 1.35, z), TIMBER_DARK, true)
-	for i in 6:
-		_box(Vector3(4.0, 0.1, 0.72), at + Vector3(0, 2.75, -1.8 + i * 0.72), TEAL if i % 2 == 0 else CREAM)
-	_box(Vector3(1.0, 0.9, 2.6), at + Vector3(-0.6, 0.45, 0), Color("6b4a8a"), true)
+	_asset(PROPS + "Stall_Cart_Empty.gltf", at + Vector3(-0.3, 0, 0), -PI * 0.5, Vector3.ONE * 1.15, "box")
+	for i in 7:
+		var stripe := _box(Vector3(1.9, 0.06, 0.6), at + Vector3(-2.0, 2.55, -1.8 + i * 0.6), TEAL if i % 2 == 0 else CREAM)
+		stripe.rotation.z = 0.28
+	for z in [-2.0, 2.0]:
+		_cylinder(0.06, 2.4, at + Vector3(-2.9, 1.2, z), TIMBER_DARK, true)
+	_box(Vector3(1.0, 0.85, 2.4), at + Vector3(-1.9, 0.42, 0), Color("6b4a8a"), true)
+	_box(Vector3(1.04, 0.04, 2.44), at + Vector3(-1.9, 0.86, 0), Color("2f6b5a"))  # felt
 	for i in 2:
-		var die := _box(Vector3(0.16, 0.16, 0.16), at + Vector3(-0.6, 0.98, -0.2 + i * 0.35), Color.WHITE)
+		var die := _box(Vector3(0.16, 0.16, 0.16), at + Vector3(-1.9, 0.96, -0.2 + i * 0.35), Color.WHITE)
 		die.rotation = Vector3(0.3 * i, 0.7 + i, 0.2)
-	_sign("LUCKY RAY'S DICE", at + Vector3(-1.9, 3.15, 0), -PI * 0.5, 56)
-	_lamp(at + Vector3(-1.6, 2.3, 1.6))
-	_lamp(at + Vector3(-1.6, 2.3, -1.6))
+		for k in 3:
+			var pip := _cylinder(0.022, 0.01, die.position + Vector3(0, 0.082, 0) + Vector3(-0.04 + k * 0.04, 0, -0.04 + k * 0.04).rotated(Vector3.UP, die.rotation.y), Color("1d2430"))
+			pip.rotation = die.rotation
+	_asset(PROPS + "Coin_Pile.gltf", at + Vector3(-1.8, 0.88, 0.7), 0.0, Vector3.ONE * 2.0, "")
+	_asset(PROPS + "Coin_Pile.gltf", at + Vector3(-2.0, 0.88, -0.8), 1.0, Vector3.ONE * 1.6, "")
+	_asset(PROPS + "Mug.gltf", at + Vector3(-1.7, 0.88, 1.0), 0.0, Vector3.ONE * 1.2, "")
+	for z in [-0.9, 0.9]:
+		_asset(PROPS + "Stool.gltf", at + Vector3(-3.2, 0, z), 0.0, Vector3.ONE, "box")
+	_asset(PROPS + "Barrel.gltf", at + Vector3(-0.8, 0, 2.9), 0.0, Vector3.ONE, "hull")
+	_asset(PROPS + "Chest_Wood.gltf", at + Vector3(0.9, 0, -2.6), 0.3, Vector3.ONE * 0.8, "box")
+	_sign("LUCKY RAY'S DICE", at + Vector3(-2.95, 3.2, 0), -PI * 0.5, 56)
+	_lamp(at + Vector3(-2.9, 2.5, 1.9))
+	_lamp(at + Vector3(-2.9, 2.5, -1.9))
 
 
 ## A practice block to climb in camp: bare rock, about 4 m.
@@ -218,8 +275,22 @@ func _van_and_road() -> void:
 			add_child(wheel)
 	_box(Vector3(3.6, 0.08, 1.8), v + Vector3(-0.4, 2.25, 0), TIMBER_DARK)  # roof rack
 	_box(Vector3(1.4, 0.4, 0.9), v + Vector3(-1.0, 2.5, 0.2), TEAL)  # dry bag
-	_box(Vector3(0.9, 0.3, 0.7), v + Vector3(0.4, 2.45, -0.3), YELLOW)
-	_sign("CANYON SHUTTLE", v + Vector3(0, 3.2, 0), 0.0, 64)
+	_asset(PROPS + "Rope_2.gltf", v + Vector3(0.5, 2.3, -0.2), 0.0, Vector3.ONE * 0.9, "")
+	_asset(PROPS + "Bag.gltf", v + Vector3(-1.8, 2.29, -0.4), 0.5, Vector3.ONE * 0.7, "")
+	for x in [-2.52, 2.52]:
+		_box(Vector3(0.06, 0.3, 2.0), v + Vector3(x, 0.75, 0), Color("2a2a30"))  # bumpers
+	for z in [-0.7, 0.7]:
+		_cylinder(0.12, 0.04, v + Vector3(2.53, 1.1, z), Color("fff2c0")).rotation.z = PI * 0.5  # headlights
+	# Gear waiting to be loaded, and fences along the road.
+	_asset(PROPS + "Crate_Wooden.gltf", v + Vector3(-3.6, 0, 1.6), 0.3, Vector3.ONE * 0.8, "box")
+	_asset(PROPS + "Crate_Wooden.gltf", v + Vector3(-3.4, 0.95, 1.5), 0.9, Vector3.ONE * 0.6, "box")
+	_asset(PROPS + "Barrel.gltf", v + Vector3(-4.6, 0, 1.0), 0.0, Vector3.ONE, "hull")
+	_asset(PROPS + "Bag.gltf", v + Vector3(-4.4, 0, 2.3), 2.0, Vector3.ONE * 0.8, "")
+	for i in 8:
+		for z in [-1.0, 1.0]:
+			_asset(VILLAGE + ("Prop_WoodenFence_Single.gltf" if i % 3 == 0 else "Prop_WoodenFence_Extension1.gltf"),
+				Vector3(v.x + 4.5 + i * 2.05, 0, v.z + z * 3.0), 0.0, Vector3.ONE, "")
+	_sign("CANYON SHUTTLE", v + Vector3(0, 3.9, 0), 0.0, 64)
 	# A gate where the road leaves camp, so you go by van.
 	for z in [-2.8, 2.8]:
 		_box(Vector3(0.3, 1.4, 0.3), Vector3(RING_RADIUS - 2, 0.7, VAN_POS.z + z), TIMBER_DARK, true)
@@ -244,35 +315,111 @@ func _tents(rng: RandomNumberGenerator) -> void:
 		_tent(p, face + rng.randf_range(-0.3, 0.3), cols[i % cols.size()])
 
 
+## An A-frame tent with a ridge pole, door flaps, guy ropes and some kit by the door.
 func _tent(at: Vector3, rot_y: float, col: Color) -> void:
-	var tent := MeshInstance3D.new()
-	var prism := PrismMesh.new()
-	prism.size = Vector3(2.6, 1.7, 3.2)
-	tent.mesh = prism
-	tent.position = at + Vector3(0, 0.85, 0)
-	tent.rotation.y = rot_y
-	tent.material_override = _mat(col)
-	add_child(tent)
-	var door := _box(Vector3(0.7, 0.9, 0.02), at + Vector3(0, 0.45, 0).rotated(Vector3.UP, rot_y) + Vector3(0, 0, 1.61).rotated(Vector3.UP, rot_y), Color("3a2f45"))
-	door.rotation.y = rot_y
+	var root := Node3D.new()
+	root.position = at
+	root.rotation.y = rot_y
+	add_child(root)
+	var w := 2.6
+	var h := 1.7
+	var d := 3.2
+	var half_angle := atan2(w * 0.5, h)
+	var slant := sqrt(h * h + w * w * 0.25)
+	for side in [-1.0, 1.0]:
+		var panel := _box(Vector3(0.05, slant, d), Vector3(side * w * 0.25, h * 0.5, 0), col)
+		panel.rotation.z = side * half_angle
+		_reparent(panel, root)
+	# Back wall and a darker door, flaps tied open.
+	var back := MeshInstance3D.new()
+	var tri := PrismMesh.new()
+	tri.size = Vector3(w, h, 0.04)
+	back.mesh = tri
+	back.position = Vector3(0, h * 0.5, -d * 0.5)
+	back.material_override = _mat(col.darkened(0.15))
+	root.add_child(back)
+	var door := MeshInstance3D.new()
+	var dtri := PrismMesh.new()
+	dtri.size = Vector3(w * 0.75, h * 0.8, 0.02)
+	door.mesh = dtri
+	door.position = Vector3(0, h * 0.4, d * 0.5 - 0.05)
+	door.material_override = _mat(Color("3a2f45"))
+	root.add_child(door)
+	for side in [-1.0, 1.0]:
+		var flap := _box(Vector3(0.45, 1.0, 0.03), Vector3(side * 0.75, 0.55, d * 0.5 + 0.05), col.lightened(0.1))
+		flap.rotation = Vector3(0, side * 0.6, side * 0.45)
+		_reparent(flap, root)
+	# Poles, ridge and guy ropes to pegs.
+	for z in [-d * 0.5 - 0.02, d * 0.5 + 0.02]:
+		_reparent(_cylinder(0.035, h + 0.25, Vector3(0, (h + 0.25) * 0.5, z), TIMBER_DARK), root)
+	var ridge := _cylinder(0.03, d + 0.1, Vector3(0, h + 0.01, 0), TIMBER_DARK)
+	ridge.rotation.x = PI * 0.5
+	_reparent(ridge, root)
+	for z in [-1.0, 1.0]:
+		var top := Vector3(0, h + 0.2, z * (d * 0.5 + 0.02))
+		var peg := Vector3(0, 0.05, z * (d * 0.5 + 1.1))
+		_reparent(_rope(top, peg), root)
+	for side in [-1.0, 1.0]:
+		for z in [-1.0, 1.0]:
+			_reparent(_rope(Vector3(side * w * 0.3, h * 0.45, z * d * 0.35), Vector3(side * (w * 0.5 + 0.7), 0.05, z * d * 0.45)), root)
+	# Bedroll and a bit of kit by the door.
+	var roll := _cylinder(0.16, 0.9, Vector3(0.8, 0.16, d * 0.5 + 0.6), [TEAL, CORAL, YELLOW][int(absf(at.x + at.z)) % 3])
+	roll.rotation.z = PI * 0.5
+	_reparent(roll, root)
+	var kit := [PROPS + "Bag.gltf", PROPS + "Barrel.gltf", PROPS + "Crate_Wooden.gltf", PROPS + "Bucket_Wooden_1.gltf"]
+	var k: Node3D = _asset(kit[int(absf(at.x * 3.0 + at.z)) % kit.size()], Vector3.ZERO, 0.0, Vector3.ONE * 0.6, "")
+	if k != null:
+		_reparent(k, root)
+		k.position = Vector3(-0.9, 0, d * 0.5 + 0.5)
 	if not Engine.is_editor_hint():
 		var body := StaticBody3D.new()
 		body.add_to_group(Climber.NO_CLIMB)
 		var shape := CollisionShape3D.new()
 		var cs := ConvexPolygonShape3D.new()
-		cs.points = prism.get_faces()
+		cs.points = PackedVector3Array([
+			Vector3(-w * 0.5, 0, -d * 0.5), Vector3(w * 0.5, 0, -d * 0.5), Vector3(-w * 0.5, 0, d * 0.5),
+			Vector3(w * 0.5, 0, d * 0.5), Vector3(0, h, -d * 0.5), Vector3(0, h, d * 0.5)])
 		shape.shape = cs
 		body.add_child(shape)
-		body.position = tent.position
-		body.rotation.y = rot_y
-		add_child(body)
+		root.add_child(body)
+
+
+## A canvas wall tent: low walls, pitched roof, open front (+x).
+func _wall_tent(at: Vector3, size: Vector3, canvas: Color, trim: Color) -> void:
+	var wall_h := size.y * 0.6
+	_box(Vector3(0.06, wall_h, size.z), at + Vector3(-size.x * 0.5, wall_h * 0.5, 0), canvas, true)
+	for z in [-1.0, 1.0]:
+		_box(Vector3(size.x, wall_h, 0.06), at + Vector3(0, wall_h * 0.5, z * size.z * 0.5), canvas, true)
+	var roof_h := size.y - wall_h + 0.6
+	var slant := sqrt(roof_h * roof_h + size.z * size.z * 0.25) + 0.3
+	var tilt := atan2(size.z * 0.5, roof_h)
+	for z in [-1.0, 1.0]:
+		var panel := _box(Vector3(size.x + 0.5, 0.06, slant), at + Vector3(0.2, wall_h + roof_h * 0.5, z * size.z * 0.25), canvas.darkened(0.05))
+		panel.rotation.x = z * (PI * 0.5 - tilt)
+	var gable := MeshInstance3D.new()
+	var tri := PrismMesh.new()
+	tri.size = Vector3(size.z, roof_h, 0.06)
+	gable.mesh = tri
+	gable.rotation.y = PI * 0.5
+	gable.position = at + Vector3(-size.x * 0.5, wall_h + roof_h * 0.5, 0)
+	gable.material_override = _mat(canvas)
+	add_child(gable)
+	# Trim stripe, front poles and a valance.
+	for z in [-1.0, 1.0]:
+		_box(Vector3(size.x + 0.02, 0.18, 0.07), at + Vector3(0, wall_h - 0.12, z * size.z * 0.5), trim)
+		_cylinder(0.07, wall_h + roof_h * 0.3, at + Vector3(size.x * 0.5, (wall_h + roof_h * 0.3) * 0.5, z * size.z * 0.5), TIMBER_DARK, true)
+	_box(Vector3(0.06, 0.35, size.z), at + Vector3(size.x * 0.5 + 0.2, wall_h + 0.05, 0), trim)
 
 
 ## Strings of little coloured flags over the plaza.
 func _flags() -> void:
 	var poles := [Vector3(-11, 0, -9), Vector3(11, 0, -9), Vector3(11, 0, 9), Vector3(-11, 0, 9)]
 	for p: Vector3 in poles:
-		_box(Vector3(0.16, 5.2, 0.16), p + Vector3(0, 2.6, 0), TIMBER_DARK, true)
+		_cylinder(0.09, 5.2, p + Vector3(0, 2.6, 0), TIMBER_DARK, true)
+		var torch := _asset(PROPS + "Torch_Metal.gltf", p + Vector3(0, 2.6, 0), atan2(-p.x, -p.z), Vector3.ONE, "")
+		if torch != null:
+			torch.position += Vector3(-p.x, 0, -p.z).normalized() * 0.1
+		_lamp(p + Vector3(-p.x, 0, -p.z).normalized() * 0.3 + Vector3(0, 3.1, 0))
 	var cols := [TEAL, YELLOW, CORAL, CREAM, LAVENDER]
 	for i in poles.size():
 		var a: Vector3 = poles[i] + Vector3(0, 5.0, 0)
@@ -428,10 +575,16 @@ func _roof(size: Vector3, pos: Vector3, col: Color) -> void:
 	add_child(roof)
 
 
-## Places a MegaKit model. collide: "hull", "trunk" or "". The physics body,
-## if any, is kept in the node's "body" meta.
+## Places a MegaKit model from the nature kit. See _asset.
 func _prop(model: String, pos: Vector3, rot_y: float, scl: Vector3, collide: String) -> Node3D:
-	var packed := load(KIT + model + ".gltf") as PackedScene
+	return _asset(KIT + model + ".gltf", pos, rot_y, scl, collide)
+
+
+## Places a model. collide: "hull" (follows its shape), "box" (its bounding
+## box), "trunk" (thin cylinder, not climbable) or "". The physics body, if
+## any, is kept in the node's "body" meta.
+func _asset(path: String, pos: Vector3, rot_y: float, scl: Vector3, collide: String) -> Node3D:
+	var packed := load(path) as PackedScene
 	if packed == null:
 		return null
 	var node := packed.instantiate() as Node3D
@@ -442,13 +595,18 @@ func _prop(model: String, pos: Vector3, rot_y: float, scl: Vector3, collide: Str
 	if collide != "" and not Engine.is_editor_hint():
 		var body := StaticBody3D.new()
 		var shape := CollisionShape3D.new()
-		if collide == "hull":
+		if collide == "hull" or collide == "box":
 			var points := PackedVector3Array()
 			var to_model := node.global_transform.affine_inverse()
 			for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 				var xf := to_model * mi.global_transform
-				for p in mi.mesh.create_convex_shape().points:
-					points.append((xf * p) * scl)
+				if collide == "box":
+					var b := mi.get_aabb()
+					for c in 8:
+						points.append((xf * b.get_endpoint(c)) * scl)
+				else:
+					for p in mi.mesh.create_convex_shape().points:
+						points.append((xf * p) * scl)
 			var hull := ConvexPolygonShape3D.new()
 			hull.points = points
 			shape.shape = hull
@@ -465,6 +623,46 @@ func _prop(model: String, pos: Vector3, rot_y: float, scl: Vector3, collide: Str
 		add_child(body)
 		node.set_meta("body", body)
 	return node
+
+
+func _cylinder(radius: float, height: float, pos: Vector3, col: Color, solid := false) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var m := CylinderMesh.new()
+	m.top_radius = radius
+	m.bottom_radius = radius
+	m.height = height
+	m.radial_segments = 10
+	mi.mesh = m
+	mi.material_override = _mat(col)
+	mi.position = pos
+	add_child(mi)
+	if solid and not Engine.is_editor_hint():
+		var body := StaticBody3D.new()
+		body.add_to_group(Climber.NO_CLIMB)
+		var shape := CollisionShape3D.new()
+		var cs := CylinderShape3D.new()
+		cs.radius = radius
+		cs.height = height
+		shape.shape = cs
+		body.add_child(shape)
+		body.position = pos
+		add_child(body)
+	return mi
+
+
+## A thin straight rope between two points.
+func _rope(a: Vector3, b: Vector3) -> MeshInstance3D:
+	var r := _cylinder(0.012, a.distance_to(b), (a + b) * 0.5, CREAM)
+	r.look_at_from_position(r.position, b, Vector3.UP if absf((b - a).normalized().y) < 0.99 else Vector3.RIGHT)
+	r.rotate_object_local(Vector3.RIGHT, PI * 0.5)
+	return r
+
+
+func _reparent(node: Node3D, parent: Node3D) -> void:
+	var xf := node.transform
+	node.get_parent().remove_child(node)
+	parent.add_child(node)
+	node.transform = xf
 
 
 func _box(size: Vector3, pos: Vector3, col: Color, solid := false) -> MeshInstance3D:
