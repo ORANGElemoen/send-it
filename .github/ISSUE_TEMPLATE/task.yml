@@ -1,0 +1,38 @@
+name: Task
+description: One buildable piece of VERTEX, small enough for one PR
+title: "[Task] "
+labels: ["task"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What the player should be able to do or feel when this is done.
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      description: A checklist the reviewer and Orange can tick off.
+      value: |
+        - [ ] 
+    validations:
+      required: true
+  - type: textarea
+    id: test
+    attributes:
+      label: How to test
+      description: What the smoke test should check, and what Orange should try in game.
+    validations:
+      required: true
+  - type: textarea
+    id: refs
+    attributes:
+      label: Design references
+      description: GDD sections and decision records this task follows.
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: Things the builder should not touch in this task.
