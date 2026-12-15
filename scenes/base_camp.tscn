@@ -41,7 +41,7 @@ hand_prop = "res://assets/props/fantasy_props_megakit/Scroll_1.gltf"
 hand_prop_scale = 1.2
 
 [node name="Juniper" type="Node3D" parent="NPCs"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.0, 0, -3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.7, 0, -3)
 script = ExtResource("4_npc")
 npc_id = &"juniper"
 display_name = "Juniper"
