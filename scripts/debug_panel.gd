@@ -72,12 +72,13 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(_delta: float) -> void:
 	if not visible or climber == null:
 		return
-	var aim := "none"
-	if climber.aim_hold != null:
-		aim = Hold.Type.keys()[climber.aim_hold.type]
-	_readout.text = "state %s   grip L %.0f  R %.0f\nfeet on holds %d   weight x%.2f   aim %s   fps %d" % [
-		Climber.State.keys()[climber.state], climber.grip[0], climber.grip[1], climber.feet_on_holds(),
-		climber.weight_factor(), aim, Engine.get_frames_per_second()]
+	var hands: Array[String] = []
+	for i in 2:
+		var h := climber.hold_of(i)
+		hands.append(Hold.Type.keys()[h.type] if h != null else "ROCK")
+	_readout.text = "climbing %s   grip %.0f (%+.1f/s)\nhands %s / %s   weight x%.2f   fps %d" % [
+		climber.active, climber.grip, climber.grip_rate(), hands[0], hands[1],
+		climber.weight_factor(), Engine.get_frames_per_second()]
 
 
 func _build_rows() -> void:

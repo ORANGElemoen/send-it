@@ -1,11 +1,11 @@
 extends Node3D
-## 3D test wall. Wires the climber to the HUD and effects, handles the mouse,
+## 3D test wall. Wires the player to the HUD and effects, handles the mouse,
 ## and keeps the run timer and best time.
 
 const RECORDS_PATH := "user://records.cfg"
 
-## The run ends when the climber's body gets this high (metres).
-@export var summit_height := 12.2
+## Height of the top of the wall (metres). Standing up there ends the run.
+@export var summit_height := 14.0
 
 @onready var climber: Climber = $Climber
 @onready var player: Player = $Player
@@ -17,31 +17,30 @@ var run_time := 0.0
 var running := false
 var finished := false
 var best_time := 0.0
-var _start_y := 0.0
 
 
 func _ready() -> void:
-	_start_y = -Climber.ROOTS[2].y + climber.tuning.leg_length * 0.86  # standing torso height on the ground
 	best_time = _load_best()
 	hud.setup(climber, player)
 	debug_panel.setup(climber)
 	debug_panel.visibility_changed.connect(_on_debug_toggled)
 	climber.started_climbing.connect(func() -> void: running = true)
 	climber.grabbed.connect(_on_grabbed)
-	climber.hand_slipped.connect(_on_hand_slipped)
-	climber.landed.connect(_on_landed)
+	climber.slipped.connect(_on_slipped)
+	player.landed.connect(_on_landed)
 	climber.loot_picked.connect(_on_loot_picked)
 	_build_summit()
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	hud.flash("Walk to the wall and climb to the flag", Color("fff3e0"))
+	hud.flash("Run at the wall and climb to the flag", Color("fff3e0"))
 
 
 func _process(delta: float) -> void:
 	if running and not finished:
 		run_time += delta
 	hud.update_stats(height_m(), run_time, best_time)
-	if not finished and player.climbing and climber.torso.y >= summit_height:
+	if not finished and player.is_on_floor() and not player.climbing \
+			and player.global_position.y >= summit_height - 0.1:
 		_on_summit()
 
 
@@ -53,30 +52,26 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED \
 			and not debug_panel.visible:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-		climber.block_input_until_msec = Time.get_ticks_msec() + 250
 
 
 func height_m() -> float:
-	if not player.climbing:
-		return 0.0
-	return maxf(climber.torso.y - _start_y, 0.0)
+	return maxf(player.global_position.y, 0.0)
 
 
 func _on_debug_toggled() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if debug_panel.visible else Input.MOUSE_MODE_CAPTURED
-	climber.block_input_until_msec = Time.get_ticks_msec() + 250
 
 
 func _on_grabbed(_limb: int, hold: Hold) -> void:
 	_chalk_puff(hold.global_position + Vector3(0, 0, 0.1), 10 if hold.type == Hold.Type.CRIMP else 6)
 
 
-func _on_hand_slipped(limb: int) -> void:
-	hud.flash("%s slipped!" % Climber.LIMB_NAMES[limb], Color("ff6b3d"))
+func _on_slipped() -> void:
+	hud.flash("Out of grip!", Color("ff6b3d"))
 
 
 func _on_landed(fall_m: float, hard: bool) -> void:
-	_chalk_puff(Vector3(climber.torso.x, climber.torso.y - 1.0, 0.3), 10)
+	_chalk_puff(player.global_position, 10)
 	if hard:
 		hud.flash("Big fall: %.1f m" % fall_m, Color("f2c14e"))
 
@@ -88,21 +83,21 @@ func _on_loot_picked(item_name: String, weight_kg: float, value: int) -> void:
 func _on_summit() -> void:
 	finished = true
 	running = false
-	climber.input_enabled = false
+	player.input_enabled = false
 	# Runs with the infinite grip cheat on don't count as records.
 	var new_best := not climber.tuning.infinite_grip and (best_time <= 0.0 or run_time < best_time)
 	if new_best:
 		best_time = run_time
 		_save_best(best_time)
 	for i in 6:
-		_chalk_puff(Vector3(climber.torso.x + randf_range(-0.6, 0.6), climber.torso.y + randf_range(0, 0.8), 0.3), 14)
+		_chalk_puff(player.global_position + Vector3(randf_range(-0.6, 0.6), randf_range(1.0, 1.8), 0.3), 14)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hud.show_win(run_time, best_time, new_best, climber.carried_weight, climber.carried_value)
 
 
 func _build_summit() -> void:
 	# Flag pole and banner on top of the wall: the "send" point.
-	var top := summit_height + 0.9
+	var top := summit_height
 	var pole := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = 0.04

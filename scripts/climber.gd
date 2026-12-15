@@ -1,127 +1,75 @@
 class_name Climber
 extends Node3D
-## The player climber: four limbs, each on its own button.
+## Climbing for the Player. Works on any steep solid surface: push along it and
+## the hands and feet find holds by themselves, or smear on bare rock.
 ##
-## Hold a limb's button (left mouse = left hand, right mouse = right hand,
-## Q = left foot, E = right foot) to lift it off its hold, move the mouse to
-## steer it, and release over a hold to grab it. The body settles between the
-## holds you're on, so to go up you walk your feet up as well as your hands.
+## The Player asks try_grab() / try_mantle() when it runs or jumps at
+## something, then calls tick() every physics frame while `active`. Good holds
+## under the hands tire you slowly, bare rock quickly. At zero grip you slip.
 ##
-## Each hand has its own grip stamina. It drains while the hand holds weight,
-## faster on bad holds, with heavy loot, and with fewer feet on. A free hand
-## recovers. If a hand runs out it slips off; with nothing left holding you, you
-## fall. Hold a hand button while falling to try to catch a hold.
-##
-## Everything happens on the wall plane: positions are Vector2(x, y) in metres,
-## y up. Holds sit at z = 0 and the body hangs in front of the wall.
+## Bodies in the group "no_climb" can't be climbed.
 
 signal grabbed(limb: int, hold: Hold)
-signal hand_slipped(limb: int)
-signal fell
-signal landed(fall_m: float, hard: bool)
+signal slipped
 signal loot_picked(item_name: String, weight_kg: float, value: int)
 signal started_climbing
 
 enum Limb { LEFT_HAND, RIGHT_HAND, LEFT_FOOT, RIGHT_FOOT }
-enum State { CLIMBING, FALLING, STUNNED }
 
-const LIMB_ACTIONS: Array[StringName] = [&"left_hand", &"right_hand", &"left_foot", &"right_foot"]
-const LIMB_NAMES: Array[String] = ["Left hand", "Right hand", "Left foot", "Right foot"]
-## Shoulders and hips relative to the torso centre, matched to the Universal
-## Animation Library mannequin (shoulders 1.44 m, hips 0.93 m above its feet).
+## Shoulders and hips relative to the torso centre (right, up), matched to the
+## Universal Animation Library mannequin.
 const ROOTS: Array[Vector2] = [Vector2(-0.19, 0.255), Vector2(0.19, 0.255), Vector2(-0.09, -0.255), Vector2(0.09, -0.255)]
+## Where each hand and foot likes to be, relative to its shoulder or hip.
+const REST: Array[Vector2] = [Vector2(-0.08, 0.36), Vector2(0.08, 0.36), Vector2(-0.08, -0.6), Vector2(0.08, -0.6)]
 ## Height of the torso centre above the mannequin's feet.
-const MODEL_TORSO_HEIGHT := 1.185
-const BODY_Z := 0.34
-const LIMB_Z := 0.07
+const TORSO_HEIGHT := 1.185
+## Distance from the wall to the torso centre.
+const BODY_DIST := 0.36
+const NO_CLIMB := &"no_climb"
 
 @export var tuning: Tuning
-## Climbing starts switched off; the Player turns it on at the wall.
-@export var start_active := false
 
-var state: State = State.CLIMBING
-var torso := Vector2.ZERO
-var grip: Array[float] = [100.0, 100.0]
+var player: Player
+## True while on a wall or pulling up onto a ledge.
+var active := false
+var mantling := false
+var grip := 100.0
 var carried_weight := 0.0
 var carried_value := 0
-## The limb being moved right now, or -1.
-var active_limb := -1
-## Where the active limb is being steered to.
-var aim := Vector2.ZERO
-## The hold the active limb would grab if released now.
-var aim_hold: Hold = null
-var input_enabled := true
-## False while the player is walking around on the ground.
-var active := false
-## Limb buttons are ignored until this time (ms), e.g. right after the click
-## that recaptures the mouse.
-var block_input_until_msec := 0
+## The wall's outward direction, and "up" and "right" along it (seen facing it).
+var normal := Vector3.BACK
+var up := Vector3.UP
+var right := Vector3.RIGHT
+## Speed along the wall: x right, y up.
+var velocity := Vector2.ZERO
 
+var _center := Vector3.ZERO
+## Where the body is drawn relative to _center; fades to zero so that grabbing
+## a wall or rounding a corner never snaps.
+var _offset := Vector3.ZERO
+## "Up" for the drawn body; follows `up` smoothly when the slope changes.
+var _body_up := Vector3.UP
+var _leap_left := 0.0
+var _leap := Vector2.ZERO
+var _ends: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+var _anchors: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+var _step_from: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+## Progress of each limb's current step; 1 = planted.
+var _step_t: Array[float] = [1.0, 1.0, 1.0, 1.0]
 var _holds: Array[Hold] = [null, null, null, null]
-var _surfaces: Array[Ledge] = [null, null, null, null]
-var _ends: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
-var _anchors: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
-var _vel_y := 0.0
-var _fall_top := 0.0
-var _stun_left := 0.0
+var _mantle_t := 0.0
+var _mantle_from := Vector3.ZERO
+var _mantle_to := Vector3.ZERO
+var _mantle_out := 0.0
 var _started := false
 var _anim_t := 0.0
-var _last_highlight: Hold = null
-var _rig: ClimberRig
+var _highlight: Hold = null
 
 
 func _ready() -> void:
 	if tuning == null:
 		tuning = Tuning.new()
-	grip = [tuning.max_grip, tuning.max_grip]
-	torso = Vector2(global_position.x, global_position.y)
-	global_position = Vector3.ZERO
-	for i in 4:
-		_ends[i] = _rest_pos(i)
-	_rig = ClimberRig.new()
-	add_child(_rig)
-	active = start_active
-	visible = active
-	if active:
-		_stand_on_surface_below.call_deferred()
-
-
-## Start climbing standing at the foot of the wall at x (called by Player).
-func activate(start_x: float, ground_y: float) -> void:
-	active = true
-	visible = true
-	state = State.CLIMBING
-	active_limb = -1
-	for i in 4:
-		_holds[i] = null
-		_surfaces[i] = null
-	torso = Vector2(start_x, ground_y - _stand_offset() + 0.05)
-	_vel_y = 0.0
-	_stand_on_surface_below()
-	for i in 4:
-		_ends[i] = _rest_pos(i)
-	_rig.update_pose(self)
-
-
-## Stop climbing (called by Player when you step off the wall).
-func deactivate() -> void:
-	active = false
-	visible = false
-	active_limb = -1
-	_set_highlight(null)
-	for i in 4:
-		_holds[i] = null
-		_surfaces[i] = null
-
-
-## True when standing on the ground with no hands on: you can walk away.
-func can_step_off() -> bool:
-	if not active or state != State.CLIMBING or hands_on() > 0 or active_limb >= 0:
-		return false
-	for i in [2, 3]:
-		if _surfaces[i] != null and _surfaces[i].is_ground:
-			return true
-	return false
+	grip = tuning.max_grip
 
 
 # --- Queries ------------------------------------------------------------------
@@ -134,359 +82,279 @@ func hold_of(limb: int) -> Hold:
 	return _holds[limb]
 
 
-func is_attached(limb: int) -> bool:
-	return _holds[limb] != null or _surfaces[limb] != null
-
-
-func end_of(limb: int) -> Vector2:
+func end_of(limb: int) -> Vector3:
 	return _ends[limb]
 
 
-func root_of(limb: int) -> Vector2:
-	return torso + ROOTS[limb]
+func is_leaping() -> bool:
+	return _leap_left > 0.0
+
+
+## Middle of the body as drawn.
+func torso() -> Vector3:
+	return _center + _offset
+
+
+func root_of(limb: int) -> Vector3:
+	return torso() + right * ROOTS[limb].x + up * ROOTS[limb].y
 
 
 func reach_of(limb: int) -> float:
 	return tuning.arm_length if is_hand(limb) else tuning.leg_length
 
 
-func hands_on() -> int:
-	return int(_holds[0] != null) + int(_holds[1] != null)
+func grip_ratio() -> float:
+	return clampf(grip / tuning.max_grip, 0.0, 1.0)
 
 
-func feet_on_holds() -> int:
-	return int(_holds[2] != null) + int(_holds[3] != null)
-
-
-func is_standing() -> bool:
-	return _surfaces[2] != null or _surfaces[3] != null
-
-
-func is_supported() -> bool:
-	return hands_on() > 0 or is_standing()
-
-
-func grip_ratio(hand: int) -> float:
-	return clampf(grip[hand] / tuning.max_grip, 0.0, 1.0)
-
-
-func is_pumped(hand: int) -> bool:
-	return grip_ratio(hand) < tuning.pump_warning
+func is_pumped() -> bool:
+	return grip_ratio() < tuning.pump_warning
 
 
 func weight_factor() -> float:
 	return 1.0 + carried_weight * tuning.weight_drain_per_kg
 
 
-## Grip drain per second on this hand right now (0 if it isn't loaded).
-func drain_of(hand: int) -> float:
-	if state != State.CLIMBING or _holds[hand] == null or is_standing():
+## Grip change per second right now (negative = tiring).
+func grip_rate() -> float:
+	if not active or mantling:
 		return 0.0
-	var load := weight_factor() * maxf(0.1, 1.0 - tuning.foot_support * feet_on_holds()) / hands_on()
-	return tuning.hang_drain_per_sec * tuning.drain_for(_holds[hand].type) * load
+	var load := 0.0
+	var big_holds := 0
+	for hand in 2:
+		var type := int(_holds[hand].type) if _holds[hand] != null else -1
+		load += tuning.drain_for(type) * 0.5
+		big_holds += int(type == Hold.Type.JUG)
+	var still := velocity.length() < 0.15
+	if still and big_holds == 2:
+		return tuning.jug_rest_per_sec
+	return -tuning.climb_drain_per_sec * load * weight_factor() * (tuning.hang_drain_share if still else 1.0)
 
 
-## Nearest hold this limb could grab at `point`, or null.
-func find_hold_near(point: Vector2, limb: int, radius_scale: float = 1.0) -> Hold:
-	var best: Hold = null
-	var best_d := INF
-	for node in get_tree().get_nodes_in_group("holds"):
-		var h := node as Hold
-		if h == null or (is_hand(limb) and not h.for_hands()):
-			continue
-		var d := point.distance_to(_xy(h.global_position))
-		if d <= h.snap_radius(tuning) * radius_scale and d < best_d:
-			best_d = d
-			best = h
-	return best
+## Small shake for tired hands, used by the rig.
+func pump_shake(hand: int) -> Vector3:
+	if not is_pumped() or mantling:
+		return Vector3.ZERO
+	var amp := 0.012 * (1.0 - grip_ratio() / maxf(tuning.pump_warning, 0.01)) + 0.004
+	return (right * sin(_anim_t * 70.0 + hand) + up * cos(_anim_t * 53.0 + hand)) * amp
 
 
-# --- Actions (called from input, and directly by tests) ----------------------
+# --- Getting on and off -------------------------------------------------------
 
-func lift_limb(limb: int) -> void:
-	if state != State.CLIMBING:
-		return
-	if active_limb >= 0:
-		place_limb(active_limb)
-	_holds[limb] = null
-	_surfaces[limb] = null
-	active_limb = limb
-	aim = _ends[limb]
+## Grab a wall in this (horizontal, world) direction. `tall_only` ignores
+## things too low to be worth climbing. Returns true if it worked.
+func try_grab(dir: Vector3, tall_only: bool) -> bool:
+	if active or grip < tuning.regrab_grip:
+		return false
+	var chest := player.global_position + Vector3.UP * TORSO_HEIGHT
+	var hit := _wall(chest, dir * tuning.climb_reach)
+	if hit.is_empty() or dir.dot(-(hit["normal"] as Vector3)) < 0.4:
+		return false
+	if tall_only and _wall(chest + Vector3.UP, dir * (tuning.climb_reach + 0.5)).is_empty():
+		return false
+	var v := player.velocity
+	if v.y < -3.0:
+		_spend(tuning.catch_cost * -v.y / 8.0)
+	active = true
+	mantling = false
+	_leap_left = 0.0
+	_center = chest
+	_offset = Vector3.ZERO
+	_body_up = Vector3.UP
+	_attach(hit, chest)
+	# Keep some speed, so a running jump carries you up the wall.
+	velocity = Vector2(clampf(v.dot(right), -3.0, 3.0), clampf(v.dot(up), -2.0, tuning.jump_velocity))
+	if player.is_on_floor():
+		velocity.y = maxf(velocity.y, tuning.climb_hop)
+	for i in 4:
+		_ends[i] = _ideal(i, Vector3.ZERO)
+		_plant(i, Vector3.ZERO)
 	_mark_started()
-	if not is_supported():
-		_start_fall()
+	return true
 
 
-func place_limb(limb: int) -> void:
-	if limb != active_limb:
-		return
-	active_limb = -1
-	_set_highlight(null)
-	var h := find_hold_near(aim, limb)
-	if is_hand(limb):
-		_try_take_loot(aim)
-	if h != null:
-		_attach(limb, h)
-		if is_hand(limb):
-			_spend(limb, tuning.grab_cost)
-		grabbed.emit(limb, h)
-		return
-	if not is_hand(limb):
-		for node in get_tree().get_nodes_in_group("surfaces"):
-			var s := node as Ledge
-			if s.contains_x(aim.x) and absf(aim.y - s.top_y()) < 0.18:
-				_surfaces[limb] = s
-				_anchors[limb] = Vector2(aim.x, s.top_y())
-				return
+## Pull up onto a ledge in front of the player, if there is one within reach.
+func try_mantle(dir: Vector3) -> bool:
+	if active:
+		return false
+	var feet := player.global_position
+	var top := _ray(feet + dir * 0.7 + Vector3.UP * 2.3, Vector3.DOWN * 1.85)
+	if top.is_empty() or not _standable(top):
+		return false
+	var edge_y: float = (top["position"] as Vector3).y - 0.1
+	var face := _ray(Vector3(feet.x, edge_y, feet.z), dir * 0.8)
+	if face.is_empty():
+		return false
+	var n := _flat(face["normal"])
+	if n.length() < 0.5:
+		return false
+	active = true
+	_offset = Vector3.ZERO
+	_center = feet + Vector3.UP * TORSO_HEIGHT
+	_set_normal(n)
+	for i in 4:
+		_ends[i] = _ideal(i, Vector3.ZERO)
+	_start_mantle(top["position"], 0.0)
+	return true
 
 
-func set_aim(point: Vector2) -> void:
-	if active_limb < 0:
-		return
-	var root := root_of(active_limb)
-	aim = root + (point - root).limit_length(reach_of(active_limb))
-
-
-# --- Frame update -------------------------------------------------------------
-
-func _unhandled_input(event: InputEvent) -> void:
-	if not active or not _can_control():
-		return
-	if event is InputEventMouseMotion and active_limb >= 0:
-		var rel := (event as InputEventMouseMotion).relative
-		set_aim(aim + Vector2(rel.x, -rel.y) * tuning.mouse_sensitivity)
-
-
-func _physics_process(delta: float) -> void:
+## Drop off the wall with this velocity.
+func let_go(launch := Vector3.ZERO) -> void:
 	if not active:
 		return
+	# Upright, the feet may end up inside a slanted rock: move out to clear it.
+	var clearance := BODY_DIST - TORSO_HEIGHT * normal.y
+	var out := maxf(0.36 - clearance, 0.05) / maxf(Vector2(normal.x, normal.z).length(), 0.5)
+	player.move_smoothly(torso() + _flat(normal) * out - Vector3.UP * TORSO_HEIGHT)
+	_finish()
+	player.left_wall(launch)
+
+
+## Leap along the wall, or away from it when pulling back. input: x right, y up.
+func leap(input: Vector2) -> void:
+	if not active or mantling or _leap_left > 0.0:
+		return
+	if input.y < -0.5:
+		let_go((_flat(normal) + Vector3.UP) * tuning.jump_off_speed)
+		return
+	var dir := input.normalized() if input.length() > 0.2 else Vector2(0, 1)
+	var target := _leap_target(dir)
+	_leap = _leap_vector(target) if target != null else dir * tuning.leap_distance * 0.8
+	_leap_left = tuning.leap_time
+	for i in 4:
+		_holds[i] = null
+	_spend(tuning.leap_cost * weight_factor())
+
+
+# --- Every physics frame while active -----------------------------------------
+
+func tick(delta: float, input: Vector2) -> void:
 	_anim_t += delta
-	match state:
-		State.CLIMBING:
-			_read_limb_buttons()
-			_walk(delta)
-			if state == State.CLIMBING:
-				_solve_body(delta)
-			if state == State.CLIMBING:
-				_update_grip(delta)
-		State.FALLING:
-			_fall(delta)
-		State.STUNNED:
-			_stun_left -= delta
-			if _stun_left <= 0.0:
-				state = State.CLIMBING
-	_move_ends(delta)
-	if active_limb >= 0:
-		set_aim(aim)  # keep the aim inside reach as the body moves
-		_set_highlight(find_hold_near(aim, active_limb))
-	_rig.update_pose(self)
-
-
-func _can_control() -> bool:
-	return input_enabled and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED \
-		and Time.get_ticks_msec() >= block_input_until_msec
-
-
-func _read_limb_buttons() -> void:
-	if not _can_control():
+	if mantling:
+		_tick_mantle(delta)
 		return
-	for i in 4:
-		if Input.is_action_just_pressed(LIMB_ACTIONS[i]):
-			lift_limb(i)
-			if state != State.CLIMBING:
-				return
-		elif Input.is_action_just_released(LIMB_ACTIONS[i]) and active_limb == i:
-			place_limb(i)
-
-
-func _walk(delta: float) -> void:
-	if not is_standing() or hands_on() > 0 or not _can_control():
-		return
-	var dir := Input.get_axis(&"walk_left", &"walk_right")
-	if dir == 0.0:
-		return
-	var s: Ledge = _surfaces[2] if _surfaces[2] != null else _surfaces[3]
-	var nx := clampf(torso.x + dir * tuning.walk_speed * delta, s.left_x() + 0.15, s.right_x() - 0.15)
-	var dx := nx - torso.x
-	torso.x = nx
-	for i in [2, 3]:
-		if _surfaces[i] != null:
-			_anchors[i].x += dx
-
-
-## Moves the body to where the attached limbs put it, then keeps every limb
-## within reach. Feet that end up too stretched slip off.
-func _solve_body(delta: float) -> void:
-	var sum := Vector2.ZERO
-	var weight := 0.0
-	var feet_on := int(is_attached(2)) + int(is_attached(3))
-	# With feet on, the legs hold the body up and the hands mostly steady it.
-	# With no feet on, you hang straight from your hands.
-	var hand_w := 1.0 if feet_on == 0 else tuning.hand_pull_with_feet
-	for i in 4:
-		if not is_attached(i):
-			continue
-		if is_hand(i):
-			sum += (_anchors[i] - ROOTS[i] - Vector2(0, tuning.arm_length * 0.92)) * hand_w
-			weight += hand_w
-		else:
-			sum += _anchors[i] - ROOTS[i] + Vector2(0, tuning.leg_length * 0.86)
-			weight += tuning.foot_weight
-	if weight == 0.0:
-		return
-	var target := sum / weight
-	for _iter in 6:
-		for i in 4:
-			if not is_attached(i):
-				continue
-			var d := _anchors[i] - (target + ROOTS[i])
-			var excess := d.length() - reach_of(i)
-			if excess > 0.0:
-				target += d.normalized() * excess
-	torso = torso.lerp(target, 1.0 - exp(-tuning.body_follow * delta))
-	for i in [2, 3]:
-		if _holds[i] != null and _anchors[i].distance_to(root_of(i)) > tuning.leg_length * 1.2:
-			_holds[i] = null  # foot slipped off
-	if not is_supported():
-		_start_fall()
-
-
-func _update_grip(delta: float) -> void:
-	for hand in 2:
-		if is_standing():
-			_gain(hand, tuning.ledge_recover_per_sec * delta)
-		elif _holds[hand] == null:
-			_gain(hand, tuning.free_hand_recover_per_sec * delta)
-		else:
-			_spend(hand, drain_of(hand) * delta)
-	for hand in 2:
-		if _holds[hand] != null and grip[hand] <= 0.0:
-			_holds[hand] = null
-			hand_slipped.emit(hand)
-	if not is_supported():
-		_start_fall()
-
-
-func _fall(delta: float) -> void:
-	_vel_y = maxf(_vel_y - tuning.gravity * delta, -tuning.max_fall_speed)
-	var foot_before := torso.y + _stand_offset()
-	torso.y += _vel_y * delta
-	var foot_now := torso.y + _stand_offset()
-	# Desperate catch: hold a hand button as you pass a hold.
-	if _can_control():
-		for hand in 2:
-			if Input.is_action_pressed(LIMB_ACTIONS[hand]) and grip[hand] > 0.0:
-				var reach_pt := root_of(hand) + Vector2(0, tuning.arm_length * 0.8)
-				var h := find_hold_near(reach_pt, hand, tuning.catch_radius / tuning.snap_radius)
-				if h != null:
-					_spend(hand, tuning.catch_cost * clampf(-_vel_y / 8.0, 0.3, 1.5) * weight_factor())
-					state = State.CLIMBING
-					_vel_y = 0.0
-					_attach(hand, h)
-					grabbed.emit(hand, h)
-					return
-	for node in get_tree().get_nodes_in_group("surfaces"):
-		var s := node as Ledge
-		if s.contains_x(torso.x) and foot_before >= s.top_y() - 0.001 and foot_now <= s.top_y():
-			_land_on(s)
-			return
-
-
-func _land_on(s: Ledge) -> void:
-	var fall_m := _fall_top - torso.y
-	torso.y = s.top_y() - _stand_offset()
-	torso.x = clampf(torso.x, s.left_x() + 0.15, s.right_x() - 0.15)
-	_vel_y = 0.0
-	for i in [2, 3]:
-		_surfaces[i] = s
-		_anchors[i] = Vector2(torso.x + ROOTS[i].x, s.top_y())
-	var hard := fall_m > tuning.hard_landing_m
-	if hard:
-		state = State.STUNNED
-		_stun_left = tuning.stun_time
+	input = input.limit_length()
+	var landing := false
+	if _leap_left > 0.0:
+		# Fast at the start, slowing to a stop at the target.
+		velocity = _leap * 2.0 * _leap_left / (tuning.leap_time * tuning.leap_time)
+		_leap_left = maxf(_leap_left - delta, 0.0)
+		landing = _leap_left == 0.0
 	else:
-		state = State.CLIMBING
-	landed.emit(fall_m, hard)
-
-
-func _start_fall() -> void:
-	if state == State.FALLING:
+		velocity = velocity.move_toward(input * tuning.climb_speed, tuning.climb_accel * delta)
+	_offset *= exp(-10.0 * delta)
+	_move_sideways(velocity.x * delta)
+	_move_vertically(velocity.y * delta)
+	if not active or mantling:
 		return
-	state = State.FALLING
-	active_limb = -1
+	if landing:
+		for i in 4:
+			_plant(i, Vector3.ZERO)
+	_update_limbs(delta)
+	_take_loot()
+	var aiming := input.length() > 0.2 and input.y > -0.5 and _leap_left == 0.0
+	_set_highlight(_leap_target(input.normalized()) if aiming else null)
+	var change := grip_rate() * delta
+	if change > 0.0:
+		grip = minf(grip + change, tuning.max_grip)
+	else:
+		_spend(-change)
+	_body_up = _body_up.slerp(up, 1.0 - exp(-14.0 * delta)).normalized()
+	player.global_position = torso() - _body_up * TORSO_HEIGHT
+	if grip <= 0.0:
+		slipped.emit()
+		let_go()
+
+
+## Called by the Player while standing.
+func rest(delta: float) -> void:
+	grip = minf(grip + tuning.ledge_recover_per_sec * delta, tuning.max_grip)
+
+
+func _move_sideways(dist: float) -> void:
+	if absf(dist) < 0.00001:
+		return
+	var dir := right * signf(dist)
+	var ahead := _ray(_center, dir * 0.4)
+	if not ahead.is_empty():
+		# An inside corner: carry on along the new wall if it's big enough.
+		if _climbable(ahead) and normal.dot(ahead["normal"]) < 0.9 \
+				and not _wall(_center + up * 0.5, dir * 0.8).is_empty() \
+				and not _wall(_center - up * 0.5, dir * 0.8).is_empty():
+			_attach(ahead, _center)
+		else:
+			velocity.x = 0.0
+		return
+	if not _follow_wall(_center + dir * absf(dist), dir):
+		velocity.x = 0.0
+
+
+func _move_vertically(dist: float) -> void:
+	if absf(dist) < 0.00001:
+		return
+	if dist < 0.0:
+		var floor_hit := _ray(_center, Vector3.DOWN * (TORSO_HEIGHT + 0.03))
+		if not floor_hit.is_empty():
+			if _standable(floor_hit):
+				_step_off(floor_hit["position"])
+			else:
+				velocity.y = 0.0
+		elif not _follow_wall(_center + up * dist, -up):
+			velocity.y = 0.0
+		return
+	if not _ray(_center, up * 0.75).is_empty():
+		# Something overhead, like the underside of a ledge: climb onto it.
+		if not _mantle_at(_center + Vector3.UP * 2.0, 1.3, 0.5):
+			velocity.y = 0.0
+		return
+	if _wall(_center + up * 0.6, -normal * 1.1).is_empty():
+		# The wall ends just above the hands: pull up over the edge.
+		if _mantle_at(_center + Vector3.UP * 1.5 - _flat(normal) * (BODY_DIST + 0.45), 1.6, 0.0):
+			return
+	if not _follow_wall(_center + up * dist, up):
+		velocity.y = 0.0
+
+
+## Moves the body to `to` and keeps it hugging the rock. `dir` is the way we're
+## going, for wrapping around outside corners.
+func _follow_wall(to: Vector3, dir: Vector3) -> bool:
+	var hit := _wall(to, -normal * 1.0)
+	if hit.is_empty():
+		hit = _wall(to - normal * (BODY_DIST + 0.25), -dir * 0.9)
+		if hit.is_empty():
+			return false
+	_attach(hit, to)
+	return true
+
+
+## Hug the surface at this hit. `to` is where the body would be without it; the
+## difference is smoothed out visually.
+func _attach(hit: Dictionary, to: Vector3) -> void:
+	_set_normal(hit["normal"])
+	_center = (hit["position"] as Vector3) + normal * BODY_DIST
+	_offset += to - _center
+
+
+func _set_normal(n: Vector3) -> void:
+	normal = n
+	up = (Vector3.UP - n * n.y).normalized()
+	right = up.cross(n)
+
+
+func _step_off(floor_point: Vector3) -> void:
+	player.move_smoothly(Vector3(torso().x, floor_point.y + 0.01, torso().z))
+	_finish()
+	player.left_wall(Vector3.ZERO)
+
+
+func _finish() -> void:
+	active = false
+	mantling = false
+	velocity = Vector2.ZERO
+	_leap_left = 0.0
 	_set_highlight(null)
 	for i in 4:
 		_holds[i] = null
-		_surfaces[i] = null
-	_vel_y = 0.0
-	_fall_top = torso.y
-	fell.emit()
-
-
-func _stand_on_surface_below() -> void:
-	var best: Ledge = null
-	for node in get_tree().get_nodes_in_group("surfaces"):
-		var s := node as Ledge
-		if s.contains_x(torso.x) and s.top_y() <= torso.y and (best == null or s.top_y() > best.top_y()):
-			best = s
-	if best != null:
-		_fall_top = torso.y
-		_land_on(best)
-
-
-func _move_ends(delta: float) -> void:
-	var step := tuning.limb_speed * delta
-	for i in 4:
-		var target: Vector2
-		var speed := step
-		if i == active_limb:
-			target = aim
-		elif is_attached(i):
-			target = _anchors[i]
-		else:
-			target = _rest_pos(i)
-			speed = step * 2.0
-		_ends[i] = _ends[i].move_toward(target, speed)
-
-
-func _rest_pos(limb: int) -> Vector2:
-	var side := -1.0 if limb % 2 == 0 else 1.0
-	if is_hand(limb):
-		if state == State.FALLING:
-			return root_of(limb) + Vector2(side * 0.2, tuning.arm_length * 0.8)
-		return root_of(limb) + Vector2(side * 0.12, -tuning.arm_length * 0.85)
-	return root_of(limb) + Vector2(side * 0.05, -tuning.leg_length * 0.92)
-
-
-func _stand_offset() -> float:
-	return ROOTS[2].y - tuning.leg_length * 0.86
-
-
-func _attach(limb: int, h: Hold) -> void:
-	_holds[limb] = h
-	_surfaces[limb] = null
-	_anchors[limb] = _xy(h.global_position)
-	h.chalked = true
-
-
-func _try_take_loot(point: Vector2) -> void:
-	for node in get_tree().get_nodes_in_group("loot"):
-		var loot := node as LootCache
-		if loot != null and not loot.is_queued_for_deletion() and point.distance_to(_xy(loot.global_position)) < 0.3:
-			carried_weight += loot.weight_kg
-			carried_value += loot.value
-			loot_picked.emit(loot.item_name, loot.weight_kg, loot.value)
-			loot.queue_free()
-
-
-func _spend(hand: int, amount: float) -> void:
-	if tuning.infinite_grip or hand > 1:
-		return
-	grip[hand] = maxf(grip[hand] - amount, 0.0)
-
-
-func _gain(hand: int, amount: float) -> void:
-	grip[hand] = minf(grip[hand] + amount, tuning.max_grip)
 
 
 func _mark_started() -> void:
@@ -495,24 +363,220 @@ func _mark_started() -> void:
 		started_climbing.emit()
 
 
-func _set_highlight(h: Hold) -> void:
-	aim_hold = h
-	if _last_highlight == h:
+# --- Pulling up ----------------------------------------------------------------
+
+func _mantle_at(from: Vector3, depth: float, out: float) -> bool:
+	var top := _ray(from, Vector3.DOWN * depth)
+	if top.is_empty() or not _standable(top):
+		return false
+	_start_mantle(top["position"], out)
+	return true
+
+
+## out: how far to swing away from the wall to get around an overhanging ledge.
+func _start_mantle(to: Vector3, out: float) -> void:
+	mantling = true
+	velocity = Vector2.ZERO
+	_leap_left = 0.0
+	_set_highlight(null)
+	_mantle_t = 0.0
+	_mantle_from = torso() - Vector3.UP * TORSO_HEIGHT
+	player.move_smoothly(_mantle_from)
+	_mantle_to = to + Vector3.UP * 0.01
+	_mantle_out = out
+	# Hands go to the edge of the ledge, feet push off the wall below.
+	for i in 4:
+		_holds[i] = null
+		_step_from[i] = _ends[i]
+		_anchors[i] = _mantle_to + _flat(normal) * 0.3 + right * ROOTS[i].x * 1.3
+
+
+func _tick_mantle(delta: float) -> void:
+	_mantle_t = minf(_mantle_t + delta / tuning.mantle_time, 1.0)
+	var rise := smoothstep(0.0, 0.7, _mantle_t)
+	var forward := smoothstep(0.4, 1.0, _mantle_t)
+	var pos := _mantle_from.lerp(_mantle_to, forward)
+	pos.y = lerpf(_mantle_from.y, _mantle_to.y, rise)
+	pos += _flat(normal) * _mantle_out * sin(PI * minf(_mantle_t / 0.8, 1.0))
+	player.global_position = pos
+	_offset = Vector3.ZERO
+	_center = pos + Vector3.UP * TORSO_HEIGHT
+	for i in 4:
+		if is_hand(i):
+			_ends[i] = _step_from[i].lerp(_anchors[i], smoothstep(0.0, 0.25, _mantle_t))
+		else:
+			_ends[i] = _ends[i].lerp(_ideal(i, normal * 0.2), 1.0 - exp(-12.0 * delta))
+	if _mantle_t >= 1.0:
+		player.global_position = _mantle_to
+		_finish()
+		player.left_wall(Vector3.ZERO)
+
+
+# --- Hands and feet ------------------------------------------------------------
+
+func _ideal(limb: int, lead: Vector3) -> Vector3:
+	return root_of(limb) + right * REST[limb].x + up * REST[limb].y - normal * BODY_DIST + lead
+
+
+## Left hand and right foot step together, then right hand and left foot.
+func _update_limbs(delta: float) -> void:
+	if _leap_left > 0.0:
+		var reach_dir := (right * _leap.x + up * _leap.y).normalized()
+		for i in 4:
+			var to := _ideal(i, reach_dir * (0.15 if is_hand(i) else -0.15)) + normal * 0.08
+			_ends[i] = _ends[i].lerp(to, 1.0 - exp(-25.0 * delta))
 		return
-	if is_instance_valid(_last_highlight):
-		_last_highlight.highlighted = false
+	var lead := (right * velocity.x + up * velocity.y).limit_length(1.0) * tuning.limb_stride * 0.6
+	var moving_pair := -1
+	var worst := -1
+	var worst_error := tuning.limb_stride
+	for i in 4:
+		if _step_t[i] < 1.0:
+			moving_pair = _pair(i)
+			continue
+		var error := _anchors[i].distance_to(_ideal(i, Vector3.ZERO))
+		if _holds[i] != null:
+			error -= 0.12  # a good hold is worth keeping a bit longer
+		if _anchors[i].distance_to(root_of(i)) > _max_stretch(i):
+			error += 1.0
+		if error > worst_error:
+			worst_error = error
+			worst = i
+	if worst >= 0 and (moving_pair < 0 or moving_pair == _pair(worst) or worst_error > 1.0):
+		_plant(worst, lead)
+	for i in 4:
+		if _step_t[i] < 1.0:
+			_step_t[i] = minf(_step_t[i] + delta / tuning.limb_step_time, 1.0)
+			var t := smoothstep(0.0, 1.0, _step_t[i])
+			_ends[i] = _step_from[i].lerp(_anchors[i], t) + normal * sin(PI * t) * 0.1
+		else:
+			_ends[i] = _anchors[i]
+
+
+func _pair(limb: int) -> int:
+	return 0 if limb == Limb.LEFT_HAND or limb == Limb.RIGHT_FOOT else 1
+
+
+func _max_stretch(limb: int) -> float:
+	return reach_of(limb) * 1.05
+
+
+## Starts a step of this limb to the best hold near where it wants to be, or
+## to bare rock.
+func _plant(limb: int, lead: Vector3) -> void:
+	var want := _ideal(limb, lead)
+	_step_from[limb] = _ends[limb]
+	_step_t[limb] = 0.0
+	_holds[limb] = null
+	var best_d := tuning.hold_magnet * (1.0 if is_hand(limb) else 0.8)
+	var other := _holds[limb ^ 1]
+	for node in get_tree().get_nodes_in_group("holds"):
+		var h := node as Hold
+		if h == null or h == other or (is_hand(limb) and not h.for_hands()):
+			continue
+		var pos := h.global_position
+		var d := pos.distance_to(want)
+		if d < best_d and pos.distance_to(root_of(limb)) < _max_stretch(limb):
+			best_d = d
+			_holds[limb] = h
+	if _holds[limb] != null:
+		_anchors[limb] = _holds[limb].global_position
+		if is_hand(limb):
+			_holds[limb].chalked = true
+			grabbed.emit(limb, _holds[limb])
+		return
+	var rock := _ray(want + normal * 0.4, -normal * 1.0)
+	_anchors[limb] = rock["position"] if not rock.is_empty() else want
+
+
+# --- Leaping --------------------------------------------------------------------
+
+## The hold a leap in this direction would go for, or null.
+func _leap_target(dir: Vector2) -> Hold:
+	var best: Hold = null
+	var best_score := 0.0
+	for node in get_tree().get_nodes_in_group("holds"):
+		var h := node as Hold
+		if h == null or not h.for_hands() or absf((h.global_position - _center).dot(normal) + BODY_DIST) > 0.3:
+			continue
+		var v := _leap_vector(h)
+		var dist := v.length()
+		if dist < tuning.leap_distance * 0.45 or dist > tuning.leap_distance:
+			continue
+		var aim := v.normalized().dot(dir)
+		if aim < 0.8:
+			continue
+		# Straight ahead, far, and easy to hang on to.
+		var score := aim * 2.0 + dist / tuning.leap_distance - tuning.drain_for(h.type) * 0.3
+		if best == null or score > best_score:
+			best = h
+			best_score = score
+	return best
+
+
+## How far the body must move for the hands to reach this hold.
+func _leap_vector(h: Hold) -> Vector2:
+	var v := h.global_position - (_center + up * (ROOTS[0].y + REST[0].y))
+	return Vector2(v.dot(right), v.dot(up))
+
+
+func _set_highlight(h: Hold) -> void:
+	if h == _highlight:
+		return
+	if is_instance_valid(_highlight):
+		_highlight.highlighted = false
 	if h != null:
 		h.highlighted = true
-	_last_highlight = h
+	_highlight = h
 
 
-static func _xy(v: Vector3) -> Vector2:
-	return Vector2(v.x, v.y)
+# --- Helpers --------------------------------------------------------------------
+
+func _take_loot() -> void:
+	for node in get_tree().get_nodes_in_group("loot"):
+		var loot := node as LootCache
+		if loot != null and not loot.is_queued_for_deletion() and loot.global_position.distance_to(torso()) < 0.85:
+			carried_weight += loot.weight_kg
+			carried_value += loot.value
+			loot_picked.emit(loot.item_name, loot.weight_kg, loot.value)
+			loot.queue_free()
 
 
-## Small shake offset for a pumped hand, used by the rig.
-func pump_shake(hand: int) -> Vector2:
-	if not is_pumped(hand) or _holds[hand] == null:
-		return Vector2.ZERO
-	var amp := 0.012 * (1.0 - grip_ratio(hand) / maxf(tuning.pump_warning, 0.01)) + 0.004
-	return Vector2(sin(_anim_t * 70.0 + hand), cos(_anim_t * 53.0 + hand)) * amp
+func _spend(amount: float) -> void:
+	if not tuning.infinite_grip:
+		grip = maxf(grip - amount, 0.0)
+
+
+func _ray(from: Vector3, along: Vector3) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(from, from + along, 1, [player.get_rid()])
+	return player.get_world_3d().direct_space_state.intersect_ray(query)
+
+
+## Like _ray, but only finds things you can climb.
+func _wall(from: Vector3, along: Vector3) -> Dictionary:
+	var hit := _ray(from, along)
+	return hit if not hit.is_empty() and _climbable(hit) else {}
+
+
+static func _climbable(hit: Dictionary) -> bool:
+	var n: Vector3 = hit["normal"]
+	return n.y > -0.5 and n.y < 0.7 and not (hit["collider"] as Node).is_in_group(NO_CLIMB)
+
+
+## Flat enough to stand on, with room to stand.
+func _standable(hit: Dictionary) -> bool:
+	if (hit["normal"] as Vector3).y < 0.75:
+		return false
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.25
+	capsule.height = 1.5
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = capsule
+	query.transform.origin = (hit["position"] as Vector3) + Vector3.UP
+	query.collision_mask = 1
+	query.exclude = [player.get_rid()]
+	return player.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+static func _flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0, v.z).normalized()
