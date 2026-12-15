@@ -68,7 +68,28 @@ func _run() -> void:
 	_bot.set_physics_process(false)
 	_put(_bot.body.global_position + Vector3(0, 0, 1.0))
 	await _frames(20)
-	_check(_pc.swing_axe() and [_rival, Combat.AXE] in hits, "the ice axe hits a rival on the ground")
+	# The ice axe: hotbar hook, in the hand, a real swing that lands a moment later.
+	_combat.tuning.hit_stop_sec = 0.0  # no freeze frames: keep test timing exact
+	_check(not _pc.equip(&"banana"), "equip() refuses unknown items")
+	_check(_pc.equip(&"") and not _pc.wielder.equipped, "empty hands: the axe stays on your back")
+	_check(_pc.wielder.axe != null and (_pc.wielder.axe.get_parent() as BoneAttachment3D).bone_name == "DEF-spine.003", "the axe hangs on your back")
+	_check(_pc.equip(&"climbing_axe") and (_pc.wielder.axe.get_parent() as BoneAttachment3D).bone_name == "DEF-hand.R", "equip(&\"climbing_axe\") puts it in your right hand")
+	# The real hotbar (Inventory belt, keys 1-5) drives equip() too.
+	var belt: Node = root.get_node("Inventory")
+	belt.select_slot(1)
+	_check(_pc.equipped == &"rocks" and not _pc.wielder.equipped, "hotbar slot 2 (rocks): the axe goes on your back (%s)" % _pc.equipped)
+	belt.select_slot(0)
+	_check(_pc.equipped == &"climbing_axe" and (_pc.wielder.axe.get_parent() as BoneAttachment3D).bone_name == "DEF-hand.R",
+		"hotbar slot 1 puts the axe in your hand (%s)" % _pc.equipped)
+	_look_at_rival(main)
+	await _frames(3)
+	var swung: Array = []
+	_pc.swung.connect(func(h: bool) -> void: swung.append(h), CONNECT_ONE_SHOT)
+	_check(_pc.swing_axe(), "a swing starts")
+	_check(_pc.wielder.is_swinging(), "the swing animation plays")
+	_check(hits.is_empty(), "the blade hasn't landed yet on the wind-up")
+	await _until(func() -> bool: return not swung.is_empty(), 120)
+	_check([_rival, Combat.AXE] in hits, "the ice axe hits a rival on the ground")
 	_check(_bot.body.velocity.length() > 1.0, "a hit on the ground knocks them back")
 
 	# Put the rival 3 m up the wall, then shoot and throw from the ground.

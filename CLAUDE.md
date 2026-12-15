@@ -40,7 +40,9 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
 - `tuning/tuning.gd` + `tuning.tres`: every feel number. New gameplay numbers go here as
   `@export_range` vars in a group, never as magic numbers in scripts. The F1 panel picks them
   up automatically.
-- `scripts/combat/`: combat in the main world (design in `docs/combat.md`). `CombatWorld` in
+- `scripts/combat/`: combat in the main world (design in `docs/combat.md`). The ice axe model,
+  how it's held and swung (`axe_wielder.gd`, `action_layer.gd`), and hit effects and synthesized
+  sounds (`combat_feel.gd`, `combat_sfx.gd`) live here too; `PlayerCombat.equip()` is the hotbar hook. `CombatWorld` in
   `main.tscn` adds your weapons and the AI rivals (`Player` with `is_bot`) at runtime. Characters
   are on physics layer 3, the world on layer 1. Test: `tests/combat_test.gd` (must print COMBAT
   TEST PASSED); it also climbs every stage wall with real grip.
