@@ -8,6 +8,8 @@ extends Node3D
 
 ## How many spots on each part of the map: valley, shelf, terraces, High Camp.
 const COUNTS: Array[int] = [26, 16, 12, 8]
+## Pieces of gear are only drawn this close (they are small).
+const DRAW_RANGE := 120.0
 const KINDS: Array[StringName] = [&"pack", &"bivvy", &"drone", &"rope", &"stove", &"pad"]
 
 var spots: Array[Vector3] = []
@@ -150,6 +152,8 @@ func _mesh(parent: Node3D, mesh: Mesh, pos: Vector3, col: Color, metal := 0.0) -
 	mi.material_override = mat
 	mi.position = pos
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = DRAW_RANGE
+	mi.visibility_range_end_margin = 10.0
 	parent.add_child(mi)
 	return mi
 

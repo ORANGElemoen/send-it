@@ -15,11 +15,16 @@ const LABEL_RANGE := 9.0
 var _model: Node3D
 var _label: Label3D
 var _t := 0.0
+## What this cache holds (looked up once, not every frame).
+var _loot: Dictionary
+## Caches further than this from the camera don't animate or check the pack.
+const ACTIVE_RANGE := 40.0
 
 
 func _ready() -> void:
 	add_to_group("loot")
-	_model = LootModel.build(ItemDB.from_loot(item_name, weight_kg, value).id)
+	_loot = ItemDB.from_loot(item_name, weight_kg, value)
+	_model = LootModel.build(_loot.id)
 	_model.position = Vector3(0, 0, 0.2)
 	add_child(_model)
 	_label = Label3D.new()
@@ -36,12 +41,14 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
+	var cam := get_viewport().get_camera_3d()
+	if cam != null and cam.global_position.distance_squared_to(global_position) > ACTIVE_RANGE * ACTIVE_RANGE:
+		return  # far away: nothing to show, and the pack can't have changed what you can reach
 	_t += delta
 	# The climber only takes loot in the "loot" group: leave it on the wall if the pack is full.
 	var inv := get_node_or_null(^"/root/Inventory")
 	if inv != null:
-		var loot := ItemDB.from_loot(item_name, weight_kg, value)
-		var fits: bool = inv.pack_has_room_for(loot.id, int(loot.count))
+		var fits: bool = inv.pack_has_room_for(_loot.id, int(_loot.count))
 		if fits != is_in_group(&"loot"):
 			if fits:
 				add_to_group(&"loot")

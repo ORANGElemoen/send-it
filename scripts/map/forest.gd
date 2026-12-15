@@ -10,7 +10,7 @@ extends Node3D
 ## Trunks are solid; undergrowth is not.
 
 ## Distance where detailed trees swap to stand-ins, and where undergrowth stops.
-const DETAIL_RANGE := 160.0
+const DETAIL_RANGE := 110.0
 const FAR_RANGE := 1400.0
 const UNDERGROWTH_RANGE := 70.0
 ## Grid spacing trees are placed on (each cell gets at most one tree).
@@ -19,7 +19,7 @@ const CHUNK_SIZE := 100.0
 ## Boulders for cover: grid spacing, chance per cell, and draw distance.
 const ROCK_SPACING := 16.0
 const ROCK_CHANCE := 0.4
-const ROCK_RANGE := 320.0
+const ROCK_RANGE := 200.0
 
 const PINES: Array[String] = ["Pine_1", "Pine_2", "Pine_3", "Pine_4"]
 const BROADLEAF: Array[String] = ["CommonTree_1", "CommonTree_2", "CommonTree_3", "CommonTree_4"]
@@ -207,16 +207,16 @@ func _flush() -> void:
 				continue
 			var mmi := _multimesh(mesh, per[model])
 			mmi.visibility_range_end = UNDERGROWTH_RANGE if under else DETAIL_RANGE
-			mmi.visibility_range_end_margin = 10.0
+			mmi.visibility_range_end_margin = 15.0
 			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
-			if under:
-				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# No tree shadows: they roughly doubled the cost of every tree in view.
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if _far.has(key):
 			var far: Dictionary = _far[key]
 			for kind: String in far:
 				var mmi := _multimesh(far_meshes[kind], far[kind])
 				mmi.visibility_range_begin = DETAIL_RANGE
-				mmi.visibility_range_begin_margin = 10.0
+				mmi.visibility_range_begin_margin = 15.0
 				mmi.visibility_range_end = FAR_RANGE
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if _rocks.has(key):
@@ -247,8 +247,10 @@ func _flush_rocks(key: Vector2i) -> void:
 		if mesh == null:
 			continue
 		var mmi := _multimesh(mesh, per[model])
+		mmi.name = "RockMM_%d_%d_%s" % [key.x, key.y, model]
 		mmi.visibility_range_end = ROCK_RANGE
 		mmi.visibility_range_end_margin = 10.0
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if body == null:
 			continue
 		var points := (_rock_hull(model, mesh) as ConvexPolygonShape3D).points

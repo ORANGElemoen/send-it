@@ -176,6 +176,16 @@ const LOOT := {
 }
 
 
+## Stops everything drawable under this node from drawing beyond a distance
+## (metres from the camera), so far-off stages and props cost nothing.
+static func limit_range(node: Node, metres: float) -> void:
+	for g in node.find_children("*", "GeometryInstance3D", true, false):
+		var gi := g as GeometryInstance3D
+		if gi.visibility_range_end == 0.0:  # keep tighter limits somebody already set
+			gi.visibility_range_end = metres
+			gi.visibility_range_end_margin = 15.0
+
+
 ## Crash pad colours: cover, then the darker sides and straps.
 const PAD_COLORS: Array[Color] = [Color("2f8f9d"), Color("e07a3a"), Color("6a8f3a"), Color("c94f4f")]
 

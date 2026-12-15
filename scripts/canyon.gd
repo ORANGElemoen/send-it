@@ -100,6 +100,8 @@ func _build() -> void:
 
 	if open_world:
 		_dress_start(rng)
+		if not Engine.is_editor_hint():
+			MapKit.limit_range(self, 220.0)  # the start area is small; nothing here shows from afar
 		return
 
 	# Distant mesas: tall stretched boulders far away.
@@ -229,6 +231,7 @@ func _environment() -> void:
 	sun.light_color = Color("ffe2b8")
 	sun.light_energy = 0.7
 	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 60.0  # shadows only close up: far ones cost a lot and nobody sees them
 	sun.rotation_degrees = Vector3(-35, 55, 0)
 	add_child(sun)
 
