@@ -61,8 +61,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		talk_to(_talk_target)
 	elif event.is_action_pressed(&"restart"):
 		get_tree().reload_current_scene()
-	elif event.is_action_pressed(&"free_mouse"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 

@@ -60,8 +60,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		_ride_back()
 	elif event.is_action_pressed(&"restart"):
 		get_tree().reload_current_scene()
-	elif event.is_action_pressed(&"free_mouse"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED \
 			and not debug_panel.visible and not InventoryScreen.any_open:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

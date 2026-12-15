@@ -23,6 +23,8 @@ Quests="*res://scripts/base_camp/quest_log.gd"
 Wallet="*res://scripts/systems/wallet.gd"
 Vitals="*res://scripts/systems/vitals.gd"
 Inventory="*res://scripts/systems/inventory.gd"
+Settings="*res://scripts/ui/settings.gd"
+PauseMenu="*res://scripts/ui/pause_menu.gd"
 
 [display]
 

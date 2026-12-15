@@ -12,7 +12,7 @@ Design: [`docs/gdd.md`](docs/gdd.md). Pitch: [`docs/pitch.md`](docs/pitch.md).
 ## Play it
 1. Install [Godot 4.8](https://godotengine.org/download) (the standard version, not .NET).
 2. Open Godot, click **Import**, pick this folder's `project.godot`, then **Import & Edit**.
-3. Press **F5** (or the play button top right). The mouse is captured; Esc frees it.
+3. Press **F5** (or the play button top right). The mouse is captured; Esc pauses and opens the menu (Resume, Settings, Return to Base Camp, Quit).
 
 ## Base Camp
 | Action | Control |
@@ -42,7 +42,7 @@ Design: [`docs/gdd.md`](docs/gdd.md). Pitch: [`docs/pitch.md`](docs/pitch.md).
 | Let go | C |
 | Catch a wall while falling | Steer towards it |
 | Look around | Mouse |
-| Restart / tuning panel / free mouse | R / F1 / Esc |
+| Restart / tuning panel / pause menu | R / F1 / Esc |
 
 ## Weapons
 | Action | Control |

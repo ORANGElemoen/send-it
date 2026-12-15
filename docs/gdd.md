@@ -84,8 +84,11 @@ Bolts") in the pack until you extract, so it can be lost; put it in the pouch to
 - Pack 12 slots, pouch 2 slots (max 2 kg each), stash 60 slots at Base Camp.
 - Pack weight = climber's carried weight (grip drain), also drains stamina; 18 kg+ = no sprint.
 - Health 100: hard landings hurt, ground combat calls `Vitals.damage()`. Injured under 30%.
-- Stamina 100: sprint, jump, climbing drain it; low stamina caps grip recovery (down to 50%).
+- Stamina 100: sprint, jump, climbing drain it. Grip and stamina are separate (Orange, 15 Dec).
 - Consumables: chalk (Q, +35 grip), bandage / first aid (H), energy bar, water. I = inventory.
+- 5-slot belt = hotbar at the bottom (keys 1-5, mouse wheel): ice axe, rocks, flare pistol,
+  chalk, bandage to start. HUD: compass at the top, health and stamina bottom-right, grip ring
+  on the right edge. Details in `docs/systems.md`.
 - Test wall has a "Cash tin" (150 Bolts) low on the left.
 
 ## 5. Rivals and PvP [Brief]
@@ -123,6 +126,17 @@ buy, barter and gamble, then ride a van out to the open world. Separate scene fr
   blue square V3-4, black diamond V5-6, double black V7+). Start Wall V3, map routes easy V1,
   medium V4, hard V6.
 
+## 6c. Pause menu and settings [Built]
+- **Esc** pauses the game and frees the mouse: Resume, Settings, Return to Base Camp (from
+  the canyon; leaving before you extract costs the pack, same as B), Quit Game. Esc closes an
+  open inventory or conversation first, then pauses on the next press.
+- **Settings** (saved to `user://settings.cfg`, applied at once): brightness (a gamma curve
+  over the whole screen, 50 to 160%), fullscreen; every key and mouse binding (two per action,
+  the list comes from `Game`'s registered actions, so new actions appear by themselves; a key
+  moved onto one action is taken off any other); mouse look sensitivity and invert Y;
+  on-screen tips on or off.
+- Code: `scripts/ui/` (autoloads `Settings` and `PauseMenu`). Test: `tests/ui_test.gd`.
+
 ## 7. World [Brief]
 Sandstone walls and spires, ravines, arches, caves, abandoned climbing camps, cliffside bridges,
 old lifts, lookout posts, summit platforms. Open and interconnected, with visible landmarks.
@@ -154,8 +168,9 @@ old lifts, lookout posts, summit platforms. Open and interconnected, with visibl
   Climbing routes up the cliff bands (`route_wall.gd`: a buttress with holds for its grade, a
   rest ledge every 8 m, its top level with the plateau): Shelf Route (easy, 28 m, valley to
   shelf), Terrace Crack (medium, 46 m), High Wall (medium, 49 m), Summit Headwall (hard, 45 m).
-  Ctrl+0 goes back to the start. A banner names each place as you walk in; floating names show
-  places within 450 m. Each route is a `ClimbFace` (group `climb_faces`) that fills itself with
+  Ctrl+0 goes back to the start. A banner names each place as you walk in; a small coloured marker
+  with the distance (no name) floats over places within 450 m: orange stages, blue caves, green
+  extraction. Big signs only where truly needed (just the extraction tower). Each route is a `ClimbFace` (group `climb_faces`) that fills itself with
   holds by grade; rivals wait at every route but the extraction. Loot positions are `Marker3D`s
   in group `loot_spots` with a `tier` (1-3); `MapKit.LOOT` says what each tier holds.
 - [Suggestion] Next for the world: a map screen (M) with your position, a few rope bridges

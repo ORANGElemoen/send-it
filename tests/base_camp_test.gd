@@ -19,8 +19,7 @@ func _run() -> void:
 	var inv: Node = root.get_node("Inventory")
 	inv.profile_path = "user://test_profile.cfg"
 	inv.reset_profile()
-	for c in 3:
-		inv._slots[c] = []  # start with nothing, to count what the traders do
+	inv.clear_all()  # start with nothing, to count what the traders do
 	_quests = root.get_node("Quests")
 	_quests.reset()
 	_camp = load("res://scenes/base_camp.tscn").instantiate()

@@ -4,5 +4,23 @@
 |---|---|---|---|---|
 | Universal Animation Library (Standard) | Quaternius | CC0 1.0 | [Godot Asset Store](https://store.godotengine.org/asset/quaternius/universal-animation-library/) | Player mannequin and ground animations (`assets/characters/universal_animation_library/`) |
 | Stylized Nature MegaKit (Standard, a subset) | Quaternius | CC0 1.0 | [Godot Asset Store](https://store.godotengine.org/asset/quaternius/stylized-nature-megakit/) | Rocks, boulders, the forest (pines, common trees, ferns, grass, flowers, mushrooms), plants, path stones and the desert rock texture on the wall and terrain (`assets/nature/stylized_nature_megakit/`) |
+| Fantasy Props MegaKit (Standard, a subset; textures downscaled to 1024 px) | Quaternius | CC0 1.0 | [Godot Asset Store](https://store.godotengine.org/asset/quaternius/fantasy-props-megakit/) | Base Camp props: market stalls, benches, barrels, crates, lanterns, torches, ropes, tools, coins, mugs, the cooking pot (`assets/props/fantasy_props_megakit/`) |
+| Medieval Village MegaKit (Standard, a subset; textures downscaled to 1024 px) | Quaternius | CC0 1.0 | [Godot Asset Store](https://store.godotengine.org/asset/quaternius/medieval-village-megakit/) | Wooden fences along the Base Camp road (`assets/props/medieval_village_megakit/`) |
+| VERTEX UI and item icons | Made for this project (hand-written SVG) | CC0 1.0 | this repo | HUD, hotbar, inventory and loot icons (`assets/ui/icons/`) |
+| KayKit Adventurers 1.0 | Kay Lousberg | CC0 1.0 | [KayKit on GitHub](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0) | Characters and weapons, not placed yet (`assets/third_party/kaykit_adventurers/`) |
+| KayKit Dungeon Remastered 1.0 | Kay Lousberg | CC0 1.0 | [KayKit on GitHub](https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0) | Cave pieces, not placed yet (`assets/third_party/kaykit_dungeon_remastered/`) |
+| KayKit Furniture Bits 1.0 | Kay Lousberg | CC0 1.0 | [KayKit on GitHub](https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0) | Furniture, not placed yet (`assets/third_party/kaykit_furniture_bits/`) |
+| Ultimate Gun Pack | Quaternius | CC0 1.0 | [itch.io](https://quaternius.itch.io/50-lowpoly-guns) | Guns, not placed yet (`assets/third_party/quaternius_lowpoly_guns/`) |
+| Modular Character Outfits - Fantasy (Standard; textures downscaled to 1024 px) | Quaternius | CC0 1.0 | [itch.io](https://quaternius.itch.io/modular-character-outfits-fantasy) | Outfits, not placed yet (`assets/third_party/quaternius_character_outfits/`) |
 
 CC0 means no attribution is required, but we credit authors anyway.
+
+## Sound and placeholder packs
+
+| Asset | Author | Licence | Where | Used for |
+|---|---|---|---|---|
+| Starter Kit FPS (models and sounds only) | Kenney | Assets CC0 1.0 (kit code MIT, not included) | [Godot Asset Store](https://store.godotengine.org/asset/kenney/starter-kit-first-person-shooter/) | Placeholder guns and sounds (`assets/weapons/kenney_blasters/`) |
+| Starter Kit Racing (models and sounds only) | Kenney; skid sound by Landeplage | Assets CC0 1.0 (kit code MIT, not included) | [Godot Asset Store](https://store.godotengine.org/asset/kenney/starter-kit-racing/) | Trucks, motorbike, engine sounds (`assets/vehicles/kenney_racing/`) |
+
+The Fantasy Props and Medieval Village rows above also cover the extra models in
+`docs/assets.md` (loot, camp and hut-building pieces).

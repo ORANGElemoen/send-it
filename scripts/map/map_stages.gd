@@ -3,13 +3,13 @@ class_name MapStages
 extends Node3D
 ## Holds every map stage (children of this node; the caves are built by the
 ## terrain and join in). Shows a "now entering" banner as you walk into a
-## stage, floating names for far-off places, and has test teleports:
+## stage, small distance markers over far-off places, and has test teleports:
 ## Ctrl + 1-5 the stages in TELEPORTS, Ctrl + 6 the extraction summit,
 ## Ctrl + 7-9 the caves, Ctrl + 0 back to the start.
 
 ## Stages for keys 1-5, by name.
 const TELEPORTS: Array[String] = ["Practice Slab", "Abandoned Camp", "Boulder Field", "Red Spire", "Lookout Hut"]
-## Floating names show for places closer than this.
+## Markers show for places closer than this.
 const POINTER_RANGE := 450.0
 
 @export var player_path: NodePath
@@ -134,7 +134,8 @@ func _extraction_height() -> float:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if Engine.is_editor_hint() or not (event is InputEventKey) or not event.pressed or event.echo:
+	if Engine.is_editor_hint() or not (event is InputEventKey) or not event.pressed or event.echo \
+			or not (event as InputEventKey).ctrl_pressed:
 		return
 	var key_event := event as InputEventKey
 	if not key_event.ctrl_pressed:

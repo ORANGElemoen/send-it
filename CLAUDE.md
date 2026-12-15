@@ -32,7 +32,8 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
   live in `camp_dialogue.gd`, quests in the `Quests` autoload (`quest_log.gd`). Money and
   items only go through `EconomyLink`, which forwards to the economy's `Inventory` autoload.
   Design: `docs/base_camp.md`.
-- `assets/`: third-party assets. Add each to `CREDITS.md` with its licence; only CC0 or MIT-style.
+- `assets/<category>/<pack>/`: third-party assets, one flat folder per pack. Add each to `CREDITS.md`
+  with its licence (only CC0 or MIT-style) and to the catalogue in `docs/assets.md`.
 - `scenes/map/` + `scripts/map/`: the 1 km world. `world_terrain.gd` (Terrain node in `main.tscn`)
   builds the valley, the 4-level mountain, the ridge, caves (`cave.gd`) and the forest (`forest.gd`);
   ask it `height_at(x, z)` instead of assuming a flat floor. Stages and cliff routes (`route_wall.gd`)
@@ -50,6 +51,9 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
 - `scripts/systems/`: money, inventory, health and stamina (autoloads `Wallet`, `Inventory`,
   `Vitals`; items in `item_db.gd`). Scenes hook in with `Expedition.attach(scene, player, climber)`.
   Design and API: `docs/systems.md`. Tests use their own profile file, never `user://profile.cfg`.
+- `scripts/ui/`: pause menu and settings (autoloads `Settings`, `PauseMenu`; shared look in
+  `MenuStyle`). Hint labels call `Settings.register_tip(label)` so the tips toggle hides them;
+  class_name scripts reach autoloads via `get_node(^"/root/Settings")` so tests compile.
 - `scripts/game.gd` (autoload `Game`): input actions are registered in code, not project settings.
 
 ## Conventions
@@ -67,6 +71,7 @@ godot --headless --import --path .                          # first run / after 
 godot --headless --path . --script res://tests/smoke_test.gd  # must print SMOKE TEST PASSED
 godot --headless --path . --script res://tests/base_camp_test.gd  # BASE CAMP TEST PASSED
 godot --headless --path . --script res://tests/systems_test.gd  # must print SYSTEMS TEST PASSED
+godot --headless --path . --script res://tests/ui_test.gd  # must print UI TEST PASSED
 godot --path .                                              # play
 ```
 
