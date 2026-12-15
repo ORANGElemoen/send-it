@@ -4,8 +4,8 @@
 sandstone canyon. Loot gear and valuables, climb dangerous routes, and send the extraction
 route before rival climbers do.
 
-Status: **prototype**. Run around the canyon as an animated character, run or jump at the
-test wall, and climb it to the flag.
+Status: **prototype**. One open canyon with five places to visit on foot, loot
+to grab, rivals to race and fight, and a 30 m tower to climb to extract.
 Design: [`docs/gdd.md`](docs/gdd.md). Pitch: [`docs/pitch.md`](docs/pitch.md).
 
 ## Play it
@@ -34,12 +34,19 @@ Design: [`docs/gdd.md`](docs/gdd.md). Pitch: [`docs/pitch.md`](docs/pitch.md).
 | Look around | Mouse |
 | Restart / tuning panel / free mouse | R / F1 / Esc |
 
+## Weapons
+| Action | Control |
+|---|---|
+| Throw a rock (ground or wall) | Left click |
+| Ice axe (ground or wall) | Right click |
+| Flare pistol (standing only) | F |
+
 ## How climbing works
 - Hands and feet find holds by themselves. You choose the way up.
 - The **grip ring** beside the character drains while you climb, slowly on good holds and
   fast on bare rock. Leaping costs extra. At zero you slip off.
 - Stand on a ledge to recover quickly, or hang still on two big teal holds to recover slowly.
-- Climb close to loot (orange boxes) to take it. It adds weight, and weight drains grip faster.
+- Climb or walk close to loot (orange boxes) to take it. It adds weight, and weight drains grip faster.
 
 | Hold | Colour | Notes |
 |---|---|---|
@@ -60,4 +67,5 @@ Character and animations: Universal Animation Library by Quaternius (CC0). See `
 ## Tests
 ```
 godot --headless --path . --script res://tests/smoke_test.gd
+godot --headless --path . --script res://tests/combat_test.gd
 ```

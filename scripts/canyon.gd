@@ -79,8 +79,11 @@ func _build() -> void:
 		# Rock_Medium is about 3.2 m across, so keep its inner edge 10 m+ from the wall.
 		var x := side * (10.0 + sc * 1.6 + rng.randf_range(0.0, 8.0))
 		var z := rng.randf_range(-15.0, 45.0)
-		_prop(_pick(rng, ROCKS), Vector3(x, -1.0, z), rng.randf_range(0, TAU),
-			Vector3(sc, sc * rng.randf_range(1.0, 2.2), sc), "hull")
+		var model := _pick(rng, ROCKS)
+		var turn := rng.randf_range(0, TAU)
+		var tall := rng.randf_range(1.0, 2.2)
+		if _is_free(x, z, sc * 1.8):
+			_prop(model, Vector3(x, -1.0, z), turn, Vector3(sc, sc * tall, sc), "hull")
 
 	# Distant mesas: tall stretched boulders far away.
 	# Kept behind the wall and far out to the sides so they never block the play area.
@@ -89,8 +92,11 @@ func _build() -> void:
 		var pos := Vector3(rng.randf_range(-140.0, 140.0), -3.0, rng.randf_range(-140.0, 60.0))
 		if absf(pos.x) < 45.0 + sc * 1.7 and pos.z > -25.0 - sc * 1.7:
 			pos.z = -40.0 - sc * 1.7 - rng.randf_range(0.0, 60.0)
-		_prop(_pick(rng, ROCKS), pos, rng.randf_range(0, TAU),
-			Vector3(sc, sc * rng.randf_range(1.2, 2.5), sc), "hull")
+		var model := _pick(rng, ROCKS)
+		var turn := rng.randf_range(0, TAU)
+		var tall := rng.randf_range(1.2, 2.5)
+		if _is_free(pos.x, pos.z, sc * 1.8):
+			_prop(model, pos, turn, Vector3(sc, sc * tall, sc), "hull")
 
 	# Floor dressing. Keep the wall base and the walk from the start clear.
 	_scatter(rng, PEBBLES, 70, 0.8, 1.6, "")
@@ -265,6 +271,18 @@ func _scatter(rng: RandomNumberGenerator, models: Array, count: int, min_s: floa
 		var sc := rng.randf_range(min_s, max_s)
 		_prop(models[rng.randi() % models.size()], pos, rng.randf_range(0, TAU), Vector3.ONE * sc, collide)
 		placed += 1
+
+
+## False where a big rock this wide would stand in a map stage.
+func _is_free(x: float, z: float, half_width: float) -> bool:
+	var map := get_node_or_null("../MapStages")
+	if map == null:
+		return true
+	for child in map.get_children():
+		var stage := child as MapStage
+		if stage != null and Vector2(x - stage.global_position.x, z - stage.global_position.z).length() < stage.radius + half_width:
+			return false
+	return true
 
 
 func _pick(rng: RandomNumberGenerator, list: Array) -> String:

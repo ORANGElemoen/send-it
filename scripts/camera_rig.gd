@@ -58,7 +58,7 @@ func _process(delta: float) -> void:
 	var want := _focus + offset + Vector3(0, 0.4, 0)
 	# Pull the camera in front of rock that would block the view.
 	var space := get_world_3d().direct_space_state
-	var query := PhysicsRayQueryParameters3D.create(_focus, want)
+	var query := PhysicsRayQueryParameters3D.create(_focus, want, 1)
 	if _player != null:
 		query.exclude = [_player.get_rid()]
 	var hit := space.intersect_ray(query)

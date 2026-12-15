@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/stage_practice_slab.gd" id="1_stage"]
+
+[node name="PracticeSlab" type="Node3D"]
+script = ExtResource("1_stage")
+stage_name = "Practice Slab"
+blurb = "Easy wall, 9 m. Ramp on the right to the top"
+radius = 14.0
+seed_value = 3

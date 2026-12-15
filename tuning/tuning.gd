@@ -86,6 +86,57 @@ extends Resource
 ## How fast the character turns to face where it's going.
 @export_range(1, 30, 0.5) var turn_speed: float = 12.0
 
+@export_group("Combat")
+## Grip a thrown rock takes from a climber (climbers lose grip, not health).
+@export_range(0, 100, 1) var rock_grip_damage: float = 30.0
+## Grip an ice axe strike takes.
+@export_range(0, 100, 1) var axe_grip_damage: float = 45.0
+## How hard an axe strike shoves a climber along the wall (m/s).
+@export_range(0, 6, 0.1) var axe_shove: float = 2.5
+## After a hit you can't be hit again for this long.
+@export_range(0, 5, 0.1) var hit_cooldown_sec: float = 1.0
+## Grip it costs you to throw or swing while hanging on a wall.
+@export_range(0, 50, 1) var wall_attack_cost: float = 6.0
+## How hard a hit on the ground pushes, and how long the stumble lasts.
+@export_range(0, 12, 0.1) var stagger_push: float = 4.0
+@export_range(0, 3, 0.05) var stagger_time: float = 0.6
+## After landing from a fall you can't be hit for this long.
+@export_range(0, 6, 0.1) var fall_grace_sec: float = 2.0
+## Thrown rock launch speed (m/s) and gravity.
+@export_range(2, 40, 0.5) var rock_speed: float = 14.0
+@export_range(1, 30, 0.1) var rock_gravity: float = 9.8
+## How close a rock must pass to a climber's body to hit.
+@export_range(0.1, 1.5, 0.01) var rock_hit_radius: float = 0.45
+## Rocks lock on to a rival within this range, and this many degrees of where you look.
+@export_range(2, 40, 0.5) var rock_range: float = 16.0
+@export_range(0, 60, 1) var aim_assist_deg: float = 25.0
+## Rocks you carry, and the time to pick up one more on the ground.
+@export_range(0, 20, 1) var rocks_max: float = 5.0
+@export_range(0, 10, 0.1) var refill_sec: float = 1.0
+@export_range(0, 3, 0.05) var throw_cooldown_sec: float = 0.5
+## Ice axe reach from your body (metres) and time between swings.
+@export_range(0.3, 3, 0.05) var axe_reach: float = 1.8
+@export_range(0, 3, 0.05) var axe_cooldown_sec: float = 0.8
+## Flare pistol: only fires standing up. Hits like a rock, from much further away.
+@export_range(0, 100, 1) var gun_grip_damage: float = 40.0
+@export_range(2, 80, 1) var gun_range: float = 30.0
+@export_range(0.1, 5, 0.05) var gun_cooldown_sec: float = 1.2
+@export_range(0, 30, 1) var gun_ammo: float = 6.0
+
+@export_group("Rival")
+## Rivals copy these two when the game starts, so press R after changing them.
+@export_range(0.2, 4, 0.05) var rival_climb_speed: float = 0.9
+@export_range(0, 20, 0.5) var rival_drain_per_sec: float = 3.0
+## A rival notices you this close to its wall, and leaves when you're twice as far.
+@export_range(5, 60, 1) var rival_wake_range: float = 20.0
+## It starts climbing this long after that, or as soon as you start.
+@export_range(0, 30, 0.5) var rival_start_delay: float = 6.0
+## Time between the rival's rock throws, and how long it warns you first.
+@export_range(0.5, 20, 0.5) var rival_throw_cooldown: float = 5.0
+@export_range(0, 3, 0.05) var rival_warn_sec: float = 0.8
+## The rival throws at you when you're below it within this many metres.
+@export_range(1, 20, 0.5) var rival_throw_range: float = 7.0
+
 @export_group("Health")
 @export_range(10, 500, 5) var max_health: float = 100.0
 ## Falls longer than this (metres) hurt.
@@ -98,6 +149,10 @@ extends Resource
 @export_range(0, 1, 0.05) var injured_regen_share: float = 0.5
 ## While injured, the grip cap is multiplied by this.
 @export_range(0.2, 1, 0.05) var injured_grip_cap: float = 0.8
+## Health a hit takes when you're on the ground (on a wall hits only drain grip).
+@export_range(0, 100, 1) var rock_health_damage: float = 10.0
+@export_range(0, 100, 1) var axe_health_damage: float = 20.0
+@export_range(0, 100, 1) var gun_health_damage: float = 25.0
 
 @export_group("Stamina")
 @export_range(10, 500, 5) var max_stamina: float = 100.0

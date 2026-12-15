@@ -24,11 +24,20 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
   `no_climb` to make them unclimbable. `climber_rig.gd` pulls the same model's limbs into place
   with `TwoBoneIK3D` (`Climber.ROOTS` match its shoulders and hips); `camera_rig.gd` is the
   third-person camera; `canyon.gd` builds the placeholder world, sky and light.
+- `characters/climber_look/`: the climber's outfit. `ClimberDresser.dress(model)` paints clothes
+  on the mannequin by bone and adds gear; colours live in `looks/*.tres` (F3 cycles them in game).
+  See `docs/character.md`.
 - `assets/`: third-party assets. Add each to `CREDITS.md` with its licence; only CC0 or MIT-style.
+- `scenes/map/` + `scripts/map/`: the map stages (abandoned camp, boulder field, three walls). Each stage
+  builds itself in code from `MapKit` helpers; move or add stages in `scenes/map/map_stages.tscn`.
 - `scenes/*.tscn`: small reusable scenes (hold, ledge, loot cache, climber).
 - `tuning/tuning.gd` + `tuning.tres`: every feel number. New gameplay numbers go here as
   `@export_range` vars in a group, never as magic numbers in scripts. The F1 panel picks them
   up automatically.
+- `scripts/combat/`: combat in the main world (design in `docs/combat.md`). `CombatWorld` in
+  `main.tscn` adds your weapons and the AI rivals (`Player` with `is_bot`) at runtime. Characters
+  are on physics layer 3, the world on layer 1. Test: `tests/combat_test.gd` (must print COMBAT
+  TEST PASSED); it also climbs every stage wall with real grip.
 - `tests/smoke_test.gd`: headless test. Run it after every gameplay change.
 - `scripts/systems/`: money, inventory, health and stamina (autoloads `Wallet`, `Inventory`,
   `Vitals`; items in `item_db.gd`). Scenes hook in with `Expedition.attach(scene, player, climber)`.

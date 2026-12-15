@@ -16,6 +16,13 @@ func _enter_tree() -> void:
 	_keys("restart", [KEY_R])
 	_keys("debug_panel", [KEY_F1, KEY_TAB])
 	_keys("free_mouse", [KEY_ESCAPE])
+	_keys("cycle_look", [KEY_F3])  # try the climber outfits
+	# Weapons.
+	_keys("throw_rock", [KEY_G])
+	_mouse("throw_rock", MOUSE_BUTTON_LEFT)
+	_keys("axe_swing", [KEY_V])
+	_mouse("axe_swing", MOUSE_BUTTON_RIGHT)
+	_keys("fire_gun", [KEY_F, KEY_T])
 	# Inventory and quick-use (scripts/systems/).
 	_keys("inventory", [KEY_I])
 	_keys("quick_chalk", [KEY_Q])
@@ -29,4 +36,12 @@ func _keys(name: StringName, keys: Array) -> void:
 	for key: int in keys:
 		var ev := InputEventKey.new()
 		ev.physical_keycode = key
+		InputMap.action_add_event(name, ev)
+
+
+## Adds a mouse button to an action made by _keys.
+func _mouse(name: StringName, button: MouseButton) -> void:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = button
+	if not InputMap.action_has_event(name, ev):
 		InputMap.action_add_event(name, ev)
