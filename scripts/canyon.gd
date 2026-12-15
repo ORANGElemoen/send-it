@@ -2,7 +2,8 @@
 class_name Canyon
 extends Node3D
 ## Builds the placeholder world in code: a warm sandstone wall, distant canyon
-## mesas, sky, sun and haze. Swap pieces for free assets later.
+## mesas, a ring of giant cliffs that closes off the map, sky, sun and haze.
+## The floor itself is the Ground node in main.tscn. Swap pieces for free assets later.
 
 @export var wall_height: float = 13.0:
 	set(value):
@@ -20,6 +21,23 @@ extends Node3D
 		if is_inside_tree():
 			_build()
 
+@export_group("Cliffs")
+## Average distance from the middle of the map to the cliffs, in metres.
+@export_range(80, 400, 5) var cliff_radius: float = 110.0:
+	set(value):
+		cliff_radius = value
+		if is_inside_tree():
+			_build()
+@export_range(20, 200, 5) var cliff_height: float = 65.0:
+	set(value):
+		cliff_height = value
+		if is_inside_tree():
+			_build()
+
+## Middle of the map: a little in front of the climbing wall.
+const CLIFF_CENTER := Vector3(0, 0, 20)
+## The cliffs are also on this physics layer, so they can be found on their own.
+const CLIFF_LAYER := 2
 const KIT := "res://assets/nature/stylized_nature_megakit/"
 const ROCKS: Array[String] = ["Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3"]
 const PEBBLES: Array[String] = ["Pebble_Round_1", "Pebble_Round_2", "Pebble_Round_3", "Pebble_Square_1", "Pebble_Square_2", "Pebble_Square_3"]
@@ -62,7 +80,7 @@ func _build() -> void:
 		var x := side * (10.0 + sc * 1.6 + rng.randf_range(0.0, 8.0))
 		var z := rng.randf_range(-15.0, 45.0)
 		_prop(_pick(rng, ROCKS), Vector3(x, -1.0, z), rng.randf_range(0, TAU),
-			Vector3(sc, sc * rng.randf_range(1.0, 2.2), sc), "rock")
+			Vector3(sc, sc * rng.randf_range(1.0, 2.2), sc), "hull")
 
 	# Distant mesas: tall stretched boulders far away.
 	# Kept behind the wall and far out to the sides so they never block the play area.
@@ -72,7 +90,7 @@ func _build() -> void:
 		if absf(pos.x) < 45.0 + sc * 1.7 and pos.z > -25.0 - sc * 1.7:
 			pos.z = -40.0 - sc * 1.7 - rng.randf_range(0.0, 60.0)
 		_prop(_pick(rng, ROCKS), pos, rng.randf_range(0, TAU),
-			Vector3(sc, sc * rng.randf_range(1.2, 2.5), sc), "")
+			Vector3(sc, sc * rng.randf_range(1.2, 2.5), sc), "hull")
 
 	# Floor dressing. Keep the wall base and the walk from the start clear.
 	_scatter(rng, PEBBLES, 70, 0.8, 1.6, "")
@@ -86,8 +104,74 @@ func _build() -> void:
 		_prop(_pick(rng, ["RockPath_Round_Wide", "RockPath_Round_Thin"]),
 			Vector3(-1.2 + i * 0.25 + rng.randf_range(-0.2, 0.2), 0.0, 5.5 - i * 1.0), rng.randf_range(0, TAU), Vector3.ONE * 0.8, "")
 
-	# Canyon floor.
-	_box(Vector3(400, 1, 400), Vector3(0, -2.5, 0), Color("b8754a"), true)
+	_cliffs()
+
+
+## A closed ring of terraced canyon cliffs around the whole map.
+func _cliffs() -> void:
+	const SEGMENTS := 220
+	const ROWS := 18
+	const TERRACES := 4.0
+	var noise := FastNoiseLite.new()
+	noise.seed = seed_value
+	noise.frequency = 0.012
+	var detail := FastNoiseLite.new()
+	detail.seed = seed_value + 1
+	detail.frequency = 0.05
+
+	var grid: Array[PackedVector3Array] = []
+	for row in ROWS + 1:
+		var t := float(row) / ROWS
+		# Steep faces with a step back at each terrace.
+		var step := t * TERRACES
+		var setback := (floorf(step) + smoothstep(0.75, 1.0, step - floorf(step))) * 5.0
+		var ring := PackedVector3Array()
+		for i in SEGMENTS:
+			var a := TAU * i / SEGMENTS
+			var dir := Vector3(sin(a), 0, cos(a))
+			var base := dir * cliff_radius
+			var height := cliff_height * (1.0 + 0.5 * noise.get_noise_2d(base.x + 500.0, base.z))
+			var y := height * t - 2.0  # foot sunk below the floor
+			var r := cliff_radius + setback + noise.get_noise_2d(base.x, base.z) * 22.0 \
+				+ detail.get_noise_3d(base.x, y * 0.5, base.z) * 9.0
+			ring.append(CLIFF_CENTER + dir * r + Vector3(0, y, 0))
+		grid.append(ring)
+
+	var bands: Array[Color] = [Color("e39a68"), Color("f0b88c"), Color("d98256"), Color("eba878"), Color("cf7a55")]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)  # faceted, like the rest of the rocks
+	for row in ROWS:
+		st.set_color(bands[(row / 2) % bands.size()])
+		for i in SEGMENTS:
+			var j := (i + 1) % SEGMENTS
+			var a := grid[row][i]
+			var b := grid[row][j]
+			var c := grid[row + 1][i]
+			var d := grid[row + 1][j]
+			for v: Vector3 in [a, b, c, b, d, c]:
+				st.add_vertex(v)
+	st.generate_normals()
+	var mesh := st.commit()
+
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	var mat := _rock_material(Color.WHITE, 0.05)
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mi.material_override = mat
+	# The sun is low: shadows this long would put the whole map in the dark.
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	if not Engine.is_editor_hint():
+		var body := StaticBody3D.new()
+		body.collision_layer = 1 | CLIFF_LAYER
+		var shape := CollisionShape3D.new()
+		var trimesh := mesh.create_trimesh_shape()
+		trimesh.backface_collision = true
+		shape.shape = trimesh
+		body.add_child(shape)
+		add_child(body)
 
 
 func _environment() -> void:
@@ -121,7 +205,8 @@ func _environment() -> void:
 	add_child(sun)
 
 
-## Places a MegaKit model. collide: "rock" (box), "trunk" (thin cylinder) or "".
+## Places a MegaKit model. collide: "rock" (box), "hull" (follows the
+## model's shape, for big rocks), "trunk" (thin cylinder) or "".
 func _prop(model: String, pos: Vector3, rot_y: float, scl: Vector3, collide: String) -> Node3D:
 	var packed := load(KIT + model + ".gltf") as PackedScene
 	if packed == null:
@@ -139,6 +224,8 @@ func _prop(model: String, pos: Vector3, rot_y: float, scl: Vector3, collide: Str
 			bs.size = Vector3(2.4, 1.8, 2.4) * scl
 			shape.shape = bs
 			shape.position = Vector3(0, 0.9 * scl.y, 0)
+		elif collide == "hull":
+			shape.shape = _hull(node, scl)
 		else:
 			var cs := CylinderShape3D.new()
 			cs.radius = 0.6 * scl.x
@@ -150,6 +237,20 @@ func _prop(model: String, pos: Vector3, rot_y: float, scl: Vector3, collide: Str
 		body.rotation.y = rot_y
 		add_child(body)
 	return node
+
+
+## Convex shape around a model, with the scale baked into its points
+## (physics bodies can't be stretched).
+func _hull(node: Node3D, scl: Vector3) -> ConvexPolygonShape3D:
+	var points := PackedVector3Array()
+	var to_model := node.global_transform.affine_inverse()
+	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		var xf := to_model * mi.global_transform
+		for p in mi.mesh.create_convex_shape().points:
+			points.append((xf * p) * scl)
+	var hull := ConvexPolygonShape3D.new()
+	hull.points = points
+	return hull
 
 
 func _scatter(rng: RandomNumberGenerator, models: Array, count: int, min_s: float, max_s: float, collide: String) -> void:

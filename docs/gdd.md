@@ -102,6 +102,9 @@ old lifts, lookout posts, summit platforms. Open and interconnected, with visibl
   rising difficulty and one extraction tower, not an open world.
 
 ## 8. Art direction [Brief]
+- [Built] The whole map is one flat floor that runs out past the haze, closed off by a ring of
+  giant terraced cliffs about 110 m out (no invisible edge). `cliff_radius` and `cliff_height`
+  are on the Canyon node.
 - [Built] Canyon dressed with a subset of Quaternius' Stylized Nature MegaKit (CC0): boulders
   framing the wall and canyon sides, distant mesas, dead and twisted trees, grass, plants and a
   path of stones; the wall uses the kit's desert rock texture.

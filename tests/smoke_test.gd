@@ -29,6 +29,7 @@ func _run() -> void:
 	_check(not _c.active and not player.climbing, "starts on foot, not climbing")
 	await _frames(30)
 	_check(player.is_on_floor(), "player stands on the ground")
+	_check_world()
 	player.global_position.x = 0.0  # line up with the route
 	await _frames(5)
 	var p0 := player.global_position
@@ -146,3 +147,27 @@ func _check(ok: bool, what: String) -> void:
 	print(("  ok   " if ok else "  FAIL ") + what)
 	if not ok:
 		_failures.append(what)
+
+
+## The floor is level everywhere and the cliffs leave no way out.
+func _check_world() -> void:
+	var space := (_main as Node3D).get_world_3d().direct_space_state
+	var ground: Node = _main.get_node("Ground")
+	var level := true
+	for x in range(-400, 401, 50):
+		for z in range(-400, 401, 50):
+			# From just above the floor, so rocks standing on it don't count.
+			var q := PhysicsRayQueryParameters3D.create(Vector3(x, 0.05, z), Vector3(x, -5, z))
+			var hit := space.intersect_ray(q)
+			if hit.is_empty() or (ground.is_ancestor_of(hit["collider"]) and absf(hit["position"].y) > 0.01):
+				level = false
+	_check(level, "floor is flat everywhere")
+	var gaps := 0
+	for i in 720:
+		var dir := Vector3.FORWARD.rotated(Vector3.UP, TAU * (i + 0.37) / 720.0)  # off the mesh seams
+		for y: float in [0.5, 10.0, 25.0]:
+			var from := Canyon.CLIFF_CENTER + Vector3(0, y, 0)
+			var q := PhysicsRayQueryParameters3D.create(from, from + dir * 400.0, Canyon.CLIFF_LAYER)
+			if space.intersect_ray(q).is_empty():
+				gaps += 1
+	_check(gaps == 0, "cliffs close off the map (%d gaps)" % gaps)

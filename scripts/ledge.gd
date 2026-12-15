@@ -4,6 +4,9 @@ extends Node3D
 ## A flat surface you can stand on to rest: a ledge, or the ground.
 ## Its position is the middle of the top edge against the wall.
 
+## How far the ground mesh reaches. Well past where the haze hides everything.
+const GROUND_EXTENT := 4000.0
+
 @export_range(0.4, 200, 0.1) var width: float = 2.0:
 	set(value):
 		width = value
@@ -47,27 +50,26 @@ func _build() -> void:
 		_body.queue_free()
 		_body = null
 	_mesh = MeshInstance3D.new()
-	var box := BoxMesh.new()
 	var mat := StandardMaterial3D.new()
 	if is_ground:
-		box.size = Vector3(width, 2.0, 30.0)
-		_mesh.position = Vector3(0, -1.0, 13.0)
+		# One flat floor for the whole world.
+		var plane := PlaneMesh.new()
+		plane.size = Vector2.ONE * GROUND_EXTENT
+		_mesh.mesh = plane
 		mat.albedo_color = Color("b98466")
 	else:
+		var box := BoxMesh.new()
 		box.size = Vector3(width, 0.25, 0.7)
+		_mesh.mesh = box
 		_mesh.position = Vector3(0, -0.125, 0.3)
 		mat.albedo_color = Color("a8553a")
 	mat.roughness = 1.0
-	_mesh.mesh = box
 	_mesh.material_override = mat
 	add_child(_mesh)
 	if is_ground and not Engine.is_editor_hint():
-		# Solid floor for walking around on.
+		# Solid, endless floor for walking around on.
 		_body = StaticBody3D.new()
 		var shape := CollisionShape3D.new()
-		var bs := BoxShape3D.new()
-		bs.size = box.size
-		shape.shape = bs
-		shape.position = _mesh.position
+		shape.shape = WorldBoundaryShape3D.new()
 		_body.add_child(shape)
 		add_child(_body)
