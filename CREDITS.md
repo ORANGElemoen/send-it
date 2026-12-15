@@ -7,6 +7,11 @@
 | Fantasy Props MegaKit (Standard, a subset; textures downscaled to 1024 px) | Quaternius | CC0 1.0 | [Godot Asset Store](https://store.godotengine.org/asset/quaternius/fantasy-props-megakit/) | Base Camp props: market stalls, benches, barrels, crates, lanterns, torches, ropes, tools, coins, mugs, the cooking pot (`assets/props/fantasy_props_megakit/`) |
 | Medieval Village MegaKit (Standard, a subset; textures downscaled to 1024 px) | Quaternius | CC0 1.0 | [Godot Asset Store](https://store.godotengine.org/asset/quaternius/medieval-village-megakit/) | Wooden fences along the Base Camp road (`assets/props/medieval_village_megakit/`) |
 | VERTEX UI and item icons | Made for this project (hand-written SVG) | CC0 1.0 | this repo | HUD, hotbar, inventory and loot icons (`assets/ui/icons/`) |
+| KayKit Adventurers 1.0 | Kay Lousberg | CC0 1.0 | [KayKit on GitHub](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0) | Characters and weapons, not placed yet (`assets/third_party/kaykit_adventurers/`) |
+| KayKit Dungeon Remastered 1.0 | Kay Lousberg | CC0 1.0 | [KayKit on GitHub](https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0) | Cave pieces, not placed yet (`assets/third_party/kaykit_dungeon_remastered/`) |
+| KayKit Furniture Bits 1.0 | Kay Lousberg | CC0 1.0 | [KayKit on GitHub](https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0) | Furniture, not placed yet (`assets/third_party/kaykit_furniture_bits/`) |
+| Ultimate Gun Pack | Quaternius | CC0 1.0 | [itch.io](https://quaternius.itch.io/50-lowpoly-guns) | Guns, not placed yet (`assets/third_party/quaternius_lowpoly_guns/`) |
+| Modular Character Outfits - Fantasy (Standard; textures downscaled to 1024 px) | Quaternius | CC0 1.0 | [itch.io](https://quaternius.itch.io/modular-character-outfits-fantasy) | Outfits, not placed yet (`assets/third_party/quaternius_character_outfits/`) |
 
 CC0 means no attribution is required, but we credit authors anyway.
 

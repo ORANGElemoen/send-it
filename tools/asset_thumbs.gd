@@ -33,7 +33,7 @@ func _init() -> void:
 	for i in range(1, args.size()):
 		var folder: String = args[i]
 		for f in DirAccess.get_files_at(folder):
-			if not (f.ends_with(".gltf") or f.ends_with(".glb")):
+			if not (f.ends_with(".gltf") or f.ends_with(".glb") or f.ends_with(".fbx")):
 				continue
 			var scene := load(folder.path_join(f)) as PackedScene
 			if scene == null:

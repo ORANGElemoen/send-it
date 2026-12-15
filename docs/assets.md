@@ -20,6 +20,11 @@ Re-render it with `tools/asset_thumbs.gd` (instructions at the top of the script
 | `props/medieval_village_megakit/` | Quaternius Medieval Village MegaKit, Standard (41 of 182 models) | 16 MB | **Base Camp huts and the Abandoned Camp.** Modular plaster and stone walls with doors and windows, plank and tile roofs, wooden floors, stairs, balcony rail, fences, a wagon, a crate and vines. Snap pieces together for trader huts and ruined shacks. |
 | `weapons/kenney_blasters/` | Kenney Starter Kit FPS (models and sounds only) | 0.3 MB | Two chunky toy-like guns (blaster, repeater) as placeholder ground guns or the flare pistol, plus shot, weapon-swap, jump, land, footstep and hurt sounds. |
 | `vehicles/kenney_racing/` | Kenney Starter Kit Racing (models and sounds only) | 0.9 MB | Four colours of pickup truck (the Base Camp van / jeeps until we find a proper van), a motorbike, a small tent-camp decoration, and engine, impact and skid sounds. |
+| `third_party/kaykit_adventurers/` | KayKit Adventurers 1.0 | 19 MB | Five rigged characters with animations (barbarian, knight, mage, rogue, hooded rogue) plus weapons and shields. Different style and skeleton from our mannequin: try before committing. |
+| `third_party/kaykit_dungeon_remastered/` | KayKit Dungeon Remastered 1.0 (203 models) | 9 MB | Cave walls, floors, stairs, chests, barrels, torches for the explorable caves. |
+| `third_party/kaykit_furniture_bits/` | KayKit Furniture Bits 1.0 (53 models) | 1 MB | Beds, chairs, tables, shelves and lamps for hut interiors. |
+| `third_party/quaternius_lowpoly_guns/` | Quaternius Ultimate Gun Pack (55 models, FBX) | 2 MB | Pistols, revolvers, rifles, shotguns, snipers, scopes and other attachments. |
+| `third_party/quaternius_character_outfits/` | Quaternius Modular Character Outfits - Fantasy, Standard | 17 MB | Peasant and ranger outfits, male and female, whole or in parts. **Bone names differ from our mannequin**, so it needs retargeting (a bone map in the import settings) before our animations play on it. |
 
 ### What was trimmed
 - Textures in the two Quaternius MegaKits were scaled from 2048 to 1024 px (4096 to 1024 for
@@ -29,24 +34,21 @@ Re-render it with `tools/asset_thumbs.gd` (instructions at the top of the script
   the pack again from the Godot Asset Store and copy the `.gltf`, its `.bin` and any texture it names.
 - Kenney kits: only the models and sounds, not the kit's example game code.
 
-## Still to get (blocked from the cloud, needs a download on the laptop)
+## Still to get
 
-These sites refuse downloads from the cloud build machine (kenney.nl blocks scripts, itch.io and
-Google Drive are not reachable). Licences below are as stated on each page; re-check when you
+kenney.nl blocks scripted downloads, from the cloud and from the laptop, so its packs need a person
+to click Download. The others have not been fetched yet. Licences below are as stated on each page; re-check when you
 download.
 
 | Pack | Licence | Where | Good for |
 |---|---|---|---|
-| Quaternius Ultimate Guns / Toon Shooter Game Kit | CC0 (checked on quaternius.com) | quaternius.com/packs/ultimategun.html, /toonshootergamekit.html (Google Drive link) | Realistic-ish pistols, rifles, shotguns for ground combat. |
+| Quaternius Toon Shooter Game Kit | CC0 (checked on quaternius.com) | quaternius.com/packs/toonshootergamekit.html (Google Drive link) | More stylised guns and props. |
 | Quaternius Survival Pack | CC0 (checked) | quaternius.com/packs/survival.html | Tents, campfire, axes, backpack, food: expedition loot and camp. |
-| Quaternius Modular Character Outfits (Fantasy) | CC0 (checked) | quaternius.com/packs/modularcharacteroutfitsfantasy.html | Varied NPC villagers on the same skeleton as our mannequin. |
 | Kenney Blaster Kit | CC0 | kenney.nl/assets/blaster-kit | More toy guns, scopes and ammo. |
 | Kenney Furniture Kit | CC0 | kenney.nl/assets/furniture-kit | Simple low-poly furniture for hut interiors. |
 | Kenney Car Kit | CC0 | kenney.nl/assets/car-kit | A real van, jeeps, more vehicles. |
 | Kenney Game Icons | CC0 | kenney.nl/assets/game-icons | UI icons. |
 | Kenney Impact Sounds, RPG Audio, Music Jingles | CC0 | kenney.nl/assets | Hits, footsteps, coins, extraction win jingle. |
-| KayKit Dungeon Remastered | CC0 | kaylousberg.itch.io/kaykit-dungeon-remastered | Cave walls, stairs, chests, barrels. |
-| KayKit Adventurers | CC0 | kaylousberg.itch.io/kaykit-adventurers | NPC characters (different style from our mannequin; try before committing). |
 | Kevin MacLeod music | CC BY 4.0 (needs a credit line) | incompetech.com | Background music. Add the credit to `CREDITS.md` if used. |
 
 Not taken: Quaternius Modular Sci-Fi MegaKit (on the store, CC0, but sci-fi corridors don't fit

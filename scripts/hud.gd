@@ -7,9 +7,9 @@ var climber: Climber
 var player: Player
 
 const CLIMB_HINT := "WASD climb  ·  Space + direction leap\nS + Space jump off  ·  C let go\n" \
-	+ "Coloured holds save grip, bare rock burns it\nR new run  ·  B back to camp  ·  Esc mouse"
+	+ "Coloured holds save grip, bare rock burns it\nR new run  ·  B back to camp  ·  Esc menu"
 const GROUND_HINT := "WASD move  ·  Shift sprint  ·  Ctrl walk\nC crouch  ·  Space jump  ·  1-5 hotbar\n" \
-	+ "Run or jump at a wall to climb  ·  I inventory\nR new run  ·  B back to camp  ·  Esc mouse"
+	+ "Run or jump at a wall to climb  ·  I inventory\nR new run  ·  B back to camp  ·  Esc menu"
 
 var _grip_meter: GripMeter
 var _stats: Label
