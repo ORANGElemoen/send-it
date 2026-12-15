@@ -1,7 +1,7 @@
 @tool
 class_name LootCache
 extends Node3D
-## Loot on the wall. Grab it with a hand (release over it) to take it.
+## Loot on the wall. Climb close to it to take it.
 ## It adds value and weight, and weight makes every hold drain faster.
 
 @export var item_name: String = "Supply bag"

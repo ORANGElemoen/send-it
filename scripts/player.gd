@@ -1,14 +1,15 @@
 class_name Player
 extends CharacterBody3D
-## Third-person character for moving around on the ground, animated with the
-## Universal Animation Library mannequin (Quaternius, CC0).
+## The player character, on foot and on the wall, animated with the Universal
+## Animation Library mannequin (Quaternius, CC0).
 ##
 ## WASD moves relative to the camera, Shift sprints, Ctrl walks, C crouches,
-## Space jumps. Walk up to the wall and press F (or click) to start climbing;
-## the Climber takes over. Back on the ground with no hands on, press F or S to
-## step off the wall and walk again.
+## Space jumps. Run or jump at a wall to climb it, or at a ledge to pull up onto
+## it. On the wall WASD climbs, Space leaps (S + Space jumps off) and C lets go.
+## The Climber does the climbing itself.
 
 signal climbing_changed(climbing: bool)
+signal landed(fall_m: float, hard: bool)
 
 const MODEL_SCENE := preload("res://assets/characters/universal_animation_library/AnimationLibrary_Godot_Standard.glb")
 const BLEND_TIME := 0.18
@@ -17,10 +18,12 @@ const LOOPING: Array[String] = ["Idle", "Walk", "Jog_Fwd", "Sprint", "Jump", "Cr
 @export var tuning: Tuning
 @export var climber_path: NodePath
 @export var camera_rig_path: NodePath
-## The wall's climbable span on x (the wall's front face is at z = 0).
-@export var wall_half_width := 2.3
 
-var climbing := false
+## True while on a wall or pulling up onto a ledge.
+var climbing: bool:
+	get:
+		return _climber != null and _climber.active
+var input_enabled := true
 var crouching := false
 ## Tests can set this to drive movement without real input.
 var debug_move := Vector2.INF
@@ -32,10 +35,17 @@ var _anim: AnimationPlayer
 var _current_anim := ""
 var _was_on_floor := true
 var _air_time := 0.0
+var _rig: ClimberRig
+var _push_time := 0.0
+var _regrab_left := 0.0
+var _stun_left := 0.0
+var _fall_top := 0.0
+var _was_climbing := false
 
 
 func _ready() -> void:
 	_climber = get_node(climber_path)
+	_climber.player = self
 	if tuning == null:
 		tuning = _climber.tuning
 	_camera_rig = get_node_or_null(camera_rig_path)
@@ -58,6 +68,10 @@ func _ready() -> void:
 			if _anim.has_animation(anim_name):
 				_anim.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
 	_play("Idle")
+	_rig = ClimberRig.new()
+	add_child(_rig)
+	_rig.setup(_model)
+	_fall_top = global_position.y
 
 
 func has_animation(anim_name: String) -> bool:
@@ -68,53 +82,68 @@ func current_animation() -> String:
 	return _current_anim
 
 
-## True when close enough to the wall to start climbing.
-func near_wall() -> bool:
-	return not climbing and is_on_floor() and global_position.z < tuning.climb_start_distance \
-		and absf(global_position.x) < wall_half_width
+## Middle of the body: what the camera looks at.
+func body_center() -> Vector3:
+	return _climber.torso() if climbing else global_position + Vector3.UP * Climber.TORSO_HEIGHT
 
 
-func start_climbing() -> void:
+## Jump or, on a wall, leap.
+func jump() -> void:
 	if climbing:
-		return
-	climbing = true
-	visible = false
-	velocity = Vector3.ZERO
-	_climber.activate(global_position.x, global_position.y)
-	_climber.block_input_until_msec = Time.get_ticks_msec() + 250
-	climbing_changed.emit(true)
+		_climber.leap(_climb_input())
+	elif is_on_floor() and not crouching and _stun_left <= 0.0:
+		velocity.y = tuning.jump_velocity
+		_play("Jump_Start", 0.05)
 
 
-func stop_climbing() -> void:
-	if not climbing:
-		return
-	climbing = false
-	visible = true
-	global_position = Vector3(_climber.torso.x, 0.05, 0.6)
-	_model.rotation.y = 0.0  # facing away from the wall
-	_climber.deactivate()
-	_play("Idle")
-	climbing_changed.emit(false)
+## Moves the body at once, while the model catches up over a few frames.
+func move_smoothly(to: Vector3) -> void:
+	var drawn := _model.global_position
+	global_position = to
+	_model.global_position = drawn
+
+
+## Called by the Climber when it's done: let go, stepped off or pulled up.
+func left_wall(launch: Vector3) -> void:
+	velocity = launch
+	_regrab_left = tuning.regrab_delay
+	_push_time = 0.0
+	_fall_top = global_position.y
+	_air_time = 0.0
+	_was_on_floor = true
+	var facing := -_climber.normal if launch == Vector3.ZERO else launch
+	_model.rotation = Vector3(0, atan2(facing.x, facing.z), 0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	if not _can_control():
 		return
-	if not climbing:
-		var click := event is InputEventMouseButton and (event as InputEventMouseButton).pressed
-		if (event.is_action_pressed(&"climb") or click) and near_wall():
-			start_climbing()
-			get_viewport().set_input_as_handled()
-	elif _climber.can_step_off() and (event.is_action_pressed(&"climb") or event.is_action_pressed(&"move_back")):
-		stop_climbing()
-		get_viewport().set_input_as_handled()
+	if event.is_action_pressed(&"jump"):
+		jump()
+	elif climbing and event.is_action_pressed(&"crouch"):
+		_climber.let_go()
 
 
 func _physics_process(delta: float) -> void:
+	_tick(delta)
+	if climbing != _was_climbing:
+		_was_climbing = climbing
+		climbing_changed.emit(climbing)
+	_rig.update(_climber, delta)
+
+
+func _tick(delta: float) -> void:
+	_regrab_left -= delta
+	_stun_left -= delta
 	if climbing:
-		return
-	var input := _move_input()
-	crouching = Input.is_action_pressed(&"crouch") and debug_move == Vector2.INF
+		_climber.tick(delta, _climb_input())
+		if climbing:
+			_pose_on_wall(delta)
+			return
+	# Settle the model back over the feet after climbing.
+	_model.position = _model.position.lerp(Vector3.ZERO, 1.0 - exp(-12.0 * delta))
+	var input := _move_input() if _stun_left <= 0.0 else Vector2.ZERO
+	crouching = Input.is_action_pressed(&"crouch") and debug_move == Vector2.INF and is_on_floor()
 	var speed := tuning.ground_jog_speed
 	if crouching:
 		speed = tuning.ground_crouch_speed
@@ -130,19 +159,71 @@ func _physics_process(delta: float) -> void:
 	var horiz := Vector3(velocity.x, 0, velocity.z).move_toward(target, tuning.ground_accel * delta)
 	velocity.x = horiz.x
 	velocity.z = horiz.z
-	if is_on_floor():
-		if Input.is_action_just_pressed(&"jump") and not crouching and _can_control():
-			velocity.y = tuning.jump_velocity
-			_play("Jump_Start", 0.05)
-	else:
-		velocity.y -= tuning.gravity * delta
+	if not is_on_floor():
+		velocity.y = maxf(velocity.y - tuning.gravity * delta, -tuning.max_fall_speed)
+	if _try_climb(dir, delta):
+		_pose_on_wall(delta)
+		return
 	move_and_slide()
+	if is_on_floor():
+		_climber.rest(delta)
+		_check_landing()
+		_fall_top = global_position.y
+	else:
+		_fall_top = maxf(_fall_top, global_position.y)
 	if dir.length() > 0.05:
 		var want := atan2(dir.x, dir.z)
 		_model.rotation.y = lerp_angle(_model.rotation.y, want, 1.0 - exp(-tuning.turn_speed * delta))
 	_update_animation(horiz.length())
 	_was_on_floor = is_on_floor()
 	_air_time = 0.0 if is_on_floor() else _air_time + delta
+
+
+## In the air, moving at a wall or ledge grabs it. On foot you push into a wall
+## for a moment first, so brushing past one does nothing.
+func _try_climb(dir: Vector3, delta: float) -> bool:
+	if dir.length() < 0.3 or crouching or _regrab_left > 0.0:
+		_push_time = 0.0
+		return false
+	var toward := dir.normalized()
+	if not is_on_floor():
+		return _climber.try_mantle(toward) or _climber.try_grab(toward, false)
+	# Moving much slower than asked means something is in the way.
+	var blocked := is_on_wall() and get_real_velocity().dot(toward) < tuning.ground_walk_speed * 0.5
+	_push_time = _push_time + delta if blocked else 0.0
+	return _push_time > tuning.climb_push_time and _climber.try_grab(toward, true)
+
+
+func _pose_on_wall(delta: float) -> void:
+	_was_on_floor = false
+	var up := _climber.up
+	var out := _climber.normal
+	if _climber.mantling:
+		up = Vector3.UP
+		out = Vector3(out.x, 0, out.z).normalized()
+	# The model faces +Z; turn it to face the wall.
+	var want := Basis(up.cross(-out), up, -out).orthonormalized()
+	var k := 1.0 - exp(-14.0 * delta)
+	_model.global_basis = _model.global_basis.orthonormalized().slerp(want, k)
+	_model.position = _model.position.lerp(Vector3.ZERO, k)
+	_play("Jump" if _climber.is_leaping() else "Idle")
+	_anim.speed_scale = 1.0
+
+
+func _check_landing() -> void:
+	var fall_m := _fall_top - global_position.y
+	if _was_on_floor or fall_m < 0.5:
+		return
+	var hard := fall_m > tuning.hard_landing_m
+	if hard:
+		_stun_left = tuning.stun_time
+	landed.emit(fall_m, hard)
+
+
+## x right, y up along the wall.
+func _climb_input() -> Vector2:
+	var input := _move_input()
+	return Vector2(input.x, -input.y)
 
 
 func _move_input() -> Vector2:
@@ -154,7 +235,7 @@ func _move_input() -> Vector2:
 
 
 func _can_control() -> bool:
-	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or debug_move != Vector2.INF
+	return input_enabled and (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or debug_move != Vector2.INF)
 
 
 func _update_animation(speed: float) -> void:

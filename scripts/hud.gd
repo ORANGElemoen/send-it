@@ -6,11 +6,11 @@ extends CanvasLayer
 var climber: Climber
 var player: Player
 
-const CLIMB_HINT := "Hold a limb, move the mouse, release on a hold:  Left mouse = left hand   Right mouse = right hand\n" \
-	+ "Q = left foot   E = right foot   (hold a hand button while falling to catch)   A/D walk on ledges\n" \
-	+ "Back on the ground: F or S to step off the wall    R restart   F1 tuning   F3 outfit   Esc free the mouse"
+const CLIMB_HINT := "WASD climb   Space + direction leap   S + Space jump off   C let go\n" \
+	+ "Coloured holds save your grip, bare rock burns it. Stand on a ledge to rest.\n" \
+	+ "R restart   F1 tuning   F3 outfit   Esc free the mouse"
 const GROUND_HINT := "WASD move   Shift sprint   Ctrl walk   C crouch   Space jump   Mouse look\n" \
-	+ "Walk up to the wall and press F (or click) to start climbing\n" \
+	+ "Run or jump at a wall to climb it, or at a ledge to pull up onto it\n" \
 	+ "R restart   F1 tuning   F3 outfit   Esc free the mouse"
 
 var _grip_meter: GripMeter
@@ -84,15 +84,10 @@ func update_stats(height_m: float, time_s: float, best_s: float) -> void:
 		return
 	var best := "--" if best_s <= 0.0 else _fmt_time(best_s)
 	var climbing := player == null or player.climbing
-	_grip_meter.visible = climbing
+	_grip_meter.visible = climbing or climber.grip_ratio() < 1.0
 	_hint.text = CLIMB_HINT if climbing else GROUND_HINT
 	_hint.modulate.a = 0.85 if time_s < 20.0 or not climbing else 0.4
-	if player != null and player.near_wall():
-		_prompt.text = "F / click: start climbing"
-	elif player != null and player.climbing and climber.can_step_off():
-		_prompt.text = "F / S: step off the wall"
-	else:
-		_prompt.text = ""
+	_prompt.text = "Low grip! Find a ledge or a big teal hold" if climbing and climber.is_pumped() else ""
 	_stats.text = "Height  %.1f m\nTime  %s   Best  %s\nPack  %.1f kg   Loot  $%d" % [
 		height_m, _fmt_time(time_s), best, climber.carried_weight, climber.carried_value]
 
@@ -130,8 +125,7 @@ func _label(font_size: int, align: HorizontalAlignment) -> Label:
 
 
 class GripMeter extends Control:
-	## Two grip rings at the screen centre (left and right hand) and a small
-	## body diagram at the bottom showing which limbs are on holds.
+	## One ring beside the character: how much grip is left.
 	var climber: Climber
 	var _t := 0.0
 
@@ -142,40 +136,13 @@ class GripMeter extends Control:
 	func _draw() -> void:
 		if climber == null:
 			return
-		var c := size * 0.5 + Vector2(0, -20)
-		for hand in 2:
-			var ratio := climber.grip_ratio(hand)
-			var pumped := climber.is_pumped(hand)
-			var side := -1.0 if hand == 0 else 1.0
-			var centre := c + Vector2(side * 150, 0)
-			var shake := Vector2.ZERO
-			if pumped and climber.hold_of(hand) != null:
-				shake = Vector2(sin(_t * 60.0 + hand), cos(_t * 47.0)) * 3.0
-			centre += shake
-			var col := Color("4fb286").lerp(Color("f2c14e"), 1.0 - ratio)
-			if pumped:
-				col = Color("ff5a36")
-			var start := PI * 0.5 + side * PI * 0.15
-			var sweep := PI * 1.1 * ratio * -side
-			draw_arc(centre, 34, start, start - PI * 1.1 * side, 40, Color(0, 0, 0, 0.35), 7.0)
-			if ratio > 0.0:
-				draw_arc(centre, 34, start, start + sweep, 40, col, 7.0)
-			var font := ThemeDB.fallback_font
-			var label := "L" if hand == 0 else "R"
-			var drain := climber.drain_of(hand)
-			var text := label + ("  -%.0f/s" % drain if drain > 0.0 else "")
-			draw_string(font, centre + Vector2(-20, 52), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.85))
-		# Body diagram: torso line, 4 limb dots.
-		var b := Vector2(size.x * 0.5, size.y - 130)
-		draw_line(b + Vector2(0, -18), b + Vector2(0, 14), Color(1, 1, 1, 0.6), 4.0)
-		draw_circle(b + Vector2(0, -28), 7, Color(1, 1, 1, 0.6))
-		var spots: Array[Vector2] = [Vector2(-26, -34), Vector2(26, -34), Vector2(-18, 40), Vector2(18, 40)]
-		var joints: Array[Vector2] = [Vector2(-6, -14), Vector2(6, -14), Vector2(-4, 14), Vector2(4, 14)]
-		for i in 4:
-			var col := Color(1, 1, 1, 0.3)
-			if i == climber.active_limb:
-				col = Color.WHITE
-			elif climber.is_attached(i):
-				col = Color("4fb286")
-			draw_line(b + joints[i], b + spots[i], col, 3.0)
-			draw_circle(b + spots[i], 7, col)
+		var ratio := climber.grip_ratio()
+		var centre := size * 0.5 + Vector2(130, -40)
+		var col := Color("4fb286").lerp(Color("f2c14e"), 1.0 - ratio)
+		if climber.is_pumped():
+			col = Color("ff5a36")
+			if climber.active:
+				centre += Vector2(sin(_t * 60.0), cos(_t * 47.0)) * 2.5
+		draw_arc(centre, 26, 0, TAU, 48, Color(0, 0, 0, 0.35), 8.0)
+		if ratio > 0.0:
+			draw_arc(centre, 26, -PI * 0.5, -PI * 0.5 + TAU * ratio, 48, col, 8.0)
