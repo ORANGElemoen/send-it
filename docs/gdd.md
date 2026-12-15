@@ -83,9 +83,9 @@ Players can fight, ambush, steal, sabotage, bluff and ally, but climbing must no
 - **Combat: Option B chosen by Orange (15 Dec 2026)**, full design in `docs/combat.md`.
   Guns only from a planted stance (ground, ledges), climbing gear on the wall. On the wall
   hits drain grip instead of health; the fall is the danger.
-- [Built] Combat test scene (`scenes/combat_test.tscn`): thrown rocks (G), ice axe (V) that
-  knocks a hand off, flare pistol (T) from a planted stance, and an AI rival that races up the
-  route and throws telegraphed rocks at you when you're below it.
+- [Built] Combat test scene (`scenes/combat_test.tscn`): thrown rocks (left mouse), ice axe
+  (right mouse) that also shoves a climber, flare pistol (F) from a planted stance, and an AI
+  rival that races up the route and throws telegraphed rocks at you when you're below it.
 - [Suggestion] Fairness rules for later PvP: no instant kills on a wall, sabotage only on gear
   (ropes, anchors) with a visible warning, and a grace window after a fall.
 
