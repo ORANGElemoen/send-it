@@ -5,7 +5,7 @@ extends CanvasLayer
 
 const HINT := "WASD move   Shift sprint   Space jump   Mouse look   E talk   I inventory\n" \
 	+ "Climb the Camp Boulder behind the fire, or talk to Dusty at the van to ride to the canyon\n" \
-	+ "R restart camp   Esc free the mouse"
+	+ "R restart camp   Esc menu"
 
 var _money: Label
 var _quests: Label
@@ -59,6 +59,8 @@ func _ready() -> void:
 	_hint.text = HINT
 	_hint.modulate.a = 0.75
 	add_child(_hint)
+	if has_node(^"/root/Settings"):
+		get_node(^"/root/Settings").register_tip(_hint)  # hides when tips are off
 
 
 func update_info(money: int, quest_lines: PackedStringArray, climbing: bool) -> void:

@@ -123,6 +123,17 @@ buy, barter and gamble, then ride a van out to the open world. Separate scene fr
   blue square V3-4, black diamond V5-6, double black V7+). Start Wall V3, map routes easy V1,
   medium V4, hard V6.
 
+## 6c. Pause menu and settings [Built]
+- **Esc** pauses the game and frees the mouse: Resume, Settings, Return to Base Camp (from
+  the canyon; leaving before you extract costs the pack, same as B), Quit Game. Esc closes an
+  open inventory or conversation first, then pauses on the next press.
+- **Settings** (saved to `user://settings.cfg`, applied at once): brightness (a gamma curve
+  over the whole screen, 50 to 160%), fullscreen; every key and mouse binding (two per action,
+  the list comes from `Game`'s registered actions, so new actions appear by themselves; a key
+  moved onto one action is taken off any other); mouse look sensitivity and invert Y;
+  on-screen tips on or off.
+- Code: `scripts/ui/` (autoloads `Settings` and `PauseMenu`). Test: `tests/ui_test.gd`.
+
 ## 7. World [Brief]
 Sandstone walls and spires, ravines, arches, caves, abandoned climbing camps, cliffside bridges,
 old lifts, lookout posts, summit platforms. Open and interconnected, with visible landmarks.

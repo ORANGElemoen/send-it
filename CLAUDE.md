@@ -47,6 +47,9 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
 - `scripts/systems/`: money, inventory, health and stamina (autoloads `Wallet`, `Inventory`,
   `Vitals`; items in `item_db.gd`). Scenes hook in with `Expedition.attach(scene, player, climber)`.
   Design and API: `docs/systems.md`. Tests use their own profile file, never `user://profile.cfg`.
+- `scripts/ui/`: pause menu and settings (autoloads `Settings`, `PauseMenu`; shared look in
+  `UiStyle`). Hint labels call `Settings.register_tip(label)` so the tips toggle hides them;
+  class_name scripts reach autoloads via `get_node(^"/root/Settings")` so tests compile.
 - `scripts/game.gd` (autoload `Game`): input actions are registered in code, not project settings.
 
 ## Conventions
@@ -64,6 +67,7 @@ godot --headless --import --path .                          # first run / after 
 godot --headless --path . --script res://tests/smoke_test.gd  # must print SMOKE TEST PASSED
 godot --headless --path . --script res://tests/base_camp_test.gd  # BASE CAMP TEST PASSED
 godot --headless --path . --script res://tests/systems_test.gd  # must print SYSTEMS TEST PASSED
+godot --headless --path . --script res://tests/ui_test.gd  # must print UI TEST PASSED
 godot --path .                                              # play
 ```
 
