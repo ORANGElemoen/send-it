@@ -29,7 +29,7 @@ screenshots were used for mood only (warm canyon light, chunky readable gear).
 | Chalk bag | Small bag at the back of the belt, chalk-white top | Ties into the chalk item |
 
 ## Three directions
-- **A. Canyon Scout** (recommended for the player): deep teal jacket, slate trousers, vivid
+- **A. Canyon Scout** (chosen by Orange on 2026-12-15 for the player): deep teal jacket, slate trousers, vivid
   orange helmet, harness, pack lid and toe caps, charcoal pack with a cream rope. Best contrast
   on the rock and uses the brief's orange as the accent.
 - **B. Sunburst Guide**: orange jacket, charcoal trousers, cream helmet, grey pack, gold rope.
@@ -48,7 +48,8 @@ screenshots were used for mood only (warm canyon light, chunky readable gear).
 - No new third-party assets: the gear is primitive meshes, the body is the CC0 mannequin.
 
 ## Next [Suggestion]
-- Once a direction is picked: round off the pack and helmet (free CC0 props or a quick
-  Blender pass), add a face (eyes or a printed buff) and a few per-look variations (cap
+- Orange wants to keep the character basic for now: customization and better character
+  assets come later. When they do: replace the primitive gear with CC0 props or a quick
+  Blender pass, add a face (eyes or a printed buff) and a few per-look variations (cap
   instead of helmet, different pack shapes) for rivals.
 - Gear on the model can show the loadout later: rope only when carried, chalk puff when used.

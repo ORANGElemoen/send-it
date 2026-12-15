@@ -141,10 +141,10 @@ func _build_gear() -> void:
 	_part("DEF-head", _box(Vector3(0.15, 0.036, 0.025)), "lens", Vector3(0, 1.655, 0.114))
 
 	# Backpack: body, lid, bedroll on top, rope coil on the back, shoulder straps.
-	_part("DEF-spine.003", _box(Vector3(0.30, 0.40, 0.19)), "pack", Vector3(0, 1.20, -0.26))
-	_part("DEF-spine.003", _box(Vector3(0.32, 0.09, 0.21)), "pack_lid", Vector3(0, 1.41, -0.26))
-	_part("DEF-spine.003", _capsule(0.06, 0.30), "bedroll", Vector3(0, 1.51, -0.27), Vector3(0, 0, 90))
-	_part("DEF-spine.003", _torus(0.085, 0.125), "rope", Vector3(0, 1.20, -0.37), Vector3(90, 0, 0))
+	_part("DEF-spine.003", _capsule(0.12, 0.42), "pack", Vector3(0, 1.20, -0.265), Vector3.ZERO, Vector3(1.25, 1.0, 0.8))
+	_part("DEF-spine.003", _sphere(0.13, false), "pack_lid", Vector3(0, 1.385, -0.265), Vector3.ZERO, Vector3(1.22, 0.45, 0.82))
+	_part("DEF-spine.003", _capsule(0.06, 0.30), "bedroll", Vector3(0, 1.48, -0.27), Vector3(0, 0, 90))
+	_part("DEF-spine.003", _torus(0.085, 0.125), "rope", Vector3(0, 1.19, -0.365), Vector3(90, 0, 0))
 	for side in [-1.0, 1.0]:
 		_part("DEF-spine.003", _box(Vector3(0.055, 0.025, 0.30)), "pack", Vector3(0.085 * side, 1.465, -0.03))
 		_part("DEF-spine.003", _box(Vector3(0.055, 0.22, 0.025)), "pack", Vector3(0.085 * side, 1.34, 0.10))
