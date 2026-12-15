@@ -130,13 +130,13 @@ func _test_in_game() -> void:
 	_check(inv.equipped_item() == &"climbing_axe", "starts with the ice axe in hand")
 	var heard: Array[StringName] = []
 	inv.equipped_changed.connect(func(id: StringName) -> void: heard.append(id))
-	inv.select_slot(2)
-	_check(inv.equipped_item() == &"flare_pistol" and heard.has(&"flare_pistol"), "3 takes the flare pistol")
+	inv.select_slot(3)
+	_check(inv.equipped_item() == &"" and heard.has(&""), "4 (empty) puts your hands down")
 	var chalk_before: int = inv.count_in(inv.BELT, &"chalk")
 	climber.grip = 20.0
-	inv.select_slot(3)
-	_check(inv.count_in(inv.BELT, &"chalk") == chalk_before - 1 and inv.equipped_item() == &"flare_pistol",
-		"4 uses chalk without changing what's in hand")
+	inv.select_slot(1)
+	_check(inv.count_in(inv.BELT, &"chalk") == chalk_before - 1 and inv.equipped_item() == &"",
+		"2 uses chalk without changing what's in hand")
 	inv.cycle_slot(1)
 	_check(inv.equipped_item() == &"climbing_axe", "the wheel skips consumables and wraps around")
 

@@ -33,9 +33,11 @@ const NAMES: Array[String] = ["pack", "pouch", "stash", "belt"]
 
 const DEFAULT_PROFILE := "user://profile.cfg"
 const STARTER_PACK: Dictionary[StringName, int] = {&"energy_bar": 1}
-const STARTER_BELT: Array[StringName] = [&"climbing_axe", &"rocks", &"flare_pistol", &"chalk", &"bandage"]
-const STARTER_STASH: Dictionary[StringName, int] = {&"chalk": 3, &"energy_bar": 2, &"water": 1, &"first_aid": 1,
-	&"climbing_axe": 1, &"flare_pistol": 1, &"rocks": 1}
+## The ice axe is always in belt slot 1 (see ensure_axe). Rocks and the flare
+## pistol are found out in the world.
+const AXE := &"climbing_axe"
+const STARTER_BELT: Array[StringName] = [AXE, &"chalk", &"bandage"]
+const STARTER_STASH: Dictionary[StringName, int] = {&"chalk": 3, &"energy_bar": 2, &"water": 1, &"first_aid": 1}
 
 var tuning: Tuning = preload("res://tuning/tuning.tres")
 var profile_path := DEFAULT_PROFILE
@@ -93,7 +95,7 @@ func has_item(item_id: StringName, count: int = 1) -> bool:
 
 ## Takes from the stash first, then the pouch, then the pack. All or nothing.
 func remove_item(item_id: StringName, count: int = 1) -> bool:
-	if not has_item(item_id, count):
+	if item_id == AXE or not has_item(item_id, count):
 		return false
 	var left := count
 	for c in [STASH, POUCH, PACK, BELT]:
@@ -102,6 +104,29 @@ func remove_item(item_id: StringName, count: int = 1) -> bool:
 			break
 	_changed()
 	return true
+
+
+## Puts up to `count` of an item straight into one container (say, a rock
+## picked up off the ground into your pack). Returns how many fit.
+func add_to(c: int, item_id: StringName, count: int = 1) -> int:
+	if not ItemDB.has(item_id) or count <= 0:
+		return 0
+	var added := _add(c, item_id, count)
+	if added > 0:
+		item_added.emit(item_id, added)
+		_changed()
+	return added
+
+
+## Takes up to `count` of an item from one container (say, rocks from your pack).
+## Returns how many it took. The ice axe can't be taken.
+func remove_from(c: int, item_id: StringName, count: int = 1) -> int:
+	if item_id == AXE:
+		return 0
+	var took := _remove(c, item_id, count)
+	if took > 0:
+		_changed()
+	return took
 
 
 ## Sells from your things (stash first) at the item's value. Returns money earned.
@@ -233,6 +258,8 @@ func pack_has_room_for(item_id: StringName, count: int = 1) -> bool:
 ## Moves the stack in a slot (or as much as fits) to another container.
 ## The stash can only be reached at Base Camp, not on an expedition.
 func move(from: int, slot_index: int, to: int) -> bool:
+	if from == BELT and slot_index == 0 and to != BELT:
+		return false  # the ice axe stays on the belt
 	if from == to or slot_index < 0 or slot_index >= _slots[from].size() or _slots[from][slot_index].is_empty():
 		return false
 	if in_expedition and (from == STASH or to == STASH):
@@ -356,7 +383,8 @@ func lose_pack(where: Variant = null) -> Array:
 	var summary := {"value": value(PACK) + value(BELT), "weight": weight(PACK) + weight(BELT), "items": lost}
 	_slots[PACK] = []
 	_slots[BELT] = _empty_belt()
-	equipped_changed.emit(StringName())
+	ensure_axe()
+	equipped_changed.emit(equipped_item())
 	in_expedition = false
 	expedition_ended.emit(false, summary)
 	_changed()
@@ -387,6 +415,7 @@ func load_profile() -> void:
 		_slots[PACK] = []
 		_slots[BELT] = _empty_belt()
 		save_profile()
+	ensure_axe()
 	changed.emit()
 
 
@@ -424,6 +453,24 @@ func _new_profile() -> void:
 	for id in STARTER_STASH:
 		_add(STASH, id, STARTER_STASH[id])
 	_changed()
+
+
+## The ice axe is always yours, in belt slot 1. Puts it back there if it's
+## missing or somewhere else; whatever was in slot 1 moves to the pack or stash.
+func ensure_axe() -> void:
+	var first: Dictionary = _slots[BELT][0]
+	if not first.is_empty() and first.id == AXE:
+		return
+	for c in [PACK, POUCH, STASH, BELT]:
+		_remove(c, AXE, count_in(c, AXE))
+	first = _slots[BELT][0]
+	if not first.is_empty():
+		_slots[BELT][0] = {}
+		var dest := PACK if in_expedition else STASH
+		var moved := _add(dest, first.id, int(first.count))
+		if moved < int(first.count):
+			_add(STASH if dest == PACK else PACK, first.id, int(first.count) - moved)
+	_slots[BELT][0] = {"id": AXE, "count": 1}
 
 
 # --- Internals ---------------------------------------------------------------------

@@ -23,12 +23,17 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 	&"first_aid": {"name": "First-aid kit", "kind": Kind.CONSUMABLE, "weight_kg": 1.0, "value": 80, "stack": 2,
 		"use": "heal_big", "desc": "Heals a lot."},
 	# Weapons and tools for the hotbar. "hud_count" shows a live count from combat.
-	&"climbing_axe": {"name": "Ice axe", "kind": Kind.GEAR, "weight_kg": 1.2, "value": 90, "stack": 1,
-		"use": "", "icon": "climbing_axe", "hint": "Right click to swing", "desc": "Your axe. Swing it at rivals within reach."},
-	&"rocks": {"name": "Throwing rocks", "kind": Kind.GEAR, "weight_kg": 0.5, "value": 0, "stack": 1,
-		"use": "", "icon": "ui_rock", "hud_count": "rocks", "hint": "Left click to throw", "desc": "A pocket of rocks. Refills as you walk on the ground."},
+	# The ice axe always lives in belt slot 1 (Inventory.ensure_axe): it can't be lost or sold.
+	&"climbing_axe": {"name": "Ice axe", "kind": Kind.GEAR, "weight_kg": 1.2, "value": 0, "stack": 1,
+		"use": "", "icon": "climbing_axe", "hint": "Left click to swing", "desc": "Your axe, always on your belt. Swing it at rivals within reach."},
+	&"rocks": {"name": "Throwing rocks", "kind": Kind.GEAR, "weight_kg": 0.5, "value": 0, "stack": 5,
+		"use": "", "icon": "ui_rock", "hud_count": "rocks", "hint": "F to throw",
+		"desc": "Picked up off the ground. F throws one; on a wall you can always break one off the rock."},
 	&"flare_pistol": {"name": "Flare pistol", "kind": Kind.GEAR, "weight_kg": 1.0, "value": 120, "stack": 1,
-		"use": "", "icon": "ui_flare_gun", "hud_count": "ammo", "hint": "F to fire, feet planted", "desc": "Only fires with both feet planted."},
+		"use": "", "icon": "ui_flare_gun", "hud_count": "ammo", "hint": "Right click aim, left click fire",
+		"desc": "Found out there. Aim with right click, fire with left, both feet planted."},
+	&"flares": {"name": "Flares", "kind": Kind.GEAR, "weight_kg": 0.1, "value": 10, "stack": 12,
+		"use": "", "icon": "ui_flare_gun", "desc": "Ammo for the flare pistol. Each pistol you find has a few."},
 	# Gear
 	&"ice_axe": {"name": "Old ice axe", "kind": Kind.GEAR, "weight_kg": 6.0, "value": 200, "stack": 1,
 		"use": "", "desc": "Heavy, old, still sharp. Traders love it."},

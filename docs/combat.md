@@ -81,27 +81,34 @@ of the start wall, the Practice Slab and the Red Spire. None at the Extraction T
   itself. The axe also shoves a climber along the wall. A hit on the ground knocks you back,
   makes you stumble (`stagger_push`, `stagger_time`) and costs you health (`rock_health_damage` and friends). No hits while falling, for `fall_grace_sec`
   after a real fall, or within `hit_cooldown_sec` of the last hit.
-- `player_combat.gd`: **left mouse** (or G) throws a rock, **right mouse** (or V) swings the ice
-  axe, **F** (or T) fires the flare pistol. On the wall, throwing or swinging costs
-  `wall_attack_cost` grip, and the pistol doesn't work. Aim with the crosshair: shots lock on to a
-  rival within `aim_assist_deg` of it, on the wall to the nearest one, never through rock.
-  Rocks and flares refill on the ground.
-- **The ice axe** (`ice_axe_model.gd`, `axe_wielder.gd`): a stylized 3D axe built from simple
-  meshes (orange shaft, steel curved pick and adze, wrist leash). It rides on your back, right
-  shoulder, and moves to your right hand when equipped. A swing plays the rig's own
-  `Sword_Attack` clip on the upper body only (`action_layer.gd`, a `SkeletonModifier3D` that
-  blends a clip over whatever you're doing, running or climbing). The blade lands
-  ~0.23 s in (`axe_swing_speed`); on foot you turn to where you look and step in
-  (`axe_lunge`), and only rivals within `axe_arc_deg` of your aim get hit. On the wall a miss
-  bites the rock: sparks and a clink.
-- **Equipping** (hotbar hook): `PlayerCombat.equip(item_id)` with `&"climbing_axe"`,
-  `&"rocks"`, `&"flare_pistol"` or `&""`. Left click uses what's in your hand (rocks when it's
-  empty); right click always swings the axe. Without a hotbar (no `hotbar_1` action), keys 1-3
-  equip here.
+- `player_combat.gd`: **left mouse uses whatever is in your hand** (set by hotbar keys 1-5):
+  the **ice axe** swings; the **flare pistol** fires (only while you hold right click to aim).
+  Empty hands do nothing, so left click never throws a rock. **F** (or G) throws a rock;
+  **V** swings the axe from anywhere. All rebindable (Esc menu). On the wall, throwing or
+  swinging costs `wall_attack_cost` grip, and the pistol doesn't work.
+- **Ice axe, always yours**: it spawns in belt slot 1 (`Inventory.ensure_axe()`), can't be
+  dropped, sold or moved off that slot, and survives losing your pack. It only shows in your
+  hand (`axe_wielder.gd`, `ice_axe_model.gd`) while slot 1 is selected: nothing floats on your
+  backpack any more. A swing plays the rig's `Sword_Attack` clip on the upper body
+  (`action_layer.gd`); the blade lands ~0.23 s in (`axe_swing_speed`), on foot you turn and
+  step in (`axe_lunge`), and only rivals within `axe_arc_deg` get hit. On the wall a miss bites
+  the rock: sparks and a clink.
+- **Rocks are pickups**: loose rocks lie at the foot of every wall (`weapon_pickup.gd`, spawned
+  by `combat_world.gd`). Walk over one to put it in your pack (stacks to `rocks_max`); they come
+  back after `rock_respawn_sec`. F throws one. On the ground you need a rock in your pack; on a
+  wall you can always break one off the rock face.
+- **Flare pistol is a pickup** (`flare_pistol_model.gd`): two lie near the start walls,
+  glowing. The first gives you the pistol (placed on your belt) plus `flares_per_pistol`
+  flares; every later pistol just adds flares (up to `gun_ammo`). Hold **right mouse** to aim:
+  the camera zooms over your shoulder (`aim_zoom`, `aim_shoulder`), you can look up
+  (`aim_max_pitch`), your character raises the pistol, and a crosshair appears. **Left click**
+  fires along the crosshair (planted stance only, rivals within `gun_hit_radius` of the line).
+- **No hit/miss text.** Your hits show a hit marker on the crosshair (X ticks, orange when it
+  knocks a climber off) with a tick sound, and a floating damage number (grip lost) on the
+  target. Misses are silent (the pick clinks on rock, a rock just flies).
 - **Hit feel** (`combat_feel.gd`, `combat_sfx.gd`): a heavy hit freezes the game for
   `hit_stop_sec`, shakes the camera (`hit_shake`), flashes the target white, plays a flinch
-  (`Hit_Chest`) on its upper body, throws sparks and pops up the damage ("-45 grip",
-  "STAGGERED", "KNOCKED OFF!"). Sounds (whoosh, thunk, clink, crunch, pop) are synthesized in
+  (`Hit_Chest`) on its upper body, throws sparks and pops up the damage number. Sounds (whoosh, thunk, clink, crunch, pop) are synthesized in
   code at startup, so there are no sound files to license.
 - `rival_bot.gd` (`RivalBot`): steers a second `Player` + `Climber` (`is_bot`) through
   `debug_move`, so it climbs, rests and slips by your rules. It wakes when you come within

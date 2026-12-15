@@ -45,6 +45,8 @@ static func _build(sound: StringName) -> AudioStreamWAV:
 			samples = _crunch()
 		&"pop":
 			samples = _pop()
+		&"marker":
+			samples = _marker()
 		_:
 			samples = _whoosh(0.1)
 	return _to_wav(samples)
@@ -123,6 +125,17 @@ static func _pop() -> PackedFloat32Array:
 		var t := float(i) / RATE
 		phase += TAU * lerpf(520.0, 140.0, minf(t / 0.2, 1.0)) / RATE
 		out[i] = randf_range(-1.0, 1.0) * exp(-t * 45.0) + sin(phase) * exp(-t * 12.0) * 0.5
+	return out
+
+
+## A short bright tick for hit markers.
+static func _marker() -> PackedFloat32Array:
+	var n := int(0.07 * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in n:
+		var t := float(i) / RATE
+		out[i] = (sin(TAU * 2400.0 * t) * 0.6 + sin(TAU * 3600.0 * t) * 0.3) * exp(-t * 70.0)
 	return out
 
 

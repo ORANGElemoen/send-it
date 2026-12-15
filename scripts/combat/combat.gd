@@ -18,6 +18,8 @@ const MIN_FALL_FOR_GRACE := 1.0
 
 ## Game time in seconds (follows physics frames, so pauses and tests behave).
 var time := 0.0
+## Who landed (or tried) the latest hit, if known: lets the HUD show your hit markers.
+var last_attacker: Climber
 
 var _climbers: Array[Climber] = []
 var _grace_until: Dictionary[Climber, float] = {}
@@ -74,7 +76,8 @@ func in_grace(c: Climber) -> bool:
 
 
 ## Applies a hit coming from `from`. Returns false if fairness rules blocked it.
-func hit(c: Climber, kind: StringName, from: Vector3) -> bool:
+func hit(c: Climber, kind: StringName, from: Vector3, by: Climber = null) -> bool:
+	last_attacker = by
 	var why := protected_reason(c)
 	if why != "":
 		hit_blocked.emit(c, why)

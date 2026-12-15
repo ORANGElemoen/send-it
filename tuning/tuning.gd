@@ -130,7 +130,19 @@ extends Resource
 @export_range(0, 100, 1) var gun_grip_damage: float = 40.0
 @export_range(2, 80, 1) var gun_range: float = 30.0
 @export_range(0.1, 5, 0.05) var gun_cooldown_sec: float = 1.2
-@export_range(0, 30, 1) var gun_ammo: float = 6.0
+@export_range(0, 30, 1) var gun_ammo: float = 12.0
+## Flares that come with each flare pistol you pick up.
+@export_range(1, 12, 1) var flares_per_pistol: float = 3.0
+## How close to the crosshair line a rival's body must be for a flare to hit (m).
+@export_range(0.1, 1.5, 0.05) var gun_hit_radius: float = 0.6
+## Aiming zooms the camera in (field of view x this) and moves it over your shoulder (m).
+@export_range(0.3, 1, 0.05) var aim_zoom: float = 0.7
+@export_range(0, 1.5, 0.05) var aim_shoulder: float = 0.55
+## While aiming you can look this far up (radians), to shoot climbers above you.
+@export_range(0.2, 1.4, 0.05) var aim_max_pitch: float = 1.0
+## Rock and flare pistol pickups come back this long after you take them (0 = never).
+@export_range(0, 300, 5) var rock_respawn_sec: float = 45.0
+@export_range(0, 600, 5) var flare_respawn_sec: float = 120.0
 
 @export_group("Rival")
 ## Rivals copy these two when the game starts, so press R after changing them.

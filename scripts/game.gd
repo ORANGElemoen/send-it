@@ -20,12 +20,14 @@ func _enter_tree() -> void:
 	_keys("debug_panel", [KEY_F1, KEY_TAB])
 	_keys("free_mouse", [KEY_ESCAPE])
 	_keys("cycle_look", [KEY_F3])  # try the climber outfits
-	# Weapons.
-	_keys("throw_rock", [KEY_G])
-	_mouse("throw_rock", MOUSE_BUTTON_LEFT)
+	# Weapons: left click uses what's in your hand (axe swing, flare shot),
+	# right click aims the flare pistol, F throws a rock, V swings the axe.
+	_keys("attack", [])
+	_mouse("attack", MOUSE_BUTTON_LEFT)
+	_keys("aim", [])
+	_mouse("aim", MOUSE_BUTTON_RIGHT)
+	_keys("throw_rock", [KEY_F, KEY_G])
 	_keys("axe_swing", [KEY_V])
-	_mouse("axe_swing", MOUSE_BUTTON_RIGHT)
-	_keys("fire_gun", [KEY_F, KEY_T])
 	# Inventory and quick-use (scripts/systems/).
 	_keys("inventory", [KEY_I])
 	_keys("quick_chalk", [KEY_Q])

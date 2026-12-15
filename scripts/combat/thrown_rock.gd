@@ -33,7 +33,7 @@ func _physics_process(delta: float) -> void:
 		if c == thrower:
 			continue
 		if _segment_distance(from, to, Combat.body_pos(c)) < combat.tuning.rock_hit_radius:
-			combat.hit(c, Combat.ROCK, from)
+			combat.hit(c, Combat.ROCK, from, thrower)
 			queue_free()
 			return
 	if not Combat.can_see(self, from, to) or _age > LIFETIME:
