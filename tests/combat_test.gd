@@ -6,7 +6,8 @@ extends SceneTree
 ## work both on the wall and on the ground.
 
 var _failures: PackedStringArray = []
-var _world: CombatWorld
+## Untyped: scripts that use autoloads can't be named here, tests compile first.
+var _world: Node
 var _player: Player
 var _c: Climber
 var _rival: Climber
@@ -20,6 +21,10 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	# Never touch the real save: use a fresh test profile.
+	var inv: Node = root.get_node("Inventory")
+	inv.profile_path = "user://test_profile.cfg"
+	inv.reset_profile()
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await _frames(20)
@@ -34,8 +39,8 @@ func _run() -> void:
 	_combat.tuning.rival_start_delay = 0.0
 
 	# Every rival can climb its own route to the top.
-	for bot in _world.bots:
-		var other := _world.bots.find(bot)
+	for bot: RivalBot in _world.bots:
+		var other: int = _world.bots.find(bot)
 		_put(bot.foot + bot.out * 12.0)
 		await _frames(30)
 		_check(bot.started, "rival %d wakes up when you come near" % other)
@@ -161,8 +166,7 @@ func _climb_face(main: Node, face: ClimbFace) -> void:
 func _put(pos: Vector3) -> void:
 	if _c.active:
 		_c.let_go()
-	_player.global_position = Vector3(pos.x, maxf(pos.y, 0.05), pos.z)
-	_player.velocity = Vector3.ZERO
+	_player.teleport(Vector3(pos.x, maxf(pos.y, 0.05), pos.z))
 
 
 ## Gets the frozen first rival hanging this high on the start wall.

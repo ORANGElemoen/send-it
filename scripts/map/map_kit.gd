@@ -190,11 +190,11 @@ static func flag(parent: Node3D, pos: Vector3, col: Color, height: float = 3.0) 
 	(banner.material_override as StandardMaterial3D).emission_energy_multiplier = 0.3
 
 
-## Loot by tier: [name, weight in kg, value in $].
+## Loot by tier: [item id in ItemDB, how many].
 const LOOT := {
-	1: [["Energy bars", 1.0, 30], ["Chalk block", 0.5, 25], ["Canned food", 2.0, 40], ["Batteries", 1.0, 35]],
-	2: [["Climbing rope", 4.0, 120], ["Binoculars", 1.5, 100], ["First aid kit", 2.0, 110]],
-	3: [["Gold nugget", 3.0, 400], ["Lost drone", 5.0, 350]],
+	1: [[&"energy_bar", 2], [&"chalk", 2], [&"water", 1], [&"bandage", 2], [&"bolts", 40]],
+	2: [[&"rope", 1], [&"first_aid", 1], [&"old_watch", 1], [&"bolts", 120]],
+	3: [[&"geode", 1], [&"bolts", 350]],
 }
 
 
@@ -211,9 +211,11 @@ static func loot_spot(parent: Node3D, pos: Vector3, tier: int) -> Marker3D:
 	var items: Array = LOOT[tier]
 	var item: Array = items[absi(hash(pos)) % items.size()]
 	var loot := LootCache.new()
-	loot.item_name = item[0]
-	loot.weight_kg = item[1]
-	loot.value = item[2]
+	var id: StringName = item[0]
+	var count: int = item[1]
+	loot.item_name = "Cash tin" if id == &"bolts" else ItemDB.display_name(id)
+	loot.weight_kg = ItemDB.weight(id) * count
+	loot.value = ItemDB.value(id) * count
 	loot.position = Vector3(0, 0.3, 0)
 	loot.scale = Vector3.ONE * (1.4 + tier * 0.4)
 	spot.add_child(loot)

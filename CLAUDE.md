@@ -44,6 +44,9 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
   are on physics layer 3, the world on layer 1. Test: `tests/combat_test.gd` (must print COMBAT
   TEST PASSED); it also climbs every stage wall with real grip.
 - `tests/smoke_test.gd`: headless test. Run it after every gameplay change.
+- `scripts/systems/`: money, inventory, health and stamina (autoloads `Wallet`, `Inventory`,
+  `Vitals`; items in `item_db.gd`). Scenes hook in with `Expedition.attach(scene, player, climber)`.
+  Design and API: `docs/systems.md`. Tests use their own profile file, never `user://profile.cfg`.
 - `scripts/game.gd` (autoload `Game`): input actions are registered in code, not project settings.
 
 ## Conventions
@@ -60,6 +63,7 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
 godot --headless --import --path .                          # first run / after adding files
 godot --headless --path . --script res://tests/smoke_test.gd  # must print SMOKE TEST PASSED
 godot --headless --path . --script res://tests/base_camp_test.gd  # BASE CAMP TEST PASSED
+godot --headless --path . --script res://tests/systems_test.gd  # must print SYSTEMS TEST PASSED
 godot --path .                                              # play
 ```
 

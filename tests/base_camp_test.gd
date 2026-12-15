@@ -5,7 +5,8 @@ extends SceneTree
 ## Camp Boulder and rides the shuttle to the canyon.
 
 var _failures: PackedStringArray = []
-var _camp: BaseCamp
+## Untyped: scripts that use autoloads can't be named here, tests compile first.
+var _camp: Node
 var _quests: Node
 
 
@@ -14,15 +15,20 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	EconomyLink.reset_fallback()
+	# Never touch the real save: use a fresh test profile.
+	var inv: Node = root.get_node("Inventory")
+	inv.profile_path = "user://test_profile.cfg"
+	inv.reset_profile()
+	for c in 3:
+		inv._slots[c] = []  # start with nothing, to count what the traders do
 	_quests = root.get_node("Quests")
 	_quests.reset()
 	_camp = load("res://scenes/base_camp.tscn").instantiate()
 	root.add_child(_camp)
 	current_scene = _camp
 	await _frames(20)
-	var player := _camp.player
-	var box := _camp.dialogue
+	var player: Player = _camp.player
+	var box: DialogueBox = _camp.dialogue
 	_check(player.is_on_floor(), "player stands on the camp floor")
 	_check(get_nodes_in_group(CampNpc.GROUP).size() >= 4, "camp has at least 4 NPCs")
 	_check(_camp.nearest_npc() == null, "nobody to talk to at the spawn point")
@@ -102,19 +108,53 @@ func _run() -> void:
 	box.close()
 
 	# Extraction reports: loot carried out goes to the stash, extract quests count.
-	_quests.report_loot("Lost camera", 120)
-	_quests.report_extract()
+	inv.begin_expedition()
+	inv.add_loot("Lost camera", 4.0, 120)
+	inv.end_expedition()
 	_check(EconomyLink.has_item(&"lost_camera"), "loot carried out of the canyon lands in the stash")
 
-	# Dusty: ride to the canyon.
+	# Pack two chalk, then Dusty: ride to the canyon.
+	inv.add_item(&"chalk", 2)
+	for i in inv.slots(inv.STASH).size():
+		if inv.slots(inv.STASH)[i].id == &"chalk":
+			inv.move(inv.STASH, i, inv.PACK)
+			break
 	var dusty := _npc(&"dusty")
 	await _walk_to(dusty)
 	_camp.talk_to(dusty)
 	box.choose(0)
 	await _frames(int(1.5 * Engine.physics_ticks_per_second))
 	await process_frame
-	_check(current_scene != null and current_scene.scene_file_path == BaseCamp.OPEN_WORLD_SCENE,
+	_check(current_scene != null and current_scene.scene_file_path == "res://scenes/main.tscn",
 		"the shuttle drives to the canyon (%s)" % (current_scene.scene_file_path if current_scene else "none"))
+
+	# The canyon: what you packed comes along, and everything gets home when you
+	# top the tower. Then back to camp.
+	if current_scene != null and current_scene.scene_file_path == "res://scenes/main.tscn":
+		var main := current_scene
+		await _frames(30)
+		_check(inv.in_expedition and inv.count_in(inv.PACK, &"chalk") == 2, "the pack comes along to the canyon")
+		inv.add_loot("Cash tin", 0.1, 350)
+		inv.add_loot("Geode", 3.0, 220)
+		main._on_loot_picked("Geode", 3.0, 220)
+		_quests._set_state(&"project_v7", _quests.State.ACTIVE)
+		money = EconomyLink.money()
+		var tower: ClimbFace
+		for f: ClimbFace in get_nodes_in_group("climb_faces"):
+			if f.is_extraction:
+				tower = f
+		(main.get_node("Player") as Player).teleport(tower.top_point() + Vector3(0, 0.7, 0) - tower.global_basis.z * 2.5)
+		await _frames(60)
+		await process_frame
+		_check(main.finished and EconomyLink.money() == money + 350, "extracting pays the Bolts you found into your wallet")
+		_check(inv.count_in(inv.STASH, &"geode") == 1, "loot lands in the stash")
+		_check(_quests.state(&"project_v7") == _quests.State.READY, "topping the tower counts as a V7")
+		var back := InputEventAction.new()
+		back.action = &"return_to_camp"
+		back.pressed = true
+		main._unhandled_input(back)
+		await _frames(30)
+		_check(current_scene != null and current_scene.scene_file_path == "res://scenes/base_camp.tscn", "B rides back to Base Camp")
 
 	if _failures.is_empty():
 		print("BASE CAMP TEST PASSED")
@@ -134,7 +174,7 @@ func _npc(id: StringName) -> CampNpc:
 
 ## Puts the player a step in front of an NPC, on the plaza side.
 func _walk_to(npc: CampNpc) -> void:
-	var p := _camp.player
+	var p: Player = _camp.player
 	p.debug_move = Vector2.INF
 	var away := Vector3(-npc.global_position.x, 0, -npc.global_position.z).normalized()
 	p.global_position = npc.global_position + away * 1.6 + Vector3(0, 0.05, 0)

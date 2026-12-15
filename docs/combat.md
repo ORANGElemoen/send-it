@@ -78,8 +78,8 @@ Combat is in the main world: press F5. (`scenes/combat_test.tscn` is now just th
 `scripts/combat/combat_world.gd` adds it all at runtime: your weapons, and a rival at the foot
 of the start wall, the Practice Slab and the Red Spire. None at the Extraction Tower (rule 5).
 - `combat.gd` (`Combat`): the rules. A hit on the wall drains grip; at 0 the climber slips off by
-  itself. The axe also shoves a climber along the wall. A hit on the ground knocks you back and
-  makes you stumble (`stagger_push`, `stagger_time`). No hits while falling, for `fall_grace_sec`
+  itself. The axe also shoves a climber along the wall. A hit on the ground knocks you back,
+  makes you stumble (`stagger_push`, `stagger_time`) and costs you health (`ground_hit_damage`). No hits while falling, for `fall_grace_sec`
   after a real fall, or within `hit_cooldown_sec` of the last hit.
 - `player_combat.gd`: **left mouse** (or G) throws a rock, **right mouse** (or V) swings the ice
   axe, **F** (or T) fires the flare pistol. On the wall, throwing or swinging costs
@@ -95,4 +95,4 @@ of the start wall, the Practice Slab and the Red Spire. None at the Extraction T
 - All numbers are in the **Combat** and **Rival** groups of `tuning.tres` (F1 panel).
 - Test: `godot --headless --path . --script res://tests/combat_test.gd`.
 
-Not yet: ground health, rivals using the pistol or axe, loot drop on defeat.
+Not yet: health for rivals, rivals using the pistol or axe, loot drop on defeat.

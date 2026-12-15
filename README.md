@@ -51,6 +51,14 @@ Design: [`docs/gdd.md`](docs/gdd.md). Pitch: [`docs/pitch.md`](docs/pitch.md).
 | Ice axe (ground or wall) | Right click |
 | Flare pistol (standing only) | F |
 
+## Run and inventory
+| Action | Control |
+|---|---|
+| Talk (Base Camp) | E |
+| Inventory: pack, pouch, stash | I |
+| Quick chalk / quick heal | Q / H |
+| Ride back to camp after extracting | B |
+
 ## How climbing works
 - Hands and feet find holds by themselves. You choose the way up.
 - The **grip ring** beside the character drains while you climb, slowly on good holds and
@@ -79,4 +87,5 @@ Character and animations: Universal Animation Library by Quaternius (CC0). See `
 godot --headless --path . --script res://tests/smoke_test.gd
 godot --headless --path . --script res://tests/combat_test.gd
 godot --headless --path . --script res://tests/base_camp_test.gd
+godot --headless --path . --script res://tests/systems_test.gd
 ```

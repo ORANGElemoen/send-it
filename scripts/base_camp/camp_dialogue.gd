@@ -49,13 +49,13 @@ static func act(action: String, quests: Node) -> String:
 			var item := StringName(parts[1])
 			var price := int(parts[2])
 			if EconomyLink.buy_item(item, price):
-				return "Bought %s for $%d." % [EconomyLink.item_name(item), price]
+				return "Bought %s for %d Bolts." % [EconomyLink.item_name(item), price]
 			return "Not enough money for that."
 		"sell":
 			var item := StringName(parts[1])
 			var paid := EconomyLink.sell_item(item)
 			if paid > 0:
-				return "Sold %s for $%d." % [EconomyLink.item_name(item), paid]
+				return "Sold %s for %d Bolts." % [EconomyLink.item_name(item), paid]
 			return "You don't have that."
 		"bet":
 			return _roll(int(parts[1]))
@@ -100,15 +100,15 @@ static func _juniper(id: String) -> Dictionary:
 			var choices: Array = []
 			for entry: Array in SHOP:
 				var item: StringName = entry[0]
-				choices.append({"text": "Buy %s  ($%d)" % [EconomyLink.item_name(item), entry[1]],
+				choices.append({"text": "Buy %s  (%d Bolts)" % [EconomyLink.item_name(item), entry[1]],
 					"next": "buy", "action": "buy:%s:%d" % [item, entry[1]]})
 			choices.append({"text": "Back", "next": "start"})
-			return {"text": "You have $%d. What'll it be?" % EconomyLink.money(), "choices": choices}
+			return {"text": "You have %d Bolts. What'll it be?" % EconomyLink.money(), "choices": choices}
 		"sell":
 			var choices: Array = []
 			for item in SELLABLE:
 				if EconomyLink.has_item(item):
-					choices.append({"text": "Sell %s  ($%d)" % [EconomyLink.item_name(item), EconomyLink.item_value(item)],
+					choices.append({"text": "Sell %s  (%d Bolts)" % [EconomyLink.item_name(item), EconomyLink.item_value(item)],
 						"next": "sell", "action": "sell:%s" % item})
 			choices.append({"text": "Back", "next": "start"})
 			var text := "Let's see what you've got." if choices.size() > 1 \
@@ -126,11 +126,11 @@ static func _ray(id: String) -> Dictionary:
 		return {"text": "Two dice each. Beat my total and I pay double your bet. Tie, you get it back. "
 			+ "Lose, I keep it. Simple as gravity.",
 			"choices": [{"text": "Back", "next": "start"}]}
-	return {"text": "Feeling lucky? You've got $%d." % EconomyLink.money(),
+	return {"text": "Feeling lucky? You've got %d Bolts." % EconomyLink.money(),
 		"choices": [
-			{"text": "Bet $20", "next": "start", "action": "bet:20"},
-			{"text": "Bet $50", "next": "start", "action": "bet:50"},
-			{"text": "Bet $100", "next": "start", "action": "bet:100"},
+			{"text": "Bet 20 Bolts", "next": "start", "action": "bet:20"},
+			{"text": "Bet 50 Bolts", "next": "start", "action": "bet:50"},
+			{"text": "Bet 100 Bolts", "next": "start", "action": "bet:100"},
 			{"text": "How does it work?", "next": "rules"},
 			{"text": "Not today.", "next": ""},
 		]}
@@ -143,19 +143,19 @@ static func _roll(bet: int) -> String:
 	var ray := randi_range(1, 6) + randi_range(1, 6)
 	if you > ray:
 		EconomyLink.add_money(bet * 2)
-		return "You rolled %d, Ray rolled %d. You win $%d!" % [you, ray, bet]
+		return "You rolled %d, Ray rolled %d. You win %d Bolts!" % [you, ray, bet]
 	if you == ray:
 		EconomyLink.add_money(bet)
 		return "You rolled %d, Ray rolled %d. A tie: bet returned." % [you, ray]
-	return "You rolled %d, Ray rolled %d. Ray keeps your $%d." % [you, ray, bet]
+	return "You rolled %d, Ray rolled %d. Ray keeps your %d Bolts." % [you, ray, bet]
 
 
 # --- Dusty: shuttle driver ------------------------------------------------------
 
 static func _dusty(id: String) -> Dictionary:
 	if id == "route":
-		return {"text": "Forty minutes of washboard road to the canyon floor. I wait at the bottom. "
-			+ "Top out a wall and I'll bring you back with whatever you carried up.",
+		return {"text": "It drops you on the canyon floor. Climb what you like, but only the top "
+			+ "of the Extraction Tower gets you home with your pack. Press B up there and I'll fetch you.",
 			"choices": [{"text": "Back", "next": "start"}]}
 	return {"text": "Shuttle's warm. Ready to head out to the canyon?",
 		"choices": [
@@ -177,7 +177,7 @@ static func _quest_menu(giver: StringName, intro: String, back: String) -> Dicti
 		choices.append({"text": "Hand in: %s" % quests.info(id)["title"], "next": "quests", "action": "turn_in:%s" % id})
 	for id: StringName in quests.quests_from(giver, quests.State.AVAILABLE):
 		var q: Dictionary = quests.info(id)
-		lines.append("- %s: %s (reward $%d)" % [q["title"], q["text"], q["reward_money"]])
+		lines.append("- %s: %s (reward %d Bolts)" % [q["title"], q["text"], q["reward_money"]])
 		choices.append({"text": "Take: %s" % q["title"], "next": "quests", "action": "accept:%s" % id})
 	for id: StringName in quests.quests_from(giver, quests.State.ACTIVE):
 		var q: Dictionary = quests.info(id)

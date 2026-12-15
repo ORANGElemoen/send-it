@@ -26,6 +26,10 @@ func _enter_tree() -> void:
 	_keys("axe_swing", [KEY_V])
 	_mouse("axe_swing", MOUSE_BUTTON_RIGHT)
 	_keys("fire_gun", [KEY_F, KEY_T])
+	# Inventory and quick-use (scripts/systems/).
+	_keys("inventory", [KEY_I])
+	_keys("quick_chalk", [KEY_Q])
+	_keys("quick_heal", [KEY_H])
 
 
 func _keys(name: StringName, keys: Array) -> void:

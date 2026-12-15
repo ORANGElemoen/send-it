@@ -27,7 +27,7 @@ const QUESTS := {
 	&"first_send": {
 		"title": "First Send",
 		"giver": &"mags",
-		"text": "Take the shuttle to the canyon and top out the red wall at the flag.",
+		"text": "Take the shuttle to the canyon and top out any wall.",
 		"type": "send", "area": "canyon", "min_difficulty": 0,
 		"reward_money": 150, "reward_items": {&"chalk": 2},
 		"requires": &"warm_up",
@@ -42,7 +42,7 @@ const QUESTS := {
 	&"pack_mule": {
 		"title": "Pack Mule",
 		"giver": &"mags",
-		"text": "Carry out loot worth $300 or more in a single run.",
+		"text": "Carry out loot worth 300 Bolts or more in a single run.",
 		"type": "extract", "min_value": 300,
 		"reward_money": 200,
 		"requires": &"first_send",
@@ -140,7 +140,7 @@ func turn_in(id: StringName) -> String:
 			return ""
 	var reward: int = q.get("reward_money", 0)
 	EconomyLink.add_money(reward)
-	var parts: PackedStringArray = ["$%d" % reward]
+	var parts: PackedStringArray = ["%d Bolts" % reward]
 	var items: Dictionary = q.get("reward_items", {})
 	for item: StringName in items:
 		EconomyLink.add_item(item, items[item])
