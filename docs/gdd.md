@@ -85,8 +85,12 @@ Better gear should widen options, not make new players helpless.
 Players can fight, ambush, steal, sabotage, bluff and ally, but climbing must not become griefing.
 - [Suggestion] Prototype has **AI rivals only**: 2 or 3 climbers using the same four-limb rules
   with a simple planner, racing for the same caches and the extraction route.
-- [Suggestion] First interaction: a rival on a hold you need blocks it, and you can knock loose
-  rock down onto climbers below. No guns until climbing is proven fun.
+- **Combat: Option B chosen by Orange (15 Dec 2026)**, full design in `docs/combat.md`.
+  Guns only from a planted stance (ground, ledges), climbing gear on the wall. On the wall
+  hits drain grip instead of health; the fall is the danger.
+- [Built] Combat test scene (`scenes/combat_test.tscn`): thrown rocks (G), ice axe (V) that
+  knocks a hand off, flare pistol (T) from a planted stance, and an AI rival that races up the
+  route and throws telegraphed rocks at you when you're below it.
 - [Suggestion] Fairness rules for later PvP: no instant kills on a wall, sabotage only on gear
   (ropes, anchors) with a visible warning, and a grace window after a fall.
 
@@ -127,6 +131,6 @@ Key question (brief): is climbing under pressure, while carrying loot and watchi
 fun enough to drive repeated expeditions?
 
 ## 10. Open questions [Brief]
-Camera mode; players per expedition; map structure; combat style; sabotage rules; death and
+Camera mode; players per expedition; map structure; sabotage rules; death and
 loot loss rules; fixed or rotating extraction routes; biomes beyond desert; progression type;
 solo vs squads. Claude's leanings are noted as [Suggestion] above where relevant.

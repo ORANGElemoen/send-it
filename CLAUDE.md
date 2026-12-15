@@ -29,6 +29,9 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
 - `tuning/tuning.gd` + `tuning.tres`: every feel number. New gameplay numbers go here as
   `@export_range` vars in a group, never as magic numbers in scripts. The F1 panel picks them
   up automatically.
+- `scenes/combat_test.tscn` + `scripts/combat/`: combat prototype (design in `docs/combat.md`).
+  Adds a rival and weapons to the test wall at runtime; talks to climbers only through public
+  values. Test: `tests/combat_test.gd` (must print COMBAT TEST PASSED).
 - `tests/smoke_test.gd`: headless test. Run it after every gameplay change.
 - `scripts/game.gd` (autoload `Game`): input actions are registered in code, not project settings.
 
