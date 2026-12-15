@@ -1,7 +1,8 @@
 extends SceneTree
 ## Renders an inventory icon for every item in ItemDB from its 3D pickup model
 ## (LootModel.build), so the icon and the thing on the ground always match.
-## Writes assets/ui/item_icons/<icon name>.png (transparent, 128 px).
+## Writes assets/ui/item_icons/<icon name>.png (transparent, 128 px). Also renders
+## LootModel.UPCOMING items that aren't in ItemDB yet (named after their id).
 ## Needs a display (not --headless):
 ##   godot --path . --rendering-driver opengl3 --script res://tools/item_icons.gd [-- <sheet.png>]
 ## With a sheet path it also saves a labelled contact sheet there.
@@ -46,7 +47,12 @@ func _init() -> void:
 	var shots: Array[Image] = []
 	var names: Array[String] = []
 	var done: Dictionary[String, bool] = {}
-	for id: StringName in ItemDB.ITEMS:
+	var ids: Array[StringName] = []
+	ids.assign(ItemDB.ITEMS.keys())
+	for id in LootModel.UPCOMING:
+		if not ItemDB.ITEMS.has(id):
+			ids.append(id)
+	for id in ids:
 		var icon_name := ItemDB.icon_name(id)
 		if done.has(icon_name):
 			continue

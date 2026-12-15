@@ -15,6 +15,10 @@ const MODELS: Dictionary[StringName, String] = {
 	&"bolts": "res://assets/third_party/kaykit_dungeon_remastered/coin_stack_small.glb",
 }
 
+## Items other threads are adding that aren't in ItemDB yet. They already have a
+## model and an icon (named after the id), so they look right as soon as they're added.
+const UPCOMING: Array[StringName] = [&"headlamp", &"flashlight", &"battery"]
+
 ## Icon angles that differ from the default three-quarter view.
 const ICON_TURNS: Dictionary[StringName, Vector3] = {
 	&"rocks": Vector3(40, -20, 0),
@@ -61,6 +65,9 @@ static func build(id: StringName) -> Node3D:
 			&"rocks": _rocks(body)
 			&"flare_pistol": _flare_pistol(body)
 			&"ice_axe": _old_axe(body)
+			&"headlamp": _headlamp(body)
+			&"flashlight": _flashlight(body)
+			&"battery": _battery(body)
 			_: body.add_child((load(PROPS + "Bag.gltf") as PackedScene).instantiate())
 	_fit(body)
 	return root
@@ -277,6 +284,62 @@ static func _old_axe(p: Node3D) -> void:
 	_box(p, Vector3(0.1, 0.012, 0.06), Vector3(0.07, 0.395, 0), iron, 0.5, Vector3(0, 0, -10))  # adze
 	_box(p, Vector3(0.03, 0.03, 0.005), Vector3(0.05, 0.398, 0.031), Color("a5552c"))  # rust patch
 	_torus(p, 0.006, 0.03, Vector3(0.0, 0.3, 0), Color("5a3b26"), Vector3(90, 0, 0))  # leash ring
+
+
+static func _headlamp(p: Node3D) -> void:
+	# A headlamp: teal elastic strap loop with an orange lamp housing and a glowing lens.
+	_torus(p, 0.12, 0.15, Vector3(0, 0, -0.06), TEAL, Vector3(90, 0, 0), 0.0, Vector3(1, 1, 0.45))
+	_torus(p, 0.135, 0.14, Vector3(0, 0, -0.06), TEAL_DARK, Vector3(90, 0, 0), 0.0, Vector3(1, 1, 0.47))
+	_box(p, Vector3(0.13, 0.09, 0.06), Vector3(0, 0, 0.1), ORANGE)
+	_box(p, Vector3(0.1, 0.012, 0.05), Vector3(0, 0.05, 0.1), DARK)  # button strip
+	_cyl(p, 0.038, 0.03, Vector3(0, 0, 0.14), STEEL, Vector3(90, 0, 0), 0.6)
+	_lens(p, 0.03, Vector3(0, 0, 0.156))
+
+
+static func _flashlight(p: Node3D) -> void:
+	# A chunky torch: dark grippy body, orange head and tail cap, glowing lens.
+	_cyl(p, 0.035, 0.22, Vector3(-0.02, 0, 0), DARK, Vector3(0, 0, 90))
+	for i in 4:
+		_cyl(p, 0.037, 0.012, Vector3(-0.08 + i * 0.03, 0, 0), Color("3d4058"), Vector3(0, 0, 90))  # grip rings
+	_cyl(p, 0.038, 0.03, Vector3(-0.14, 0, 0), ORANGE, Vector3(0, 0, 90))  # tail cap
+	var head := MeshInstance3D.new()
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.06
+	cone.bottom_radius = 0.037
+	cone.height = 0.08
+	cone.radial_segments = 24
+	head.mesh = cone
+	_place(p, head, Vector3(0.13, 0, 0), ORANGE, Vector3(0, 0, -90))
+	_cyl(p, 0.062, 0.015, Vector3(0.175, 0, 0), STEEL, Vector3(0, 0, 90), 0.6)
+	_lens(p, 0.05, Vector3(0.184, 0, 0), Vector3(0, 0, 90))
+	_box(p, Vector3(0.03, 0.012, 0.02), Vector3(0.03, 0.038, 0), ORANGE)  # switch
+
+
+static func _battery(p: Node3D) -> void:
+	# Three AA cells: dark body, sand band, steel cap and nub.
+	for i in 3:
+		var one := Node3D.new()
+		one.position = Vector3(-0.07 + 0.07 * i, 0.012 * (i % 2), 0)
+		one.rotation_degrees = Vector3(0, 0, -8 + 8 * i)
+		p.add_child(one)
+		_cyl(one, 0.03, 0.2, Vector3.ZERO, DARK)
+		_cyl(one, 0.0305, 0.07, Vector3(0, 0.06, 0), SAND)
+		_cyl(one, 0.0307, 0.01, Vector3(0, 0.025, 0), ORANGE)
+		_cyl(one, 0.029, 0.012, Vector3(0, 0.104, 0), STEEL, Vector3.ZERO, 0.6)
+		_cyl(one, 0.011, 0.02, Vector3(0, 0.118, 0), STEEL, Vector3.ZERO, 0.6)
+		_cyl(one, 0.029, 0.01, Vector3(0, -0.103, 0), STEEL, Vector3.ZERO, 0.6)
+
+
+## A warm glowing lens disc facing along +Z (turn it with rot).
+static func _lens(p: Node3D, radius: float, pos: Vector3, rot := Vector3(90, 0, 0)) -> void:
+	var mi := MeshInstance3D.new()
+	var m := CylinderMesh.new()
+	m.top_radius = radius
+	m.bottom_radius = radius
+	m.height = 0.006
+	m.radial_segments = 24
+	mi.mesh = m
+	_place(p, mi, pos, Color("fff1b8"), rot, 0.0, 1.6)
 
 
 static func _box(p: Node3D, size: Vector3, pos: Vector3, col: Color, metal := 0.0, rot := Vector3.ZERO) -> void:
