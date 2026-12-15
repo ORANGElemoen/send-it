@@ -17,7 +17,8 @@ const MODELS: Dictionary[StringName, String] = {
 
 ## Items other threads are adding that aren't in ItemDB yet. They already have a
 ## model and an icon (named after the id), so they look right as soon as they're added.
-const UPCOMING: Array[StringName] = [&"headlamp", &"flashlight", &"battery"]
+const UPCOMING: Array[StringName] = [&"headlamp", &"flashlight", &"battery",
+	&"steel_axe", &"titanium_axe", &"liquid_chalk", &"trail_mix", &"chalk_bucket", &"big_pack"]
 
 ## Icon angles that differ from the default three-quarter view.
 const ICON_TURNS: Dictionary[StringName, Vector3] = {
@@ -46,8 +47,10 @@ static func build(id: StringName) -> Node3D:
 		body.add_child((load(MODELS[id]) as PackedScene).instantiate())
 	else:
 		match id:
-			&"climbing_axe":
-				body.add_child(IceAxeModel.new())
+			&"climbing_axe", &"steel_axe", &"titanium_axe":
+				var axe := IceAxeModel.new()
+				axe.look = id
+				body.add_child(axe)
 				body.position.y = -0.16
 				body.rotation.z = 0.6
 				body.scale = Vector3.ONE * 0.8
@@ -66,6 +69,10 @@ static func build(id: StringName) -> Node3D:
 			&"flare_pistol": _flare_pistol(body)
 			&"ice_axe": _old_axe(body)
 			&"headlamp": _headlamp(body)
+			&"liquid_chalk": _liquid_chalk(body)
+			&"trail_mix": _trail_mix(body)
+			&"chalk_bucket": _chalk_bucket(body)
+			&"big_pack": _big_pack(body)
 			&"flashlight": _flashlight(body)
 			&"battery": _battery(body)
 			_: body.add_child((load(PROPS + "Bag.gltf") as PackedScene).instantiate())
@@ -284,6 +291,62 @@ static func _old_axe(p: Node3D) -> void:
 	_box(p, Vector3(0.1, 0.012, 0.06), Vector3(0.07, 0.395, 0), iron, 0.5, Vector3(0, 0, -10))  # adze
 	_box(p, Vector3(0.03, 0.03, 0.005), Vector3(0.05, 0.398, 0.031), Color("a5552c"))  # rust patch
 	_torus(p, 0.006, 0.03, Vector3(0.0, 0.3, 0), Color("5a3b26"), Vector3(90, 0, 0))  # leash ring
+
+
+static func _liquid_chalk(p: Node3D) -> void:
+	# A squeeze bottle of liquid chalk: white body, teal flip cap, orange label.
+	_cyl(p, 0.06, 0.22, Vector3.ZERO, WHITE)
+	_sphere(p, 0.06, Vector3(0, 0.11, 0), WHITE, Vector3(1, 0.45, 1))
+	_cyl(p, 0.0605, 0.09, Vector3(0, -0.01, 0), ORANGE)
+	_cyl(p, 0.061, 0.012, Vector3(0, 0.03, 0), DARK)
+	_box(p, Vector3(0.06, 0.03, 0.01), Vector3(0, -0.015, 0.058), WHITE)  # label patch
+	_cyl(p, 0.035, 0.05, Vector3(0, 0.15, 0), TEAL)
+	_cone(p, 0.022, 0.05, Vector3(0, 0.2, 0), TEAL)
+	_box(p, Vector3(0.05, 0.012, 0.03), Vector3(0.0, 0.175, -0.03), TEAL_DARK, 0.0, Vector3(30, 0, 0))  # flip lid
+	_sphere(p, 0.018, Vector3(0, 0.23, 0), WHITE)  # a drip of chalk
+
+
+static func _trail_mix(p: Node3D) -> void:
+	# A zip bag of trail mix: sand pouch with a window full of nuts and sweets.
+	_box(p, Vector3(0.26, 0.3, 0.07), Vector3.ZERO, SAND)
+	_box(p, Vector3(0.262, 0.03, 0.074), Vector3(0, 0.13, 0), ORANGE)  # zip strip
+	_box(p, Vector3(0.2, 0.17, 0.004), Vector3(0, -0.03, 0.036), Color("f7f2e8"))  # window
+	var bits: Array[Color] = [Color("8b5a2b"), Color("c68642"), RED, Color("2fb89a"), Color("f2c14e"), Color("6b3e26")]
+	for i in 22:
+		# Scattered, not in rows: a cheap hash for each bit's spot, size and tilt.
+		var at := Vector3(fposmod(sin(i * 12.9898) * 437.58, 1.0) * 0.17 - 0.085,
+			fposmod(sin(i * 78.233) * 437.58, 1.0) * 0.13 - 0.1, 0.04)
+		var r := 0.015 + fposmod(sin(i * 3.7) * 91.3, 1.0) * 0.01
+		_sphere(p, r, at, bits[i % bits.size()], Vector3(1.3, 0.8, 0.6))
+
+
+static func _chalk_bucket(p: Node3D) -> void:
+	# A bouldering chalk bucket: wide fabric tub, rolled cuff, chalk heaped inside, brush.
+	_cyl(p, 0.15, 0.2, Vector3.ZERO, TEAL)
+	_torus(p, 0.135, 0.17, Vector3(0, 0.1, 0), TEAL_DARK)  # cuff
+	_cyl(p, 0.138, 0.02, Vector3(0, 0.08, 0), WHITE)
+	_sphere(p, 0.13, Vector3(0, 0.09, 0), WHITE, Vector3(1, 0.3, 1))
+	_cyl(p, 0.151, 0.03, Vector3(0, -0.04, 0), ORANGE)  # band
+	_box(p, Vector3(0.03, 0.12, 0.03), Vector3(0.17, -0.02, 0), DARK)  # brush holder
+	_cyl(p, 0.012, 0.16, Vector3(0.17, 0.07, 0), Color("9a6a3f"))  # brush handle
+	_box(p, Vector3(0.035, 0.04, 0.02), Vector3(0.17, 0.16, 0), SAND)  # bristles
+	for side in [-1.0, 1.0]:
+		_box(p, Vector3(0.02, 0.06, 0.04), Vector3(-0.15, 0.0, 0.05 * side), DARK)  # belt loops
+
+
+static func _big_pack(p: Node3D) -> void:
+	# A big expedition pack: teal body, orange lid, side pockets, rolled sleeping mat.
+	_box(p, Vector3(0.26, 0.36, 0.17), Vector3.ZERO, TEAL)
+	_sphere(p, 0.13, Vector3(0, 0.18, 0), ORANGE, Vector3(1.0, 0.35, 0.68))  # lid
+	_box(p, Vector3(0.2, 0.12, 0.04), Vector3(0, -0.06, 0.1), TEAL_DARK)  # front pocket
+	_box(p, Vector3(0.21, 0.015, 0.045), Vector3(0, 0.0, 0.1), ORANGE)  # pocket zip
+	for side in [-1.0, 1.0]:
+		_box(p, Vector3(0.04, 0.16, 0.12), Vector3(0.15 * side, -0.07, 0), TEAL_DARK)  # side pockets
+		_box(p, Vector3(0.03, 0.3, 0.012), Vector3(0.07 * side, 0.0, 0.088), DARK)  # compression straps
+	_cyl(p, 0.05, 0.34, Vector3(0, -0.21, 0.02), SAND, Vector3(0, 0, 90))  # sleeping mat
+	for side in [-1.0, 1.0]:
+		_cyl(p, 0.052, 0.02, Vector3(0.1 * side, -0.21, 0.02), DARK, Vector3(0, 0, 90))
+	_torus(p, 0.008, 0.025, Vector3(0, 0.25, 0), DARK, Vector3(90, 0, 0))  # haul loop
 
 
 static func _headlamp(p: Node3D) -> void:

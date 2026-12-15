@@ -15,17 +15,48 @@ const LENGTH := 0.62
 ## How far below the grip point the spike sits.
 const BELOW_GRIP := 0.07
 
+## Colours for the better axes from the learning bench, by item id. The base ice
+## axe (no entry here) keeps the constants above.
+const LOOKS: Dictionary[StringName, Dictionary] = {
+	&"steel_axe": {"shaft": Color("2f4858"), "grip": Color("151821"), "steel": Color("d4dbe2"),
+		"steel_dark": Color("8994a0"), "leash": Color("d8412f")},
+	&"titanium_axe": {"shaft": Color("6c5ce7"), "grip": Color("f2c14e"), "steel": Color("e8ecf2"),
+		"steel_dark": Color("a5b1c2"), "leash": Color("2ec4b6")},
+}
+
+## Which axe this is (an id from LOOKS, or empty for the base ice axe).
+var look: StringName = &""
+
 var _steel: StandardMaterial3D
 var _steel_dark: StandardMaterial3D
 
 
+## Switches to another axe's colours, rebuilding the meshes if already shown.
+func set_look(item_id: StringName) -> void:
+	if item_id == look:
+		return
+	look = item_id if LOOKS.has(item_id) else &""
+	if is_inside_tree():
+		for c in get_children():
+			c.free()
+		_build()
+
+
 func _ready() -> void:
-	_steel = _mat(STEEL, 0.45, 0.35)
-	_steel_dark = _mat(STEEL_DARK, 0.45, 0.45)
+	_build()
+
+
+func _col(key: String, fallback: Color) -> Color:
+	return LOOKS.get(look, {}).get(key, fallback)
+
+
+func _build() -> void:
+	_steel = _mat(_col("steel", STEEL), 0.45, 0.35)
+	_steel_dark = _mat(_col("steel_dark", STEEL_DARK), 0.45, 0.45)
 	var base := -BELOW_GRIP
 	# Shaft: slightly oval and tapered, orange with a dark rubber grip.
-	_cyl(0.017, 0.015, LENGTH - 0.08, Vector3(0, base + 0.04 + (LENGTH - 0.08) * 0.5, 0), _mat(SHAFT, 0.3, 0.45))
-	_cyl(0.02, 0.02, 0.17, Vector3(0, base + 0.13, 0), _mat(GRIP, 0.0, 0.9))
+	_cyl(0.017, 0.015, LENGTH - 0.08, Vector3(0, base + 0.04 + (LENGTH - 0.08) * 0.5, 0), _mat(_col("shaft", SHAFT), 0.3, 0.45))
+	_cyl(0.02, 0.02, 0.17, Vector3(0, base + 0.13, 0), _mat(_col("grip", GRIP), 0.0, 0.9))
 	# Spike at the bottom.
 	_cone(0.018, 0.08, Vector3(0, base, 0), _steel)
 	_cyl(0.019, 0.019, 0.025, Vector3(0, base + 0.045, 0), _steel_dark)
@@ -56,7 +87,7 @@ func _ready() -> void:
 	ring.outer_radius = 0.016
 	var leash := MeshInstance3D.new()
 	leash.mesh = ring
-	leash.material_override = _mat(LEASH, 0.0, 0.8)
+	leash.material_override = _mat(_col("leash", LEASH), 0.0, 0.8)
 	leash.position = Vector3(0, top - 0.06, 0.012)
 	leash.rotation.z = PI * 0.5
 	add_child(leash)

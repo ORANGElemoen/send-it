@@ -1,7 +1,7 @@
 extends SceneTree
 ## Renders an inventory icon for every item in ItemDB from its 3D pickup model
 ## (LootModel.build), so the icon and the thing on the ground always match.
-## Writes assets/ui/item_icons/<icon name>.png (transparent, 128 px). Also renders
+## Writes assets/ui/item_icons/<id>.png (transparent, 128 px). Also renders
 ## LootModel.UPCOMING items that aren't in ItemDB yet (named after their id).
 ## Needs a display (not --headless):
 ##   godot --path . --rendering-driver opengl3 --script res://tools/item_icons.gd [-- <sheet.png>]
@@ -53,10 +53,14 @@ func _init() -> void:
 		if not ItemDB.ITEMS.has(id):
 			ids.append(id)
 	for id in ids:
-		var icon_name := ItemDB.icon_name(id)
-		if done.has(icon_name):
-			continue
-		done[icon_name] = true
+		# Every item gets <id>.png; the shared icon name it lists in ItemDB (like
+		# ui_rock) also gets this picture, unless an earlier item already owns it.
+		var files: Array[String] = [str(id)]
+		var listed := str(ItemDB.info(id).get("icon", id))
+		if listed != str(id) and not done.has(listed):
+			files.append(listed)
+		for f in files:
+			done[f] = true
 		var model := LootModel.build(id)
 		model.rotation_degrees = LootModel.icon_turn(id)
 		vp.add_child(model)
@@ -71,7 +75,8 @@ func _init() -> void:
 		await RenderingServer.frame_post_draw
 		var img := vp.get_texture().get_image()
 		img.convert(Image.FORMAT_RGBA8)
-		img.save_png(ProjectSettings.globalize_path(OUT + icon_name + ".png"))
+		for f in files:
+			img.save_png(ProjectSettings.globalize_path(OUT + f + ".png"))
 		shots.append(img)
 		names.append(str(ItemDB.info(id).get("name", id)))
 		model.queue_free()
