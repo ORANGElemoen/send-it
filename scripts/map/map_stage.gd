@@ -5,6 +5,9 @@ extends Node3D
 ## code (in _build_stage) and has a spawn point you can teleport to for testing.
 ## Move a whole stage by moving its node in map_stages.tscn.
 
+## Stage pieces are only drawn this close to the camera (the stages are far apart).
+const DRAW_RANGE := 260.0
+
 @export var stage_name: String = "Stage"
 @export_multiline var blurb: String = ""
 ## Rough size of the stage on the floor, for knowing when you are in it.
@@ -30,6 +33,8 @@ func rebuild() -> void:
 		child.queue_free()
 	rng.seed = seed_value
 	_build_stage()
+	if not Engine.is_editor_hint():
+		MapKit.limit_range(self, DRAW_RANGE)
 
 
 ## Override: add the stage's rocks and props as children.
