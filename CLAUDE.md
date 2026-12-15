@@ -32,7 +32,8 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
   live in `camp_dialogue.gd`, quests in the `Quests` autoload (`quest_log.gd`). Money and
   items only go through `EconomyLink`, which forwards to the economy's `Inventory` autoload.
   Design: `docs/base_camp.md`.
-- `assets/`: third-party assets. Add each to `CREDITS.md` with its licence; only CC0 or MIT-style.
+- `assets/<category>/<pack>/`: third-party assets, one flat folder per pack. Add each to `CREDITS.md`
+  with its licence (only CC0 or MIT-style) and to the catalogue in `docs/assets.md`.
 - `scenes/map/` + `scripts/map/`: the map stages (abandoned camp, boulder field, three walls). Each stage
   builds itself in code from `MapKit` helpers; move or add stages in `scenes/map/map_stages.tscn`.
 - `scenes/*.tscn`: small reusable scenes (hold, ledge, loot cache, climber).
