@@ -10,6 +10,10 @@
 [ext_resource type="Script" path="res://scripts/camera_rig.gd" id="8_cam"]
 [ext_resource type="Script" path="res://scripts/base_camp/camp_hud.gd" id="9_hud"]
 [ext_resource type="Script" path="res://scripts/base_camp/dialogue_box.gd" id="10_dialogue"]
+[ext_resource type="Resource" path="res://characters/npc_looks/old_mags.tres" id="11_mags"]
+[ext_resource type="Resource" path="res://characters/npc_looks/juniper.tres" id="12_juniper"]
+[ext_resource type="Resource" path="res://characters/npc_looks/lucky_ray.tres" id="13_ray"]
+[ext_resource type="Resource" path="res://characters/npc_looks/dusty.tres" id="14_dusty"]
 
 [node name="BaseCamp" type="Node3D"]
 script = ExtResource("1_camp")
@@ -30,23 +34,35 @@ npc_id = &"mags"
 display_name = "Old Mags"
 role = "Route board: quests"
 body_color = Color(0.31, 0.7, 0.66, 1)
+look = ExtResource("11_mags")
+hat = "brim"
+hat_color = Color(0.77, 0.55, 0.35, 1)
+hand_prop = "res://assets/props/fantasy_props_megakit/Scroll_1.gltf"
+hand_prop_scale = 1.2
 
 [node name="Juniper" type="Node3D" parent="NPCs"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.5, 0, -1.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.0, 0, -3)
 script = ExtResource("4_npc")
 npc_id = &"juniper"
 display_name = "Juniper"
 role = "Gear Loft: buy and sell"
 body_color = Color(0.94, 0.54, 0.24, 1)
+look = ExtResource("12_juniper")
+hat = "beanie"
+hat_color = Color(0.31, 0.7, 0.66, 1)
 talk_radius = 3.2
 
 [node name="LuckyRay" type="Node3D" parent="NPCs"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.6, 0, -3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.95, 0, -3)
 script = ExtResource("4_npc")
 npc_id = &"ray"
 display_name = "Lucky Ray"
 role = "Dice stall: gamble"
 body_color = Color(0.66, 0.55, 0.79, 1)
+look = ExtResource("13_ray")
+hat = "bandana"
+hat_color = Color(0.89, 0.34, 0.18, 1)
+hand_prop = "res://assets/props/fantasy_props_megakit/Mug.gltf"
 talk_radius = 3.4
 
 [node name="Dusty" type="Node3D" parent="NPCs"]
@@ -56,6 +72,10 @@ npc_id = &"dusty"
 display_name = "Dusty"
 role = "Shuttle driver: ride to the canyon"
 body_color = Color(0.89, 0.34, 0.18, 1)
+look = ExtResource("14_dusty")
+hat = "cap"
+hat_color = Color(0.89, 0.34, 0.18, 1)
+wear_pack = true
 
 [node name="Climber" parent="." instance=ExtResource("5_climber")]
 

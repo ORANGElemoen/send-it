@@ -22,6 +22,13 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"use": "heal_small", "desc": "Heals a little."},
 	&"first_aid": {"name": "First-aid kit", "kind": Kind.CONSUMABLE, "weight_kg": 1.0, "value": 80, "stack": 2,
 		"use": "heal_big", "desc": "Heals a lot."},
+	# Weapons and tools for the hotbar. "hud_count" shows a live count from combat.
+	&"climbing_axe": {"name": "Ice axe", "kind": Kind.GEAR, "weight_kg": 1.2, "value": 90, "stack": 1,
+		"use": "", "icon": "climbing_axe", "hint": "Right click to swing", "desc": "Your axe. Swing it at rivals within reach."},
+	&"rocks": {"name": "Throwing rocks", "kind": Kind.GEAR, "weight_kg": 0.5, "value": 0, "stack": 1,
+		"use": "", "icon": "ui_rock", "hud_count": "rocks", "hint": "Left click to throw", "desc": "A pocket of rocks. Refills as you walk on the ground."},
+	&"flare_pistol": {"name": "Flare pistol", "kind": Kind.GEAR, "weight_kg": 1.0, "value": 120, "stack": 1,
+		"use": "", "icon": "ui_flare_gun", "hud_count": "ammo", "hint": "F to fire, feet planted", "desc": "Only fires with both feet planted."},
 	# Gear
 	&"ice_axe": {"name": "Old ice axe", "kind": Kind.GEAR, "weight_kg": 6.0, "value": 200, "stack": 1,
 		"use": "", "desc": "Heavy, old, still sharp. Traders love it."},
@@ -60,6 +67,11 @@ static func info(id: StringName) -> Dictionary:
 	if ITEMS.has(id):
 		return ITEMS[id]
 	return _extra.get(id, {})
+
+
+## Picture for the item in assets/ui/icons/.
+static func icon_name(id: StringName) -> String:
+	return str(info(id).get("icon", id))
 
 
 static func display_name(id: StringName) -> String:

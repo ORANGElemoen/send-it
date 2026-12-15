@@ -20,4 +20,12 @@ static func attach(scene: Node, player: Player, climber: Climber, start := true)
 	var world := scene.get_node_or_null(^"CombatWorld") as CombatWorld
 	if world != null and world.combat != null:
 		world.combat.hit_landed.connect(Vitals.on_hit)
+		# Weapons show in the HUD's hotbar instead of combat's own text line.
+		hud.combat_world = world
+		world.show_info = false
+		# Hotbar selection -> the weapon in your hands, if combat offers an equip hook.
+		var pc: Node = world.player_combat
+		if pc != null and pc.has_method(&"equip"):
+			Inventory.equipped_changed.connect(Callable(pc, &"equip"))
+			pc.call(&"equip", Inventory.equipped_item())
 	return hud

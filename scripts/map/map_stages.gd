@@ -3,7 +3,8 @@ class_name MapStages
 extends Node3D
 ## Holds every map stage (children of this node). Shows a "now entering"
 ## banner as you walk into a stage, and has test teleports:
-## 1-5 jump to each stage, 6 to the extraction summit, 0 back to the start.
+## Ctrl + 1-5 jump to each stage, Ctrl + 6 to the extraction summit, Ctrl + 0 back to the start.
+## (Plain 1-5 pick hotbar slots.)
 
 @export var player_path: NodePath
 ## Optional: turns the camera to face the stage after a teleport.
@@ -93,7 +94,8 @@ func is_extraction_top(pos: Vector3) -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if Engine.is_editor_hint() or not (event is InputEventKey) or not event.pressed or event.echo:
+	if Engine.is_editor_hint() or not (event is InputEventKey) or not event.pressed or event.echo \
+			or not (event as InputEventKey).ctrl_pressed:
 		return
 	var key := (event as InputEventKey).keycode
 	if key >= KEY_1 and key <= KEY_5:

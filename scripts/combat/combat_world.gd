@@ -17,6 +17,8 @@ var combat: Combat
 var player_combat: PlayerCombat
 var feel: CombatFeel
 var bots: Array[RivalBot] = []
+## The weapons text line; the systems HUD turns it off and shows weapons in its hotbar.
+var show_info := true
 
 var _climber: Climber
 var _hud: Hud
@@ -90,6 +92,7 @@ func _add_rival(route: String, foot: Vector3, out: Vector3, height: float) -> vo
 
 
 func _process(_delta: float) -> void:
+	_info.visible = show_info
 	var held := {PlayerCombat.ICE_AXE: "Ice axe", PlayerCombat.ROCK: "Rocks", PlayerCombat.FLARE_PISTOL: "Flare pistol"}
 	_info.text = "In hand: %s     Rocks %d / %d     Flares %d / %d\nLeft click: use   Right click: ice axe   F: flare pistol   G: throw rock" % [
 		held.get(player_combat.equipped, "Empty"), player_combat.rocks, int(combat.tuning.rocks_max),

@@ -4,7 +4,7 @@ extends Node
 ## Grip (on the Climber) is your forearms: seconds. Stamina is your legs and lungs:
 ## about a minute. Health is your body: the whole expedition.
 ## - Pack weight drains stamina faster and, over heavy_pack_kg, stops sprinting.
-## - Low stamina caps how much grip you can get back.
+## - Grip and stamina are separate (tuning.stamina_caps_grip turns the old link back on).
 ## - Low health (injured) halves stamina regen and lowers the grip cap further.
 ## - Hard landings hurt. Combat on the ground calls damage(); on a wall, hits drain grip.
 ##
@@ -78,7 +78,9 @@ func is_heavy() -> bool:
 
 ## The most grip you can have right now, as a share of max grip.
 func grip_cap() -> float:
-	var cap := lerpf(tuning.grip_cap_at_zero_stamina, 1.0, stamina_ratio())
+	var cap := 1.0
+	if tuning.stamina_caps_grip:
+		cap = lerpf(tuning.grip_cap_at_zero_stamina, 1.0, stamina_ratio())
 	if is_injured():
 		cap *= tuning.injured_grip_cap
 	return cap

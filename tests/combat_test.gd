@@ -74,6 +74,13 @@ func _run() -> void:
 	_check(_pc.equip(&"") and not _pc.wielder.equipped, "empty hands: the axe stays on your back")
 	_check(_pc.wielder.axe != null and (_pc.wielder.axe.get_parent() as BoneAttachment3D).bone_name == "DEF-spine.003", "the axe hangs on your back")
 	_check(_pc.equip(&"climbing_axe") and (_pc.wielder.axe.get_parent() as BoneAttachment3D).bone_name == "DEF-hand.R", "equip(&\"climbing_axe\") puts it in your right hand")
+	# The real hotbar (Inventory belt, keys 1-5) drives equip() too.
+	var belt: Node = root.get_node("Inventory")
+	belt.select_slot(1)
+	_check(_pc.equipped == &"rocks" and not _pc.wielder.equipped, "hotbar slot 2 (rocks): the axe goes on your back (%s)" % _pc.equipped)
+	belt.select_slot(0)
+	_check(_pc.equipped == &"climbing_axe" and (_pc.wielder.axe.get_parent() as BoneAttachment3D).bone_name == "DEF-hand.R",
+		"hotbar slot 1 puts the axe in your hand (%s)" % _pc.equipped)
 	_look_at_rival(main)
 	await _frames(3)
 	var swung: Array = []

@@ -84,8 +84,11 @@ Bolts") in the pack until you extract, so it can be lost; put it in the pouch to
 - Pack 12 slots, pouch 2 slots (max 2 kg each), stash 60 slots at Base Camp.
 - Pack weight = climber's carried weight (grip drain), also drains stamina; 18 kg+ = no sprint.
 - Health 100: hard landings hurt, ground combat calls `Vitals.damage()`. Injured under 30%.
-- Stamina 100: sprint, jump, climbing drain it; low stamina caps grip recovery (down to 50%).
+- Stamina 100: sprint, jump, climbing drain it. Grip and stamina are separate (Orange, 15 Dec).
 - Consumables: chalk (Q, +35 grip), bandage / first aid (H), energy bar, water. I = inventory.
+- 5-slot belt = hotbar at the bottom (keys 1-5, mouse wheel): ice axe, rocks, flare pistol,
+  chalk, bandage to start. HUD: compass at the top, health and stamina bottom-right, grip ring
+  on the right edge. Details in `docs/systems.md`.
 - Test wall has a "Cash tin" (150 Bolts) low on the left.
 
 ## 5. Rivals and PvP [Brief]
@@ -140,7 +143,7 @@ old lifts, lookout posts, summit platforms. Open and interconnected, with visibl
   | 3 | Practice Slab | Easy wall, 9 m, rest ledge halfway. Walking ramp to the top. |
   | 4 | Red Spire | Medium wall, 17 m stepped spire, rest ledges at 5.5 and 11.5 m. Ramp at the back to the 6 m shoulder. |
   | 5 | Extraction Tower | Hard wall, 30 m, rest ledges every 8 m, landing pad and orange smoke beacon on top. Standing on top ends the run (extraction). |
-  Keys 1-5 teleport there for testing, 6 to the tower summit (doesn't count as extracting), 0 back
+  Ctrl + 1-5 teleport there for testing (plain 1-5 are the hotbar), Ctrl + 6 to the tower summit (doesn't count as extracting), 0 back
   to the start. A banner names the stage as you walk in. Every rock is climbable with the new
   climbing; posts, poles, sign posts and tents are in `no_climb`. Each route is a `ClimbFace`
   (group `climb_faces`: grade, height, extraction flag) that fills itself with holds by grade:

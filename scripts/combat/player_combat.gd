@@ -59,6 +59,7 @@ func setup(rules: Combat, player_climber: Climber, ground_player: Player, flash:
 	var model := AxeWielder.model_of(player)
 	if model != null:
 		wielder.setup(model)
+	wielder.set_equipped(equipped == ICE_AXE)
 
 
 ## Hotbar hook: put this item in your hand. Returns false (and leaves your
@@ -70,7 +71,8 @@ func equip(item_id: StringName) -> bool:
 		item_id = &""
 	if item_id != equipped:
 		equipped = item_id
-		wielder.set_equipped(item_id == ICE_AXE)
+		if wielder != null:  # the hotbar may call this before setup()
+			wielder.set_equipped(item_id == ICE_AXE)
 		equipped_changed.emit(item_id)
 	return known
 

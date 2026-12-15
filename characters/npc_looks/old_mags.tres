@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ClimberLook" format=3]
+
+[ext_resource type="Script" path="res://characters/climber_look/climber_look.gd" id="1_look"]
+
+[resource]
+script = ExtResource("1_look")
+display_name = "Old Mags"
+skin = Color(0.5529, 0.3529, 0.2431, 1)
+top = Color(0.3098, 0.4353, 0.3216, 1)
+sleeve = Color(0.3098, 0.4353, 0.3216, 1)
+glove = Color(0.5529, 0.3529, 0.2431, 1)
+bottom = Color(0.4784, 0.3608, 0.2667, 1)
+shin = Color(0.4784, 0.3608, 0.2667, 1)
+shoe = Color(0.2275, 0.1843, 0.1647, 1)
+shoe_trim = Color(0.7725, 0.5451, 0.3529, 1)
+neck = Color(0.8941, 0.3412, 0.1804, 1)
