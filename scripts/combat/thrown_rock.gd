@@ -30,13 +30,13 @@ func _physics_process(delta: float) -> void:
 	var to := from + velocity * delta
 	global_position = to
 	for c in combat.climbers():
-		if c == thrower or not c.active:
+		if c == thrower:
 			continue
 		if _segment_distance(from, to, Combat.body_pos(c)) < combat.tuning.rock_hit_radius:
 			combat.hit(c, Combat.ROCK, from)
 			queue_free()
 			return
-	if to.y < -0.2 or to.z < -0.1 or _age > LIFETIME:
+	if not Combat.can_see(self, from, to) or _age > LIFETIME:
 		queue_free()
 
 

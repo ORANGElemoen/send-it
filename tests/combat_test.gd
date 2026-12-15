@@ -1,11 +1,13 @@
 extends SceneTree
 ## Headless combat test. Run from the project folder:
 ##   godot --headless --path . --script res://tests/combat_test.gd
-## Loads the combat test scene and checks the rival climbs, rocks and the ice
-## axe drain grip, the axe knocks a hand off, and the fairness rules hold.
+## Loads the main world and checks that rivals wait at the walls, race up their
+## routes, and that rocks, the ice axe, the flare pistol and the fairness rules
+## work both on the wall and on the ground.
 
 var _failures: PackedStringArray = []
-var _scene: Node
+var _world: CombatWorld
+var _player: Player
 var _c: Climber
 var _rival: Climber
 var _bot: RivalBot
@@ -18,86 +20,106 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	_scene = load("res://scenes/combat_test.tscn").instantiate()
-	root.add_child(_scene)
-	await _frames(10)
-	_c = _scene.climber
-	_rival = _scene.rival
-	_bot = _scene.bot
-	_pc = _scene.player_combat
-	_combat = _scene.combat
-	var player: Player = _scene.world.get_node("Player")
-	_check(_rival.active and _rival.is_standing(), "rival stands at the foot of the wall")
-	_check(_combat.climbers().size() == 2, "both climbers registered")
-
-	# The rival starts on its own and climbs.
+	var main: Node = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	await _frames(20)
+	_world = main.get_node("CombatWorld")
+	_player = main.get_node("Player")
+	_c = main.get_node("Climber")
+	_pc = _world.player_combat
+	_combat = _world.combat
+	_check(_world.bots.size() == 3, "a rival at each wall except the extraction (%d)" % _world.bots.size())
+	_check(_combat.climbers().size() == 4, "you and the rivals are registered")
+	_player.debug_move = Vector2.ZERO
 	_combat.tuning.rival_start_delay = 0.0
-	_combat.tuning.rival_move_interval = 0.4
-	var y0 := _rival.torso.y
-	await _frames(60 * 10)
-	_check(_bot.started, "rival started climbing")
-	_check(_rival.torso.y > y0 + 1.0, "rival climbed (%.2f -> %.2f)" % [y0, _rival.torso.y])
-	_check(_rival.hands_on() > 0 and _rival.state == Climber.State.CLIMBING, "rival is on the wall")
-	_bot.set_physics_process(false)  # freeze the rival for the hit tests
 
-	# From the ground, a rock thrown with the rival in the aim cone hits it.
-	_check(_pc.has_free_hand(), "on the ground both hands are free")
-	_check(_pc.rocks == _combat.tuning.rocks_max, "start with full rocks (%d)" % _pc.rocks)
-	player.global_position = Vector3(_rival.torso.x, 0.05, 4.0)
-	await _frames(5)
-	var g_before := _rival.grip[0] + _rival.grip[1]
-	var rock := _throw_at_rival(player)
-	_check(rock != null, "player can throw a rock")
+	# Every rival can climb its own route to the top.
+	for bot in _world.bots:
+		var other := _world.bots.find(bot)
+		_put(bot.foot + bot.out * 12.0)
+		await _frames(30)
+		_check(bot.started, "rival %d wakes up when you come near" % other)
+		await _until(func() -> bool: return bot.finished, 120 * 120)
+		_check(bot.finished, "rival %d climbs its route (y %.1f of %.1f)" % [other, bot.body.global_position.y, bot.height])
+		_put(Vector3(0, 0.05, 60.0) if other != 0 else Vector3(0, 0.05, 80.0))
+		await _frames(30)
+		_check(not bot.started and bot.body.global_position.y < 0.5, "rival %d goes back when you leave" % other)
+
+	# You can climb every stage wall with your own grip, tower included.
+	_combat.tuning.rival_wake_range = 0.0
+	for node in get_nodes_in_group("climb_faces"):
+		await _climb_face(main, node as ClimbFace)
+	_combat.tuning.rival_wake_range = 20.0
+	_check(main.finished and _player.input_enabled, "topping the tower extracts, and you can keep playing")
+	_put(Vector3(0, 0.05, 60.0))
+	await _frames(60)
+
+	_bot = _world.bots[0]
+	_rival = _bot.climber
+	var hits: Array = []
+	_combat.hit_landed.connect(func(t: Climber, k: StringName, _s: bool) -> void: hits.append([t, k]))
+
+	# On the ground a hit makes a rival stumble.
+	_bot.set_physics_process(false)
+	_put(_bot.body.global_position + Vector3(0, 0, 1.0))
+	await _frames(20)
+	_check(_pc.swing_axe() and [_rival, Combat.AXE] in hits, "the ice axe hits a rival on the ground")
+	_check(_bot.body.velocity.length() > 1.0, "a hit on the ground knocks them back")
+
+	# Put the rival 3 m up the wall, then shoot and throw from the ground.
+	await _rival_up(3.0)
+	_check(_rival.active, "rival is on the wall")
+	_put(_bot.body.global_position * Vector3(1, 0, 1) + Vector3(0, 0.05, 4.0))
+	await _frames(20)
+	_look_at_rival(main)
+	await _frames(3)
+	_rival.grip = 100.0
+	_check(_pc.is_planted() and _pc.fire_gun(), "the flare pistol hits from the ground")
+	_check(_rival.grip < 70.0, "a shot drains grip (%.0f)" % _rival.grip)
+	await _frames(150)
+	_rival.grip = 100.0
+	_check(_pc.throw_rock() != null, "you can throw a rock")
 	await _frames(120)
-	var g_after := _rival.grip[0] + _rival.grip[1]
-	_check(g_after <= g_before - _combat.tuning.rock_grip_damage + 0.5, "rock drains the rival's grip (%.0f -> %.0f)" % [g_before, g_after])
+	_check([_rival, Combat.ROCK] in hits and _rival.grip < 80.0, "the rock hits and drains grip (%.0f)" % _rival.grip)
 
-	# Flare pistol from the ground hits a rival in range (headless: aim at it).
-	g_before = _rival.grip[0] + _rival.grip[1]
-	var hits_gun: Array[Climber] = []
-	var on_hit := func(t: Climber, k: StringName, _h: int) -> void:
-		if k == Combat.GUN:
-			hits_gun.append(t)
-	_combat.hit_landed.connect(on_hit)
-	_check(_pc.is_planted(), "standing on the ground is a planted stance")
-	_check(_combat.hit(_rival, Combat.GUN, player.global_position), "a gun hit lands on a climbing rival")
-	_check(_rival in hits_gun, "gun hits are reported")
-	_combat.hit_landed.disconnect(on_hit)
+	# Rock in the way protects you.
+	_put(Vector3(0, 0.05, -8.0))
+	await _frames(20)
+	_check(not Combat.can_see(_player, Combat.body_pos(_c), Combat.body_pos(_rival)), "no shooting through the wall")
 
-	# Climb up to the rival and swing the axe: one hand gets knocked off.
-	_rival.grip = [100.0, 100.0]
-	player.start_climbing()
-	await _frames(10)
-	_check(not _pc.has_free_hand() or _c.is_standing(), "on the wall you need a free hand (standing counts)")
-	_check(_pc.is_planted() == (_c.is_standing() and _c.hands_on() == 0), "pistol only from a planted stance on the wall")
-	_c.torso = _rival.torso + Vector2(-0.8, -0.3)
-	var hands := _rival.hands_on()
-	_check(_pc.swing_axe(), "axe reaches a rival within %.1f m" % _combat.tuning.axe_reach)
-	await _frames(3)
-	_check(_rival.hands_on() == hands - 1 or _rival.state == Climber.State.FALLING, "axe knocks a rival hand off (%d -> %d)" % [hands, _rival.hands_on()])
+	# On the wall: throwing up works, the pistol doesn't, and hits add up to a fall.
+	_put(Vector3(0.2, 0.02, 1.2))
+	_player.debug_move = Vector2(0, -1)
+	await _until(func() -> bool: return _player.climbing, 300)
+	await _frames(20)
+	_player.debug_move = Vector2.ZERO
+	await _frames(20)
+	_check(not _pc.is_planted() and not _pc.fire_gun(), "no pistol while hanging on the wall")
+	var my_grip := _c.grip
+	_rival.grip = 100.0
+	hits.clear()
+	_check(_pc.throw_rock() != null and _c.grip < my_grip, "throwing on the wall costs grip")
+	await _frames(120)
+	_check([_rival, Combat.ROCK] in hits, "a rock thrown up the wall hits")
 
-	# Knock cooldown: a second swing right away only drains grip.
-	await _frames(int(_combat.tuning.axe_cooldown_sec * 60) + 5)
-	var hands2 := _rival.hands_on()
-	_pc.swing_axe()
-	await _frames(3)
-	_check(_rival.hands_on() == hands2 or _rival.state == Climber.State.FALLING, "knock cooldown stops a second knock")
-
-	# Rival throws at the player below it (count the hit: standing on the
-	# ground refills grip too fast to see it in the numbers).
-	var hits: Array[Climber] = []
-	_combat.hit_landed.connect(func(t: Climber, _k: StringName, _h: int) -> void: hits.append(t))
+	# The rival throws back.
+	hits.clear()
+	_c.grip = 100.0
+	_check(_bot.can_see_target(), "the rival sees you below it")
 	_bot.throw_at(_c)
-	await _frames(90)
-	_check(_c in hits, "rival's rock hits you")
+	await _frames(120)
+	_check([_c, Combat.ROCK] in hits and _c.grip < 80.0, "the rival's rock hits you")
 
-	# Grace window after a landing: a hit is blocked.
-	_rival.landed.emit(3.0, true)  # a real 3 m fall
-	_check(not _combat.hit(_rival, Combat.ROCK, Combat.body_pos(_c)), "no hits during the grace window after a fall")
-
-	# The rival bot's line-of-sight rule.
-	_bot.set_physics_process(true)
-	_check(_bot.can_see_target() == false or _c.torso.y < _rival.torso.y, "rival only targets climbers below it")
+	_rival.grip = 100.0
+	_check(_combat.hit(_rival, Combat.AXE, Combat.body_pos(_c)), "the axe hits a climber")
+	_check(not _combat.hit(_rival, Combat.AXE, Combat.body_pos(_c)), "no second hit straight away")
+	await _frames(150)
+	_rival.grip = 5.0
+	_combat.hit(_rival, Combat.ROCK, Combat.body_pos(_c))
+	await _frames(5)
+	_check(not _rival.active, "at zero grip the rival falls")
+	await _until(func() -> bool: return _bot.body.is_on_floor(), 300)
+	_check(not _combat.hit(_rival, Combat.ROCK, Combat.body_pos(_c)), "no hits just after a fall")
 
 	if _failures.is_empty():
 		print("COMBAT TEST PASSED")
@@ -107,17 +129,65 @@ func _run() -> void:
 		quit(1)
 
 
-func _throw_at_rival(player: Player) -> ThrownRock:
-	# No camera headless: aim from the player straight at the rival.
-	var from := player.global_position + Vector3(0, 1.5, 0)
-	var rock := ThrownRock.new()
-	rock.combat = _combat
-	rock.thrower = _c
-	rock.velocity = Combat.aim_velocity(from, Combat.body_pos(_rival), _combat.tuning.rock_speed, _combat.tuning.rock_gravity)
-	_scene.add_child(rock)
-	rock.global_position = from
-	_pc.rocks -= 1
-	return rock
+## Climbs a route as the player, steering with the rival's eyes.
+func _climb_face(main: Node, face: ClimbFace) -> void:
+	var out := face.global_basis.z.normalized()
+	var guide := RivalBot.new()
+	root.add_child(guide)
+	guide.set_physics_process(false)
+	guide.climber = _c
+	guide.body = _player
+	guide.foot = Vector3(face.global_position.x, 0, face.global_position.z)
+	guide.out = out
+	guide.height = face.height
+	var rig: CameraRig = main.get_node("CameraRig")
+	_c.grip = 100.0
+	_put(face.start_point() + out * 1.0)
+	var lowest := [100.0]
+	var top := face.top_point()
+	var started := _combat.time
+	await _until(func() -> bool:
+		rig.yaw = 0.0  # the steering is in world directions
+		lowest[0] = minf(lowest[0], _c.grip)
+		_player.debug_move = guide._steer()
+		return _player.is_on_floor() and not _player.climbing and _player.global_position.y > top.y - 0.3, 120 * 180)
+	_player.debug_move = Vector2.ZERO
+	_check(_player.global_position.y > top.y - 0.3, "you can climb %s (%.1f of %.1f m, %.0f s, lowest grip %.0f)" % [
+		face.route_name, _player.global_position.y, top.y, _combat.time - started, lowest[0]])
+	guide.queue_free()
+	await _frames(40)
+
+
+func _put(pos: Vector3) -> void:
+	if _c.active:
+		_c.let_go()
+	_player.global_position = Vector3(pos.x, maxf(pos.y, 0.05), pos.z)
+	_player.velocity = Vector3.ZERO
+
+
+## Gets the frozen first rival hanging this high on the start wall.
+func _rival_up(y: float) -> void:
+	_bot.body.global_position = Vector3(0.4, 0.02, 1.0)
+	_bot.body.velocity = Vector3.ZERO
+	await _frames(90)
+	_bot.body.debug_move = Vector2(0, -1)
+	await _until(func() -> bool: return _bot.body.climbing and _bot.body.global_position.y > y, 1200)
+	_bot.body.debug_move = Vector2.ZERO
+	await _frames(30)
+
+
+func _look_at_rival(main: Node) -> void:
+	var rig: CameraRig = main.get_node("CameraRig")
+	var to := Combat.body_pos(_rival) - (Combat.body_pos(_c) + Vector3.UP * 0.45)
+	rig.yaw = atan2(-to.x, -to.z)
+	rig.pitch = minf(atan2(to.y, Vector2(to.x, to.z).length()), rig.max_pitch)
+
+
+func _until(done: Callable, max_frames: int) -> void:
+	for i in max_frames:
+		if done.call():
+			return
+		await physics_frame
 
 
 func _frames(n: int) -> void:

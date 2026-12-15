@@ -21,6 +21,7 @@ var _win_panel: PanelContainer
 var _win_label: Label
 var _prompt: Label
 var _msg_tween: Tween
+var _crosshair: Label
 
 
 func setup(c: Climber, p: Player = null) -> void:
@@ -64,6 +65,12 @@ func _ready() -> void:
 	_prompt.add_theme_color_override("font_color", Color("ffb35c"))
 	add_child(_prompt)
 
+	_crosshair = _label(22, HORIZONTAL_ALIGNMENT_CENTER)
+	_crosshair.text = "+"
+	_crosshair.modulate.a = 0.7
+	add_child(_crosshair)
+	_crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+
 	_win_panel = PanelContainer.new()
 	_win_panel.set_anchors_preset(Control.PRESET_CENTER)
 	_win_panel.position = Vector2(-230, -120)
@@ -87,6 +94,7 @@ func update_stats(height_m: float, time_s: float, best_s: float) -> void:
 	_grip_meter.visible = climbing or climber.grip_ratio() < 1.0
 	_hint.text = CLIMB_HINT if climbing else GROUND_HINT
 	_hint.modulate.a = 0.85 if time_s < 20.0 or not climbing else 0.4
+	_crosshair.visible = not climbing
 	_prompt.text = "Low grip! Find a ledge or a big teal hold" if climbing and climber.is_pumped() else ""
 	_stats.text = "Height  %.1f m\nTime  %s   Best  %s\nPack  %.1f kg   Loot  $%d" % [
 		height_m, _fmt_time(time_s), best, climber.carried_weight, climber.carried_value]
@@ -104,10 +112,11 @@ func flash(text: String, color: Color = Color.WHITE) -> void:
 
 
 func show_win(time_s: float, best_s: float, new_best: bool, weight: float, value: int) -> void:
-	var lines := "SENT IT!\n\nTime  %s%s\nBest  %s\nLoot extracted  $%d  (%.1f kg)\n\nPress R to climb again" % [
+	var lines := "EXTRACTED!\n\nTime  %s%s\nBest  %s\nLoot extracted  $%d  (%.1f kg)\n\nPress R for a new run, or keep exploring" % [
 		_fmt_time(time_s), "   NEW BEST" if new_best else "", _fmt_time(best_s), value, weight]
 	_win_label.text = lines
 	_win_panel.visible = true
+	get_tree().create_timer(10.0).timeout.connect(_win_panel.hide)
 
 
 static func _fmt_time(t: float) -> String:

@@ -27,6 +27,8 @@ func _run() -> void:
 	for anim in ["Idle", "Walk", "Jog_Fwd", "Sprint", "Jump", "Crouch_Idle"]:
 		_check(player.has_animation(anim), "mannequin has %s" % anim)
 	_check(player.find_child("ClimberDresser", true, false) != null, "player mannequin is dressed (helmet, pack, harness)")
+	for bot: RivalBot in (_main.get_node("CombatWorld") as CombatWorld).bots:
+		bot.set_physics_process(false)  # rivals have their own test
 	_check(not _c.active and not player.climbing, "starts on foot, not climbing")
 	await _frames(30)
 	_check(player.is_on_floor(), "player stands on the ground")
@@ -129,14 +131,14 @@ func _run() -> void:
 	for i in 120 * 60:
 		await physics_frame
 		lowest = minf(lowest, _c.grip)
-		if _main.finished or not player.climbing and player.global_position.y < 0.1:
+		if "Start Wall" in _main.sent or not player.climbing and player.global_position.y < 0.1:
 			break
 		if not player.climbing and player.is_on_floor() and _c.grip_ratio() < 0.95:
 			player.debug_move = Vector2.ZERO  # rest on the ledge
 			rested = true
 		else:
 			player.debug_move = Vector2(clampf((_route_x(player) - player.global_position.x) * 4.0, -1.0, 1.0), -1.0)
-	_check(_main.finished, "climbs the route to the flag with real grip (y %.2f of %.2f, lowest grip %.0f, rested %s)" % [
+	_check("Start Wall" in _main.sent, "climbs the route to the flag with real grip (y %.2f of %.2f, lowest grip %.0f, rested %s)" % [
 		player.global_position.y, summit, lowest, rested])
 
 	if _failures.is_empty():

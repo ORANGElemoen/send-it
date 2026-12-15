@@ -1,11 +1,11 @@
 class_name PlayerCombat
 extends Node
-## Your combat inputs: G throws a rock, V swings the ice axe, T fires the
-## flare pistol. On the wall you need a free hand for the rock or the axe (hang
-## off one hand, or hold a hand button so that hand is off its hold). The pistol
-## needs a planted stance: on the ground, or standing on a ledge with no hands on.
-## Rocks and shots lock on to a rival in front of you; on the wall "in front"
-## means above you.
+## Your weapons: left click (or G) throws a rock, right click (or V) swings the
+## ice axe, T fires the flare pistol. On the wall, throwing or swinging takes a
+## hand off the rock for a moment, so it costs some grip. The pistol only works
+## standing up, on the ground or a ledge.
+## Rocks and shots lock on to a rival in front of you; on the wall, to the
+## nearest one in sight.
 
 signal rocks_changed(count: int)
 signal swung(hit: bool)
@@ -20,6 +20,7 @@ var ammo := 0
 var _throw_ready_at := 0.0
 var _axe_ready_at := 0.0
 var _gun_ready_at := 0.0
+var _refill_t := 0.0
 var _flash: Callable
 
 
@@ -28,24 +29,12 @@ func setup(rules: Combat, player_climber: Climber, ground_player: Player, flash:
 	climber = player_climber
 	player = ground_player
 	_flash = flash
-	rocks = combat.tuning.rocks_max
-	ammo = combat.tuning.gun_ammo
-	_register_input(&"throw_rock", KEY_G)
-	_register_input(&"axe_swing", KEY_V)
-	_register_input(&"fire_gun", KEY_T)
-
-
-func _register_input(action: StringName, key: Key) -> void:
-	if InputMap.has_action(action):
-		return
-	InputMap.add_action(action)
-	var ev := InputEventKey.new()
-	ev.physical_keycode = key
-	InputMap.action_add_event(action, ev)
+	rocks = int(combat.tuning.rocks_max)
+	ammo = int(combat.tuning.gun_ammo)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED or not player.input_enabled:
 		return
 	if event.is_action_pressed(&"throw_rock"):
 		throw_rock()
@@ -55,25 +44,23 @@ func _unhandled_input(event: InputEvent) -> void:
 		fire_gun()
 
 
-func _process(_delta: float) -> void:
-	# Pick up rocks (and, for the prototype, flares) back on the ground.
-	if not player.climbing and (rocks < combat.tuning.rocks_max or ammo < combat.tuning.gun_ammo):
-		rocks = combat.tuning.rocks_max
-		ammo = combat.tuning.gun_ammo
+func _physics_process(delta: float) -> void:
+	# Pick up rocks (and, for the prototype, flares) one by one on the ground.
+	if player == null or player.climbing or player.global_position.y > 0.5:
+		return
+	_refill_t += delta
+	if _refill_t < combat.tuning.refill_sec:
+		return
+	_refill_t = 0.0
+	ammo = mini(ammo + 1, int(combat.tuning.gun_ammo))
+	if rocks < int(combat.tuning.rocks_max):
+		rocks += 1
 		rocks_changed.emit(rocks)
 
 
-func has_free_hand() -> bool:
-	if not player.climbing:
-		return true
-	return climber.state == Climber.State.CLIMBING and (climber.hands_on() < 2 or climber.is_standing())
-
-
-## Ground, or standing on a ledge with both hands off: you can aim a gun.
+## Standing on the ground or a ledge: you can aim a gun.
 func is_planted() -> bool:
-	if not player.climbing:
-		return player.is_on_floor()
-	return climber.state == Climber.State.CLIMBING and climber.is_standing() and climber.hands_on() == 0
+	return not player.climbing and player.is_on_floor()
 
 
 ## Hitscan flare pistol. Returns true if it hit a rival.
@@ -81,7 +68,7 @@ func fire_gun() -> bool:
 	if combat.time < _gun_ready_at:
 		return false
 	if not is_planted():
-		_flash.call("Can't aim a gun while hanging: stand on a ledge or the ground", Color("f2c14e"))
+		_flash.call("You need both feet down to aim: stand on a ledge or the ground", Color("f2c14e"))
 		return false
 	if ammo <= 0:
 		_flash.call("Out of flares", Color("f2c14e"))
@@ -92,20 +79,24 @@ func fire_gun() -> bool:
 	var dir := _aim_dir()
 	var target := _lock_on(from, dir, combat.tuning.gun_range)
 	var hit := target != null and combat.hit(target, Combat.GUN, from)
-	var to := Combat.body_pos(target) if target != null else from + dir * combat.tuning.gun_range
+	var to := from + dir * combat.tuning.gun_range
+	if target != null:
+		to = Combat.body_pos(target)
+	else:
+		var wall := player.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1))
+		if not wall.is_empty():
+			to = wall["position"]
 	fired.emit(from, to, hit)
 	return hit
 
 
 func throw_rock() -> ThrownRock:
-	if combat.time < _throw_ready_at:
+	if combat.time < _throw_ready_at or climber.mantling:
 		return null
 	if rocks <= 0:
 		_flash.call("Out of rocks: walk on the ground to pick some up", Color("f2c14e"))
 		return null
-	if not has_free_hand():
-		_flash.call("Free a hand to throw", Color("f2c14e"))
-		return null
+	_pay_grip()
 	var from := _hand_pos()
 	var dir := _aim_dir()
 	var rock := ThrownRock.new()
@@ -116,7 +107,7 @@ func throw_rock() -> ThrownRock:
 		rock.velocity = Combat.aim_velocity(from, Combat.body_pos(target), combat.tuning.rock_speed, combat.tuning.rock_gravity)
 	else:
 		rock.velocity = dir * combat.tuning.rock_speed + Vector3.UP * 2.0
-	get_parent().add_child(rock)
+	add_child(rock)
 	rock.global_position = from
 	rocks -= 1
 	rocks_changed.emit(rocks)
@@ -126,20 +117,18 @@ func throw_rock() -> ThrownRock:
 
 ## Returns true if the swing connected with a rival.
 func swing_axe() -> bool:
-	if combat.time < _axe_ready_at:
-		return false
-	if not has_free_hand():
-		_flash.call("Free a hand to swing the axe", Color("f2c14e"))
+	if combat.time < _axe_ready_at or climber.mantling:
 		return false
 	_axe_ready_at = combat.time + combat.tuning.axe_cooldown_sec
-	var from := _body_pos()
+	_pay_grip()
+	var from := Combat.body_pos(climber)
 	var best: Climber = null
+	var best_d := combat.tuning.axe_reach
 	for c in combat.climbers():
-		if c == climber or not c.active:
-			continue
 		var d := from.distance_to(Combat.body_pos(c))
-		if d <= combat.tuning.axe_reach and (best == null or d < from.distance_to(Combat.body_pos(best))):
+		if c != climber and d <= best_d:
 			best = c
+			best_d = d
 	var hit := best != null and combat.hit(best, Combat.AXE, from)
 	if best == null:
 		_flash.call("Swing! (nobody in reach)", Color("fff3e0"))
@@ -147,40 +136,35 @@ func swing_axe() -> bool:
 	return hit
 
 
-func _body_pos() -> Vector3:
-	if player.climbing:
-		return Combat.body_pos(climber)
-	return player.global_position + Vector3(0, 1.1, 0)
+## Never knocks yourself off: the last bit of grip is yours to keep.
+func _pay_grip() -> void:
+	if player.climbing and not combat.tuning.infinite_grip:
+		climber.grip = maxf(climber.grip - combat.tuning.wall_attack_cost, minf(climber.grip, 1.0))
 
 
 func _hand_pos() -> Vector3:
-	if player.climbing:
-		return Combat.body_pos(climber) + Vector3(0, 0.45, 0.12)
-	return player.global_position + Vector3(0, 1.5, 0)
+	var out := climber.normal * 0.15 if player.climbing else Vector3.ZERO
+	return Combat.body_pos(climber) + Vector3.UP * 0.45 + out
 
 
 func _aim_dir() -> Vector3:
-	if player.climbing:
-		return Vector3.UP
-	var cam := get_viewport().get_camera_3d()
-	if cam == null:
-		return Vector3.FORWARD
-	return -cam.global_transform.basis.z
+	var cam := player.get_viewport().get_camera_3d()
+	if player.climbing or cam == null:
+		return Vector3.UP if player.climbing else Vector3.FORWARD
+	return -cam.global_basis.z
 
 
-## A rival within range inside the aim-assist cone, nearest to the aim line.
+## On foot: the visible rival nearest to the aim line, inside the aim-assist
+## cone. On the wall: the nearest visible rival.
 func _lock_on(from: Vector3, dir: Vector3, max_range: float) -> Climber:
 	var best: Climber = null
-	var cone := combat.tuning.wall_aim_assist_deg if player.climbing else combat.tuning.aim_assist_deg
-	var best_angle := deg_to_rad(cone)
+	var best_score := INF if player.climbing else deg_to_rad(combat.tuning.aim_assist_deg)
 	for c in combat.climbers():
-		if c == climber or not c.active:
+		if c == climber:
 			continue
 		var to := Combat.body_pos(c) - from
-		if to.length() > max_range:
-			continue
-		var angle := dir.angle_to(to)
-		if angle <= best_angle:
-			best_angle = angle
+		var score := to.length() if player.climbing else dir.angle_to(to)
+		if to.length() <= max_range and score <= best_score and Combat.can_see(player, from, Combat.body_pos(c)):
 			best = c
+			best_score = score
 	return best

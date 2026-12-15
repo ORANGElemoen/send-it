@@ -18,6 +18,13 @@ const LOOPING: Array[String] = ["Idle", "Walk", "Jog_Fwd", "Sprint", "Jump", "Cr
 @export var tuning: Tuning
 @export var climber_path: NodePath
 @export var camera_rig_path: NodePath
+## An AI rival: ignores the keyboard and goes where debug_move says.
+@export var is_bot := false
+## Outfit. Empty means the player's current one.
+@export var look: ClimberLook
+
+## Characters live on their own physics layer, so nobody climbs on anybody.
+const BODY_LAYER := 4
 
 ## True while on a wall or pulling up onto a ledge.
 var climbing: bool:
@@ -48,7 +55,10 @@ func _ready() -> void:
 	_climber.player = self
 	if tuning == null:
 		tuning = _climber.tuning
-	_camera_rig = get_node_or_null(camera_rig_path)
+	if not camera_rig_path.is_empty():
+		_camera_rig = get_node_or_null(camera_rig_path)
+	collision_layer = BODY_LAYER
+	collision_mask = 1
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.3
@@ -58,7 +68,7 @@ func _ready() -> void:
 	add_child(shape)
 	_model = MODEL_SCENE.instantiate()
 	add_child(_model)
-	ClimberDresser.dress(_model)
+	ClimberDresser.dress(_model, look)
 	_model.rotation.y = PI  # face the wall at the start
 	_anim = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	# Godot's importer strips the "_Loop" suffix from these clip names and
@@ -96,6 +106,13 @@ func jump() -> void:
 		_play("Jump_Start", 0.05)
 
 
+## Knocked back by a hit while on foot.
+func stagger(push: Vector3) -> void:
+	push.y = 0.0
+	velocity += push.normalized() * tuning.stagger_push + Vector3.UP * 1.5
+	_stun_left = maxf(_stun_left, tuning.stagger_time)
+
+
 ## Moves the body at once, while the model catches up over a few frames.
 func move_smoothly(to: Vector3) -> void:
 	var drawn := _model.global_position
@@ -116,7 +133,7 @@ func left_wall(launch: Vector3) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _can_control():
+	if is_bot or not _can_control():
 		return
 	if event.is_action_pressed(&"jump"):
 		jump()
@@ -143,13 +160,13 @@ func _tick(delta: float) -> void:
 	# Settle the model back over the feet after climbing.
 	_model.position = _model.position.lerp(Vector3.ZERO, 1.0 - exp(-12.0 * delta))
 	var input := _move_input() if _stun_left <= 0.0 else Vector2.ZERO
-	crouching = Input.is_action_pressed(&"crouch") and debug_move == Vector2.INF and is_on_floor()
+	crouching = _held(&"crouch") and is_on_floor()
 	var speed := tuning.ground_jog_speed
 	if crouching:
 		speed = tuning.ground_crouch_speed
-	elif Input.is_action_pressed(&"walk_slow"):
+	elif _held(&"walk_slow"):
 		speed = tuning.ground_walk_speed
-	elif Input.is_action_pressed(&"sprint"):
+	elif _held(&"sprint"):
 		speed = tuning.ground_sprint_speed
 	var yaw := _camera_rig.yaw if _camera_rig != null else 0.0
 	var dir := Vector3(input.x, 0, input.y).rotated(Vector3.UP, yaw)
@@ -167,6 +184,7 @@ func _tick(delta: float) -> void:
 	move_and_slide()
 	if is_on_floor():
 		_climber.rest(delta)
+		_climber.take_loot()
 		_check_landing()
 		_fall_top = global_position.y
 	else:
@@ -232,6 +250,10 @@ func _move_input() -> Vector2:
 	if not _can_control():
 		return Vector2.ZERO
 	return Vector2(Input.get_axis(&"walk_left", &"walk_right"), Input.get_axis(&"move_forward", &"move_back"))
+
+
+func _held(action: StringName) -> bool:
+	return debug_move == Vector2.INF and _can_control() and Input.is_action_pressed(action)
 
 
 func _can_control() -> bool:

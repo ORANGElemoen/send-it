@@ -16,6 +16,8 @@ var _check_t := 0.0
 var _banner: Label
 var _sub: Label
 var _banner_t := 0.0
+## Floating name and distance of each stage, so you can find your way on foot.
+var _pointers: Dictionary[MapStage, Label3D] = {}
 
 
 func _ready() -> void:
@@ -25,6 +27,7 @@ func _ready() -> void:
 	if _player != null:
 		_start = _player.global_position
 	_build_banner()
+	_build_pointers()
 
 
 func stages() -> Array[MapStage]:
@@ -89,6 +92,7 @@ func _process(delta: float) -> void:
 	_check_t -= delta
 	if _check_t <= 0.0:
 		_check_t = 0.3
+		_update_pointers()
 		var s := stage_at(_player.global_position)
 		if s != _current:
 			_current = s
@@ -101,6 +105,29 @@ func _process(delta: float) -> void:
 	var a := clampf(_banner_t, 0.0, 1.0)
 	_banner.modulate.a = a
 	_sub.modulate.a = a
+
+
+func _build_pointers() -> void:
+	for s in stages():
+		var l := Label3D.new()
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.fixed_size = true
+		l.no_depth_test = true
+		l.pixel_size = 0.0007
+		l.font_size = 40
+		l.outline_size = 12
+		l.modulate = Color("fff3e0")
+		l.outline_modulate = Color("5a2e1a")
+		add_child(l)
+		l.global_position = s.global_position + Vector3.UP * 9.0
+		_pointers[s] = l
+
+
+func _update_pointers() -> void:
+	for s in _pointers:
+		var d := Vector2(_player.global_position.x - s.global_position.x, _player.global_position.z - s.global_position.z).length()
+		_pointers[s].visible = d > s.radius + 4.0 and not _player.climbing
+		_pointers[s].text = "%s\n%d m" % [s.stage_name, roundi(d)]
 
 
 func _build_banner() -> void:

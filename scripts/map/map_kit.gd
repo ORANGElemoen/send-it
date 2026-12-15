@@ -113,6 +113,7 @@ static func prop(parent: Node3D, model: String, pos: Vector3, rot_y: float, scl:
 			cs.height = 4.0 * scl.y
 			shape.shape = cs
 			shape.position = Vector3(0, 2.0 * scl.y, 0)
+			body.add_to_group(Climber.NO_CLIMB)
 		body.add_child(shape)
 		body.position = pos
 		body.rotation.y = rot_y
@@ -186,22 +187,33 @@ static func flag(parent: Node3D, pos: Vector3, col: Color, height: float = 3.0) 
 	(banner.material_override as StandardMaterial3D).emission_energy_multiplier = 0.3
 
 
-## A spot where loot will spawn. For now it shows a glowing supply crate; the
-## loot system can find every spot in the "loot_spots" group.
-## tier: 1 common, 2 good, 3 rare (bigger and brighter).
+## Loot by tier: [name, weight in kg, value in $].
+const LOOT := {
+	1: [["Energy bars", 1.0, 30], ["Chalk block", 0.5, 25], ["Canned food", 2.0, 40], ["Batteries", 1.0, 35]],
+	2: [["Climbing rope", 4.0, 120], ["Binoculars", 1.5, 100], ["First aid kit", 2.0, 110]],
+	3: [["Gold nugget", 3.0, 400], ["Lost drone", 5.0, 350]],
+}
+
+
+## A spot with loot to pick up, in the "loot_spots" group.
+## tier: 1 common, 2 good, 3 rare.
 static func loot_spot(parent: Node3D, pos: Vector3, tier: int) -> Marker3D:
 	var spot := Marker3D.new()
 	spot.position = pos
 	spot.set_meta("tier", tier)
 	spot.add_to_group("loot_spots")
 	parent.add_child(spot)
-	var s := 0.35 + tier * 0.1
-	var crate := box(spot, Vector3(s * 1.4, s, s), Vector3(0, s * 0.5, 0), Color("c0763c"), 0.3, false)
-	var mat := crate.material_override as StandardMaterial3D
-	mat.emission_enabled = true
-	mat.emission = Color("f2c14e")
-	mat.emission_energy_multiplier = 0.25 + tier * 0.2
-	box(spot, Vector3(s * 1.45, 0.05, s * 1.05), Vector3(0, s * 0.75, 0), Color("f2c14e"), 0.3, false)
+	if Engine.is_editor_hint():
+		return spot
+	var items: Array = LOOT[tier]
+	var item: Array = items[absi(hash(pos)) % items.size()]
+	var loot := LootCache.new()
+	loot.item_name = item[0]
+	loot.weight_kg = item[1]
+	loot.value = item[2]
+	loot.position = Vector3(0, 0.3, 0)
+	loot.scale = Vector3.ONE * (1.4 + tier * 0.4)
+	spot.add_child(loot)
 	return spot
 
 

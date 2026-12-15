@@ -1,137 +1,150 @@
 class_name RivalBot
 extends Node
-## Drives an AI rival Climber with the same limb moves a player makes
-## (lift, aim, place), races up the route, and throws rocks down at you when
-## you climb below it. Every throw is telegraphed with a "ROCK!" warning.
+## Drives an AI rival: a Player like yours, steered instead of controlled. It
+## waits at the foot of its route, races you up when you come near, and throws
+## rocks down when you climb below it. Every throw is telegraphed with "ROCK!".
+## Once it has topped out and you've gone far away, it goes back to the start.
 
 signal summited
 signal threw_rock
 
-const ORDER: Array[int] = [Climber.Limb.RIGHT_HAND, Climber.Limb.LEFT_HAND, Climber.Limb.RIGHT_FOOT, Climber.Limb.LEFT_FOOT]
-const PLACE_DELAY := 0.12
-
 var climber: Climber
+var body: Player
 var target: Climber
 var combat: Combat
-var summit_height := 12.2
 var started := false
 var finished := false
 
-var _move_timer := 0.0
-var _place_timer := -1.0
-var _aim_point := Vector2.ZERO
-var _next_limb := 0
+## The route: the point on the floor at its foot, the way the wall faces, and
+## how high the top is.
+var foot := Vector3.ZERO
+var out := Vector3.BACK
+var height := 14.0
+
+var _start_timer := 0.0
 var _throw_timer := 0.0
 var _warn_timer := -1.0
-var _start_timer := 0.0
+var _resting := false
 var _label: Label3D
 
 
-func setup(rival: Climber, player_climber: Climber, rules: Combat, summit: float) -> void:
+func setup(rival: Climber, player_climber: Climber, rules: Combat, route_foot: Vector3, route_out: Vector3, route_height: float) -> void:
 	climber = rival
+	body = rival.player
 	target = player_climber
 	combat = rules
-	summit_height = summit
+	foot = route_foot
+	out = route_out
+	height = route_height
 	_label = Label3D.new()
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_label.font_size = 28
 	_label.outline_size = 8
 	_label.pixel_size = 0.005
-	_label.no_depth_test = true
-	climber.add_child(_label)
-	climber.landed.connect(func(_m: float, _h: bool) -> void: _move_timer = -combat.tuning.fall_grace_sec)
+	_label.position = Vector3(0, 2.2, 0)
+	body.add_child(_label)
+	reset()
 
 
-func _tuning() -> Tuning:
-	return combat.tuning
+## Back to the foot of the route, waiting for you.
+func reset() -> void:
+	if climber.active:
+		climber.let_go()
+	var side := Vector3.UP.cross(out)
+	body.global_position = foot + out * 2.0 + side * 1.6 + Vector3.UP * 0.05
+	body.velocity = Vector3.ZERO
+	body.debug_move = Vector2.ZERO
+	climber.grip = climber.tuning.max_grip
+	started = false
+	finished = false
+	_start_timer = 0.0
+	_warn_timer = -1.0
 
 
 func _physics_process(delta: float) -> void:
 	if climber == null:
 		return
 	_update_label()
+	body.debug_move = Vector2.ZERO
+	var away := _flat_distance(target.player.global_position, foot)
 	if not started:
+		if away > combat.tuning.rival_wake_range:
+			_start_timer = 0.0
+			return
 		_start_timer += delta
-		if _start_timer >= _tuning().rival_start_delay or target.active:
-			started = true
+		started = _start_timer >= combat.tuning.rival_start_delay or target.active
 		return
-	if finished or climber.state != Climber.State.CLIMBING:
-		_place_timer = -1.0
-		_warn_timer = -1.0
+	if away > combat.tuning.rival_wake_range * 2.0:
+		reset()
 		return
-	if climber.torso.y >= summit_height:
+	if finished:
+		return
+	if not body.climbing and body.is_on_floor() and body.global_position.y > height - 0.3:
 		finished = true
 		summited.emit()
 		return
 	_update_throw(delta)
-	if _warn_timer >= 0.0:
-		return  # winding up a throw, not climbing
-	if _place_timer >= 0.0:
-		climber.set_aim(_aim_point)
-		_place_timer -= delta
-		if _place_timer < 0.0:
-			climber.place_limb(climber.active_limb)
-		return
-	_move_timer += delta
-	if _move_timer >= _tuning().rival_move_interval:
-		_move_timer = 0.0
-		_try_move()
+	if _warn_timer < 0.0:
+		body.debug_move = _steer()
 
 
-func _try_move() -> void:
-	for attempt in ORDER.size():
-		var limb: int = ORDER[_next_limb]
-		_next_limb = (_next_limb + 1) % ORDER.size()
-		var hold := _best_hold(limb)
-		if hold == null:
-			continue
-		_aim_point = Vector2(hold.global_position.x, hold.global_position.y)
-		climber.lift_limb(limb)
-		climber.set_aim(_aim_point)
-		_place_timer = PLACE_DELAY
-		return
+func _steer() -> Vector2:
+	var side := Vector3.UP.cross(out)
+	var pos := body.global_position
+	var across := clampf((_route_x() - (pos - foot).dot(side)) * 3.0, -1.0, 1.0)
+	if body.climbing:
+		return Vector2(across, -1.0)
+	var move: Vector3
+	if pos.y > 0.5:
+		# On a rest ledge: wait for the grip to come back, then carry on.
+		if climber.grip_ratio() < 0.6:
+			_resting = true
+		elif climber.grip_ratio() > 0.95:
+			_resting = false
+		if _resting:
+			return Vector2.ZERO
+		move = -out + side * across * 0.3
+	elif _flat_distance(pos, foot) > 1.5:
+		move = foot + out * 0.5 - pos
+	else:
+		move = -out
+	move.y = 0.0
+	move = move.normalized()
+	return Vector2(move.x, move.z)  # without a camera, this is in world space
 
 
-## Highest hold this limb can reach, like the smoke-test bot.
-func _best_hold(limb: int) -> Hold:
-	var c := climber
-	if c.is_hand(limb) and c.hands_on() == 1 and c.hold_of(limb) != null and not c.is_standing():
-		return null  # never let go of the only hand
-	var root := c.root_of(limb)
-	var best: Hold = null
+## Where the hand holds just above are, along the wall from the foot.
+func _route_x() -> float:
+	var side := Vector3.UP.cross(out)
+	var sum := 0.0
+	var count := 0
 	for node in get_tree().get_nodes_in_group("holds"):
 		var h := node as Hold
-		var p := Vector2(h.global_position.x, h.global_position.y)
-		if c.is_hand(limb) and not h.for_hands():
-			continue
-		if not c.is_hand(limb) and (p.y > root.y - 0.05 or h.for_hands() and h.type != Hold.Type.JUG):
-			continue
-		if p.distance_to(root) > c.reach_of(limb) * 0.95:
-			continue
-		if best == null or p.y > best.global_position.y:
-			best = h
-	if best != null and c.hold_of(limb) == best:
-		return null
-	return best
+		var v := h.global_position - foot
+		if h.for_hands() and absf(v.dot(out)) < 0.6 and absf(v.dot(side)) < 1.1 \
+				and absf(v.y - body.global_position.y - 2.0) < 0.6:
+			sum += v.dot(side)
+			count += 1
+	return sum / count if count > 0 else 0.0
 
 
 func can_see_target() -> bool:
-	if not target.active or combat.protected_reason(target) != "":
+	if not climber.active or climber.mantling or not target.active or combat.protected_reason(target) != "":
 		return false
-	var d := target.torso - climber.torso
-	return d.y < -0.8 and d.y > -_tuning().rival_throw_range and absf(d.x) < 2.5
+	var d := Combat.body_pos(target) - Combat.body_pos(climber)
+	return d.y < -0.8 and d.length() < combat.tuning.rival_throw_range \
+		and Combat.can_see(body, Combat.body_pos(climber), Combat.body_pos(target))
 
 
 func _update_throw(delta: float) -> void:
 	if _warn_timer >= 0.0:
 		_warn_timer -= delta
-		if _warn_timer < 0.0:
+		if _warn_timer < 0.0 and can_see_target():
 			throw_at(target)
 		return
 	_throw_timer -= delta
-	if _throw_timer <= 0.0 and can_see_target() and climber.active_limb < 0:
-		_warn_timer = _tuning().rival_warn_sec
-		_throw_timer = _tuning().rival_throw_cooldown
+	if _throw_timer <= 0.0 and can_see_target():
+		_warn_timer = combat.tuning.rival_warn_sec
+		_throw_timer = combat.tuning.rival_throw_cooldown
 
 
 ## Throws a rock at a climber right now (also used by tests).
@@ -139,22 +152,24 @@ func throw_at(who: Climber) -> ThrownRock:
 	var rock := ThrownRock.new()
 	rock.combat = combat
 	rock.thrower = climber
-	var from := Combat.body_pos(climber) + Vector3(0, -0.3, 0.15)
-	rock.velocity = Combat.aim_velocity(from, Combat.body_pos(who), _tuning().rock_speed, _tuning().rock_gravity)
-	climber.get_parent().add_child(rock)
+	var from := Combat.body_pos(climber) + climber.normal * 0.15
+	rock.velocity = Combat.aim_velocity(from, Combat.body_pos(who), combat.tuning.rock_speed, combat.tuning.rock_gravity)
+	add_child(rock)
 	rock.global_position = from
 	threw_rock.emit()
 	return rock
 
 
 func _update_label() -> void:
-	_label.position = Combat.body_pos(climber) + Vector3(0, 0.75, 0.1)
 	if _warn_timer >= 0.0:
 		_label.text = "ROCK!"
 		_label.modulate = Color("ff6b3d")
-		_label.font_size = 56
+		_label.font_size = 80
 		return
-	_label.font_size = 28
+	_label.font_size = 36
 	_label.modulate = Color("fff3e0")
-	var grip := "L %d%%  R %d%%" % [roundi(climber.grip_ratio(0) * 100.0), roundi(climber.grip_ratio(1) * 100.0)]
-	_label.text = "RIVAL\n" + ("Sent it!" if finished else grip)
+	_label.text = "RIVAL\n" + ("Sent it!" if finished else "grip %d%%" % roundi(climber.grip_ratio() * 100.0))
+
+
+static func _flat_distance(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
