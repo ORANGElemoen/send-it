@@ -1,0 +1,199 @@
+extends Node
+## Autoload "Vitals": health and stamina, and how they work with grip and pack weight.
+##
+## Grip (on the Climber) is your forearms: seconds. Stamina is your legs and lungs:
+## about a minute. Health is your body: the whole expedition.
+## - Pack weight drains stamina faster and, over heavy_pack_kg, stops sprinting.
+## - Low stamina caps how much grip you can get back.
+## - Low health (injured) halves stamina regen and lowers the grip cap further.
+## - Hard landings hurt. Combat on the ground calls damage(); on a wall, hits drain grip.
+##
+## Call bind(player, climber) once in any scene with a player. Vitals doesn't change
+## the climbing code: it writes Climber.carried_weight from the pack, caps Climber.grip,
+## and sets Player.can_sprint / can_jump.
+
+signal health_changed(health: float, max_health: float)
+signal stamina_changed(stamina: float, max_stamina: float)
+signal damaged(amount: float, source: String)
+signal downed
+signal exhausted_changed(exhausted: bool)
+
+var tuning: Tuning = preload("res://tuning/tuning.tres")
+var health := 100.0
+var stamina := 100.0
+var exhausted := false
+var is_downed := false
+
+var player: Player
+var climber: Climber
+var _since_effort := 99.0
+
+
+func _ready() -> void:
+	# Run after the player and climber each physics frame, so the grip cap wins.
+	process_physics_priority = 100
+	reset()
+
+
+func bind(p: Player, c: Climber) -> void:
+	player = p
+	climber = c
+	if c.tuning != null:
+		tuning = c.tuning
+	is_downed = false
+	if health <= 0.0:
+		reset()
+	p.landed.connect(_on_landed)
+	if p.has_signal(&"jumped"):
+		p.jumped.connect(_on_jumped)
+	c.loot_picked.connect(_on_loot_picked)
+	_sync_climber()
+
+
+## Full health and stamina, e.g. after waking up at Base Camp.
+func reset() -> void:
+	health = tuning.max_health
+	stamina = tuning.max_stamina
+	exhausted = false
+	is_downed = false
+	health_changed.emit(health, tuning.max_health)
+	stamina_changed.emit(stamina, tuning.max_stamina)
+
+
+func health_ratio() -> float:
+	return clampf(health / tuning.max_health, 0.0, 1.0)
+
+
+func stamina_ratio() -> float:
+	return clampf(stamina / tuning.max_stamina, 0.0, 1.0)
+
+
+func is_injured() -> bool:
+	return health_ratio() < tuning.injured_below
+
+
+func is_heavy() -> bool:
+	return Inventory.carried_weight() >= tuning.heavy_pack_kg
+
+
+## The most grip you can have right now, as a share of max grip.
+func grip_cap() -> float:
+	var cap := lerpf(tuning.grip_cap_at_zero_stamina, 1.0, stamina_ratio())
+	if is_injured():
+		cap *= tuning.injured_grip_cap
+	return cap
+
+
+func damage(amount: float, source: String = "") -> void:
+	if is_downed or amount <= 0.0 or tuning.god_mode:
+		return
+	health = maxf(health - amount, 0.0)
+	damaged.emit(amount, source)
+	health_changed.emit(health, tuning.max_health)
+	if health <= 0.0:
+		is_downed = true
+		downed.emit()
+
+
+func heal(amount: float) -> void:
+	if is_downed:
+		return
+	health = minf(health + amount, tuning.max_health)
+	health_changed.emit(health, tuning.max_health)
+
+
+func restore_stamina(amount: float) -> void:
+	_set_stamina(stamina + amount)
+
+
+func spend_stamina(amount: float) -> void:
+	_since_effort = 0.0
+	_set_stamina(stamina - amount)
+
+
+## Effect of using an item (ItemDB "use"). Returns false if it would do nothing.
+func apply_item(use: String) -> bool:
+	match use:
+		"grip":
+			if not is_instance_valid(climber) or climber.grip >= climber.tuning.max_grip * grip_cap() - 0.5:
+				return false
+			climber.grip = minf(climber.grip + tuning.chalk_grip, climber.tuning.max_grip)
+		"stamina":
+			if stamina >= tuning.max_stamina - 0.5:
+				return false
+			restore_stamina(tuning.energy_bar_stamina)
+		"stamina_small":
+			if stamina >= tuning.max_stamina - 0.5:
+				return false
+			restore_stamina(tuning.water_stamina)
+		"heal_small":
+			if health >= tuning.max_health - 0.5:
+				return false
+			heal(tuning.bandage_heal)
+		"heal_big":
+			if health >= tuning.max_health - 0.5:
+				return false
+			heal(tuning.first_aid_heal)
+		_:
+			return false
+	return true
+
+
+func _physics_process(delta: float) -> void:
+	if not is_instance_valid(player) or not is_instance_valid(climber):
+		return
+	_sync_climber()
+	# Exhausted at zero, until stamina is back above the threshold.
+	var was := exhausted
+	if stamina <= 0.0:
+		exhausted = true
+	elif stamina >= tuning.max_stamina * tuning.exhausted_until:
+		exhausted = false
+	if was != exhausted:
+		exhausted_changed.emit(exhausted)
+	_since_effort += delta
+	var load := 1.0 + Inventory.carried_weight() * tuning.stamina_per_kg
+	var on_floor := player.is_on_floor() and not player.climbing
+	var speed := Vector2(player.velocity.x, player.velocity.z).length()
+	var sprinting := on_floor and speed > (tuning.ground_jog_speed + tuning.ground_sprint_speed) * 0.5
+	if sprinting:
+		spend_stamina(tuning.sprint_stamina_per_sec * load * delta)
+	elif player.climbing and not climber.mantling:
+		var moving := climber.velocity.length() > 0.15 or climber.is_leaping()
+		var drain := tuning.climb_stamina_per_sec * load * (1.0 if moving else tuning.hang_drain_share)
+		spend_stamina(drain * delta)
+	elif on_floor and _since_effort > tuning.stamina_regen_delay:
+		var regen := tuning.stamina_regen_per_sec * (tuning.injured_regen_share if is_injured() else 1.0)
+		_set_stamina(stamina + regen * delta)
+	player.can_sprint = not exhausted and not is_heavy()
+	player.can_jump = not exhausted
+	# Low stamina and injuries cap grip.
+	if not climber.tuning.infinite_grip:
+		climber.grip = minf(climber.grip, climber.tuning.max_grip * grip_cap())
+
+
+func _sync_climber() -> void:
+	climber.carried_weight = Inventory.carried_weight()
+	climber.carried_value = Inventory.carried_value()
+
+
+func _set_stamina(v: float) -> void:
+	var nv := clampf(v, 0.0, tuning.max_stamina)
+	if not is_equal_approx(nv, stamina):
+		stamina = nv
+		stamina_changed.emit(stamina, tuning.max_stamina)
+
+
+func _on_landed(fall_m: float, _hard: bool) -> void:
+	var over := fall_m - tuning.fall_damage_from_m
+	if over > 0.0:
+		damage(over * tuning.fall_damage_per_m, "fall")
+
+
+func _on_jumped() -> void:
+	spend_stamina(tuning.jump_stamina)
+
+
+func _on_loot_picked(item_name: String, weight_kg: float, loot_value: int) -> void:
+	Inventory.add_loot(item_name, weight_kg, loot_value)
+	_sync_climber()

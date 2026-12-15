@@ -92,6 +92,8 @@ func _process(_delta: float) -> void:
 func _on_hit(target: Climber, kind: StringName, slipped: bool) -> void:
 	_puff(Combat.body_pos(target) + Vector3(0, 0.3, 0), ORANGE if kind == Combat.AXE else Color("c9a27e"))
 	var you := target == _climber
+	if you and not target.active:
+		Vitals.damage(combat.tuning.ground_hit_damage, kind)
 	if slipped:
 		_hud.flash("You got knocked off!" if you else "Rival knocked off the wall!", ORANGE)
 		return
@@ -137,7 +139,7 @@ func _build_info() -> void:
 	_info.add_theme_color_override("font_color", CREAM)
 	_info.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	_info.add_theme_constant_override("outline_size", 6)
-	_info.position = Vector2(24, 20)
+	_info.position = Vector2(24, 168)
 	layer.add_child(_info)
 
 

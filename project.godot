@@ -20,6 +20,9 @@ config/icon="res://icon.svg"
 
 Game="*res://scripts/game.gd"
 Quests="*res://scripts/base_camp/quest_log.gd"
+Wallet="*res://scripts/systems/wallet.gd"
+Vitals="*res://scripts/systems/vitals.gd"
+Inventory="*res://scripts/systems/inventory.gd"
 
 [display]
 

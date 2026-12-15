@@ -27,7 +27,7 @@ const QUESTS := {
 	&"first_send": {
 		"title": "First Send",
 		"giver": &"mags",
-		"text": "Take the shuttle to the canyon and top out any route, like the Start Wall with the flag.",
+		"text": "Take the shuttle to the canyon and top out any wall.",
 		"type": "send", "area": "canyon", "min_difficulty": 0,
 		"reward_money": 150, "reward_items": {&"chalk": 2},
 		"requires": &"warm_up",
@@ -42,7 +42,7 @@ const QUESTS := {
 	&"pack_mule": {
 		"title": "Pack Mule",
 		"giver": &"mags",
-		"text": "Carry out loot worth $300 or more in one run: top out the Extraction Tower with it.",
+		"text": "Carry out loot worth 300 Bolts or more in a single run.",
 		"type": "extract", "min_value": 300,
 		"reward_money": 200,
 		"requires": &"first_send",
@@ -50,7 +50,7 @@ const QUESTS := {
 	&"black_diamond": {
 		"title": "Black Diamond",
 		"giver": &"mags",
-		"text": "Send a black diamond route (V5 or harder). The Extraction Tower is V6.",
+		"text": "Send a black diamond route (V5 or harder).",
 		"type": "send", "area": "", "min_difficulty": 5,
 		"reward_money": 400,
 		"requires": &"first_send",
@@ -140,7 +140,7 @@ func turn_in(id: StringName) -> String:
 			return ""
 	var reward: int = q.get("reward_money", 0)
 	EconomyLink.add_money(reward)
-	var parts: PackedStringArray = ["$%d" % reward]
+	var parts: PackedStringArray = ["%d Bolts" % reward]
 	var items: Dictionary = q.get("reward_items", {})
 	for item: StringName in items:
 		EconomyLink.add_item(item, items[item])

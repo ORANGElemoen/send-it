@@ -15,6 +15,10 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	# Never touch the real save: use a fresh test profile.
+	var inv: Node = root.get_node("Inventory")
+	inv.profile_path = "user://test_profile.cfg"
+	inv.reset_profile()
 	_main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_main)
 	await _frames(10)
@@ -27,7 +31,7 @@ func _run() -> void:
 	for anim in ["Idle", "Walk", "Jog_Fwd", "Sprint", "Jump", "Crouch_Idle"]:
 		_check(player.has_animation(anim), "mannequin has %s" % anim)
 	_check(player.find_child("ClimberDresser", true, false) != null, "player mannequin is dressed (helmet, pack, harness)")
-	for bot: RivalBot in (_main.get_node("CombatWorld") as CombatWorld).bots:
+	for bot: RivalBot in _main.get_node("CombatWorld").bots:
 		bot.set_physics_process(false)  # rivals have their own test
 	_check(not _c.active and not player.climbing, "starts on foot, not climbing")
 	await _frames(30)

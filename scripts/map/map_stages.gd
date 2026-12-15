@@ -60,8 +60,7 @@ func teleport(index: int) -> void:
 	if index >= 0 and index < list.size():
 		target = list[index].spawn_point()
 		facing = list[index].global_rotation.y
-	_player.global_position = target
-	_player.velocity = Vector3.ZERO
+	_player.teleport(target)
 	var rig := get_node_or_null(camera_rig_path)
 	if rig != null and "yaw" in rig:
 		rig.set("yaw", facing)
@@ -75,8 +74,7 @@ func teleport_summit() -> void:
 	for s in stages():
 		if s.has_method("summit_point"):
 			_summit_preview = true
-			_player.global_position = s.call("summit_point")
-			_player.velocity = Vector3.ZERO
+			_player.teleport(s.call("summit_point"))
 
 
 ## True when pos is standing on top of an extraction route (and didn't get

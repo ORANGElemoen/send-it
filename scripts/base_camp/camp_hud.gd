@@ -3,7 +3,7 @@ extends CanvasLayer
 ## Base Camp's on-screen info: money, quest tracker, "press E" prompt,
 ## controls and a grip ring for the practice boulder.
 
-const HINT := "WASD move   Shift sprint   Space jump   Mouse look   E talk\n" \
+const HINT := "WASD move   Shift sprint   Space jump   Mouse look   E talk   I inventory\n" \
 	+ "Climb the Camp Boulder behind the fire, or talk to Dusty at the van to ride to the canyon\n" \
 	+ "R restart camp   Esc free the mouse"
 
@@ -62,7 +62,7 @@ func _ready() -> void:
 
 
 func update_info(money: int, quest_lines: PackedStringArray, climbing: bool) -> void:
-	_money.text = "$ %d" % money
+	_money.text = "%d Bolts" % money
 	if quest_lines.is_empty():
 		_quests.text = "No quests yet. Old Mags at the route board has work."
 	else:

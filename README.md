@@ -5,9 +5,8 @@ sandstone canyon. Loot gear and valuables, climb dangerous routes, and send the 
 route before rival climbers do.
 
 Status: **prototype**. Start in **Base Camp**, the safe hub: talk to people, take quests,
-trade and gamble, then ride the shuttle out. In the canyon: one open canyon with five places to visit on foot, loot
+trade and gamble, then ride the van to one open canyon with five places to visit on foot, loot
 to grab, rivals to race and fight, and a 30 m tower to climb to extract.
-Press B to ride back to camp (extract first, or you lose your loot).
 Design: [`docs/gdd.md`](docs/gdd.md). Pitch: [`docs/pitch.md`](docs/pitch.md).
 
 ## Play it
@@ -22,7 +21,7 @@ Design: [`docs/gdd.md`](docs/gdd.md). Pitch: [`docs/pitch.md`](docs/pitch.md).
 | Pick an answer | Click it, or press its number (1, 2, 3...) |
 | Stop talking | Esc |
 | Ride to the canyon | Talk to Dusty by the van, pick "Let's go" |
-| Ride back to camp | B (extract first, or you lose your loot) |
+| Ride back to camp | B, after topping out in the canyon |
 
 ## Controls on the ground
 | Action | Control |
@@ -52,6 +51,14 @@ Design: [`docs/gdd.md`](docs/gdd.md). Pitch: [`docs/pitch.md`](docs/pitch.md).
 | Ice axe (ground or wall) | Right click |
 | Flare pistol (standing only) | F |
 
+## Run and inventory
+| Action | Control |
+|---|---|
+| Talk (Base Camp) | E |
+| Inventory: pack, pouch, stash | I |
+| Quick chalk / quick heal | Q / H |
+| Ride back to camp after extracting | B |
+
 ## How climbing works
 - Hands and feet find holds by themselves. You choose the way up.
 - The **grip ring** beside the character drains while you climb, slowly on good holds and
@@ -78,6 +85,7 @@ Character and animations: Universal Animation Library by Quaternius (CC0). See `
 ## Tests
 ```
 godot --headless --path . --script res://tests/smoke_test.gd
-godot --headless --path . --script res://tests/base_camp_test.gd
 godot --headless --path . --script res://tests/combat_test.gd
+godot --headless --path . --script res://tests/base_camp_test.gd
+godot --headless --path . --script res://tests/systems_test.gd
 ```

@@ -29,7 +29,7 @@ func _ready() -> void:
 	_mesh.material_override = mat
 	add_child(_mesh)
 	_label = Label3D.new()
-	_label.text = "%s  %d kg" % [item_name, int(weight_kg)]
+	_label.text = _title()
 	_label.pixel_size = 0.0025
 	_label.font_size = 48
 	_label.outline_size = 12
@@ -42,4 +42,20 @@ func _process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
 	_t += delta
+	# The climber only takes loot in the "loot" group: leave it on the wall if the pack is full.
+	var inv := get_node_or_null(^"/root/Inventory")
+	if inv != null:
+		var loot := ItemDB.from_loot(item_name, weight_kg, value)
+		var fits: bool = inv.pack_has_room_for(loot.id, int(loot.count))
+		if fits != is_in_group(&"loot"):
+			if fits:
+				add_to_group(&"loot")
+			else:
+				remove_from_group(&"loot")
+			_label.modulate = Color.WHITE if fits else Color(1, 0.5, 0.4)
+			_label.text = _title() + ("" if fits else "\n(pack full)")
 	_mesh.rotation.y = sin(_t * 1.5) * 0.4
+
+
+func _title() -> String:
+	return item_name if weight_kg < 0.1 else "%s  %s kg" % [item_name, String.num(weight_kg, 1)]

@@ -4,10 +4,10 @@ extends Node3D
 
 const RECORDS_PATH := "user://records.cfg"
 const BASE_CAMP_SCENE := "res://scenes/base_camp.tscn"
-## Route difficulty for Base Camp quests (V-grade number). The start wall is
-## V3; map routes go by their grade: easy V1, medium V4, hard V6.
+## V grade of the start wall, and of the map's easy, medium and hard faces,
+## for Base Camp's quests.
 const START_WALL_DIFFICULTY := 3
-const GRADE_DIFFICULTY := {1: 1, 2: 4, 3: 6}
+const FACE_DIFFICULTY := {1: 1, 2: 5, 3: 7}
 
 ## Height of the top of the start wall (metres).
 @export var summit_height := 14.0
@@ -38,6 +38,9 @@ func _ready() -> void:
 	player.landed.connect(_on_landed)
 	climber.loot_picked.connect(_on_loot_picked)
 	_build_summit()
+	# Money, inventory, health and stamina (scripts/systems/).
+	Expedition.attach(self, player, climber)
+	Vitals.downed.connect(Quests.clear_run)
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	hud.flash("Climb, loot, then top out the Extraction Tower", Color("fff3e0"))
@@ -52,17 +55,14 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"return_to_camp"):
-		# Leaving before you extract loses what you carry.
-		if not finished:
-			Quests.clear_run()
+	if event.is_action_pressed(&"return_to_camp") and (finished or Vitals.is_downed):
 		get_tree().change_scene_to_file(BASE_CAMP_SCENE)
 	elif event.is_action_pressed(&"restart"):
 		get_tree().reload_current_scene()
 	elif event.is_action_pressed(&"free_mouse"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED \
-			and not debug_panel.visible:
+			and not debug_panel.visible and not InventoryScreen.any_open:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -90,7 +90,7 @@ func _on_landed(fall_m: float, hard: bool) -> void:
 
 func _on_loot_picked(item_name: String, weight_kg: float, value: int) -> void:
 	Quests.report_loot(item_name, value)
-	hud.flash("+ %s  $%d  (+%.1f kg)" % [item_name, value, weight_kg], Color("f2c14e"))
+	hud.flash("+ %s  %d Bolts  (+%.1f kg)" % [item_name, value, weight_kg], Color("f2c14e"))
 
 
 ## Standing on top of a route counts it as sent. Topping out the extraction
@@ -106,19 +106,19 @@ func _check_top() -> void:
 			if face.is_extraction:
 				# Key 6 drops you up there to look around; that doesn't count.
 				if (get_node("MapStages") as MapStages).is_extraction_top(pos):
-					_on_sent(face.route_name, GRADE_DIFFICULTY[face.grade])
+					_on_sent(face.route_name, FACE_DIFFICULTY[face.grade])
 					_on_extracted()
 			else:
-				_on_sent(face.route_name, GRADE_DIFFICULTY[face.grade])
+				_on_sent(face.route_name, FACE_DIFFICULTY[face.grade])
 
 
 func _on_sent(route: String, difficulty: int) -> void:
 	if route in sent:
 		return
 	sent.append(route)
-	Quests.report_send(route, "canyon", difficulty)
 	_celebrate()
-	hud.flash("SENT: %s!" % route, Color("f2c14e"))
+	hud.flash("SENT: %s  %s" % [route, Quests.grade_name(difficulty)], Color("f2c14e"))
+	Quests.report_send(route, "canyon", difficulty)
 
 
 func _on_extracted() -> void:
@@ -126,6 +126,9 @@ func _on_extracted() -> void:
 		return
 	finished = true
 	running = false
+	# Pack to the stash, found Bolts to the wallet, then the quests.
+	var haul := Inventory.end_expedition()
+	Quests.report_extract()
 	# Cheats (infinite grip) and automatic test runs don't count as records.
 	var counts := not climber.tuning.infinite_grip and player.debug_move == Vector2.INF
 	var new_best := counts and (best_time <= 0.0 or run_time < best_time)
@@ -133,10 +136,7 @@ func _on_extracted() -> void:
 		best_time = run_time
 		_save_best(best_time)
 	_celebrate()
-	hud.show_win(run_time, best_time, new_best, climber.carried_weight, climber.carried_value)
-	# Extraction: bank the haul and tell Base Camp's quests.
-	EconomyLink.end_expedition()
-	Quests.report_extract()
+	hud.show_win(run_time, best_time, new_best, float(haul.get("weight", 0.0)), int(haul.get("value", 0)))
 
 
 func _celebrate() -> void:

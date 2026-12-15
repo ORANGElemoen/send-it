@@ -33,22 +33,25 @@ Gameplay reports what happens: `report_send(route, area, difficulty)`,
 
 | Quest | From | Goal | Reward | Unlocks after |
 |---|---|---|---|---|
-| Warm-up | Old Mags | Top out the Camp Boulder | $50 | |
-| First Send | Old Mags | Top out any canyon route | $150, 2 chalk | Warm-up |
-| The Lost Axe | Juniper | Bring back the Old ice axe from the canyon wall | $250, rope | |
-| Pack Mule | Old Mags | Extract $300+ of loot in one run | $200 | First Send |
-| Black Diamond | Old Mags | Send a V5+ route | $400 | First Send |
-| The V7 Project | Old Mags | Send a V7 | $800, 5 chalk | Black Diamond |
+| Warm-up | Old Mags | Top out the Camp Boulder | 50 Bolts | |
+| First Send | Old Mags | Top out the canyon wall | 150 Bolts, 2 chalk | Warm-up |
+| The Lost Axe | Juniper | Bring back the Old ice axe from the canyon wall | 250 Bolts, rope | |
+| Pack Mule | Old Mags | Extract 300 Bolts of loot in one run | 200 Bolts | First Send |
+| Black Diamond | Old Mags | Send a V5+ route | 400 Bolts | First Send |
+| The V7 Project | Old Mags | Send a V7 | 800 Bolts, 5 chalk | Black Diamond |
 
-Canyon route grades for quests: Start Wall V3, map routes by grade (easy V1, medium V4,
-hard V6), so the Extraction Tower counts for Black Diamond. Nothing is V7 yet.
-In the canyon, B rides back to camp at any time; before you extract, the run's loot is lost.
+Canyon grades: Practice Slab V1, start wall V3, Red Spire V5 (black diamond), Extraction Tower V7.
 
 ## Money and items (`economy_link.gd`)
 Base Camp never stores money itself. `EconomyLink` calls the economy system's `Inventory`
 autoload (add_money, spend_money, get_money, add_item, has_item, remove_item, item_info,
-sell_item, buy_item, end_expedition; the canyon scene starts the expedition itself). If that autoload isn't in the
-project yet, a small stand-in wallet ($150 to start) and stash keep the hub playable.
+sell_item, buy_item, end_expedition; the canyon scene starts the expedition itself). Money is in **Bolts** everywhere.
+Press I at camp to move things between stash, pack and pouch before a run.
+
+## A run
+The van starts a run (`main.gd` calls `Expedition.attach`). Only topping out the Extraction Tower
+extracts: pack to the stash, found Bolts to the wallet, quests updated. Then B rides back, or keep
+exploring. Going down or pressing R mid-run loses the pack, never the pouch.
 
 ## Ideas for next [Suggestion]
 - Your own tent as the stash and loadout screen.

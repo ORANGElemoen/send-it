@@ -24,14 +24,14 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
   `no_climb` to make them unclimbable. `climber_rig.gd` pulls the same model's limbs into place
   with `TwoBoneIK3D` (`Climber.ROOTS` match its shoulders and hips); `camera_rig.gd` is the
   third-person camera; `canyon.gd` builds the placeholder world, sky and light.
+- `characters/climber_look/`: the climber's outfit. `ClimberDresser.dress(model)` paints clothes
+  on the mannequin by bone and adds gear; colours live in `looks/*.tres` (F3 cycles them in game).
+  See `docs/character.md`.
 - `scenes/base_camp.tscn` + `scripts/base_camp/`: the Base Camp hub (game start scene).
   `camp_builder.gd` builds the village, NPCs are `CampNpc` nodes in the scene, their lines
   live in `camp_dialogue.gd`, quests in the `Quests` autoload (`quest_log.gd`). Money and
   items only go through `EconomyLink`, which forwards to the economy's `Inventory` autoload.
   Design: `docs/base_camp.md`.
-- `characters/climber_look/`: the climber's outfit. `ClimberDresser.dress(model)` paints clothes
-  on the mannequin by bone and adds gear; colours live in `looks/*.tres` (F3 cycles them in game).
-  See `docs/character.md`.
 - `assets/`: third-party assets. Add each to `CREDITS.md` with its licence; only CC0 or MIT-style.
 - `scenes/map/` + `scripts/map/`: the map stages (abandoned camp, boulder field, three walls). Each stage
   builds itself in code from `MapKit` helpers; move or add stages in `scenes/map/map_stages.tscn`.
@@ -44,6 +44,9 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
   are on physics layer 3, the world on layer 1. Test: `tests/combat_test.gd` (must print COMBAT
   TEST PASSED); it also climbs every stage wall with real grip.
 - `tests/smoke_test.gd`: headless test. Run it after every gameplay change.
+- `scripts/systems/`: money, inventory, health and stamina (autoloads `Wallet`, `Inventory`,
+  `Vitals`; items in `item_db.gd`). Scenes hook in with `Expedition.attach(scene, player, climber)`.
+  Design and API: `docs/systems.md`. Tests use their own profile file, never `user://profile.cfg`.
 - `scripts/game.gd` (autoload `Game`): input actions are registered in code, not project settings.
 
 ## Conventions
@@ -60,6 +63,7 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
 godot --headless --import --path .                          # first run / after adding files
 godot --headless --path . --script res://tests/smoke_test.gd  # must print SMOKE TEST PASSED
 godot --headless --path . --script res://tests/base_camp_test.gd  # BASE CAMP TEST PASSED
+godot --headless --path . --script res://tests/systems_test.gd  # must print SYSTEMS TEST PASSED
 godot --path .                                              # play
 ```
 

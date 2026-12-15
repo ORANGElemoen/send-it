@@ -18,6 +18,7 @@ var _talk_target: CampNpc
 var _on_boulder := false
 var _fade: ColorRect
 var _leaving := false
+var _bag: InventoryScreen
 
 
 func _ready() -> void:
@@ -34,6 +35,9 @@ func _ready() -> void:
 	layer.layer = 20
 	layer.add_child(_fade)
 	add_child(layer)
+	# Stash, pack and pouch: pack for the next run here (I).
+	_bag = InventoryScreen.new()
+	add_child(_bag)
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	hud.flash("Welcome to Base Camp", Color("fff3e0"))
@@ -51,7 +55,7 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if dialogue.is_open() or _leaving:
+	if dialogue.is_open() or _leaving or _bag.is_open:
 		return
 	if event.is_action_pressed(&"interact") and _talk_target != null:
 		talk_to(_talk_target)
@@ -82,6 +86,7 @@ func talk_to(npc: CampNpc) -> void:
 	player.input_enabled = false
 	player.velocity = Vector3.ZERO
 	hud.set_talking(true)
+	_bag.set_process_unhandled_input(false)
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	dialogue.open(npc)
@@ -102,6 +107,7 @@ func ride_to_canyon() -> void:
 
 func _on_dialogue_closed() -> void:
 	hud.set_talking(false)
+	_bag.set_process_unhandled_input(true)
 	if _leaving:
 		return
 	player.input_enabled = true

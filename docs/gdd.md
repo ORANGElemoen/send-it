@@ -76,6 +76,18 @@ Better gear should widen options, not make new players helpless.
   **Climbing shoes** (bigger foot snap radius), **Rope + 3 pitons** (place an anchor; a fall stops
   at the last anchor). Valuables are only worth money.
 
+## 4b. Money, inventory, health and stamina [Built]
+Full design and API in `docs/systems.md`. Orange confirmed (15 Dec 2026): **going down loses
+the pack; the 2-slot chalk pouch is always safe.** Cash found on a run is an item ("Loose
+Bolts") in the pack until you extract, so it can be lost; put it in the pouch to keep it.
+- Currency **Bolts**, kept in the wallet (never lost). Starts at 250.
+- Pack 12 slots, pouch 2 slots (max 2 kg each), stash 60 slots at Base Camp.
+- Pack weight = climber's carried weight (grip drain), also drains stamina; 18 kg+ = no sprint.
+- Health 100: hard landings hurt, ground combat calls `Vitals.damage()`. Injured under 30%.
+- Stamina 100: sprint, jump, climbing drain it; low stamina caps grip recovery (down to 50%).
+- Consumables: chalk (Q, +35 grip), bandage / first aid (H), energy bar, water. I = inventory.
+- Test wall has a "Cash tin" (150 Bolts) low on the left.
+
 ## 5. Rivals and PvP [Brief]
 Players can fight, ambush, steal, sabotage, bluff and ally, but climbing must not become griefing.
 - [Suggestion] Prototype has **AI rivals only**: 2 or 3 climbers using the same four-limb rules
@@ -93,7 +105,8 @@ Players can fight, ambush, steal, sabotage, bluff and ally, but climbing must no
 - [Built] Standing on top of the Extraction Tower extracts: it records time, weight and value.
   Nothing stops or locks: you can keep exploring. Other tops count as "SENT".
 - [Suggestion] Extraction route = the hardest climb on the map, with a timed pickup at the top.
-  Falling to the ground loses everything in the pack but keeps a small chest pouch.
+- [Built] Going down (0 health) loses the pack, keeps the chalk pouch; the pack is dropped as a
+  bag other climbers could loot (`Inventory.pack_dropped`, not yet spawned in the world).
 
 ## 6b. Base Camp hub [Built, see `docs/base_camp.md`]
 Orange (15 Dec 2026): a safe, neutral climbing village where new players start, collect quests,
@@ -104,11 +117,10 @@ buy, barter and gamble, then ride a van out to the open world. Separate scene fr
   90 m across, plaza 30 m wide: room for ~20 players.
 - [Built] Talk with E, choose with number keys or the mouse. Quests: Warm-up, First Send,
   The Lost Axe, Pack Mule, Black Diamond, The V7 Project. Progress lasts one play session.
-- [Built] `main.gd` reports every route sent and the tower extraction to quests. B rides back to
-  camp (before extracting, the run's loot is lost).
+- [Built] Topping out the canyon wall is the extraction: `main.gd` reports it to quests, and B
+  rides back to camp.
 - [Suggestion] Grades: V-grades for every route plus a trail-style mark (green circle V0-2,
-  blue square V3-4, black diamond V5-6, double black V7+). Start Wall V3, map routes easy V1,
-  medium V4, hard V6.
+  blue square V3-4, black diamond V5-6, double black V7+). The test wall counts as V3.
 
 ## 7. World [Brief]
 Sandstone walls and spires, ravines, arches, caves, abandoned climbing camps, cliffside bridges,
@@ -132,7 +144,7 @@ old lifts, lookout posts, summit platforms. Open and interconnected, with visibl
   easy = close jugs and edges, medium = edges with some crimps and slopers, hard = far-apart
   crimps and slopers with a rest jug every 6 m. Rest ledges sit on the route line. Only the top
   of the Extraction Tower extracts. Loot positions are `Marker3D`s in group `loot_spots` with a
-  `tier` (1-3); `MapKit.LOOT` says what each tier holds.
+  `tier` (1-3); `MapKit.LOOT` says which items each tier holds.
 - [Suggestion] Stage placement makes a loop: start wall in the middle, easy and medium walls to
   the sides, loot-rich but flat areas behind, extraction tower at the far end so you have to cross
   the map with your pack.

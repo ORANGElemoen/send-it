@@ -8,10 +8,10 @@ var player: Player
 
 const CLIMB_HINT := "WASD climb   Space + direction leap   S + Space jump off   C let go\n" \
 	+ "Coloured holds save your grip, bare rock burns it. Stand on a ledge to rest.\n" \
-	+ "R restart   F1 tuning   F3 outfit   Esc free the mouse"
+	+ "R new run (drops your pack)   F1 tuning   F3 outfit   Esc free the mouse"
 const GROUND_HINT := "WASD move   Shift sprint   Ctrl walk   C crouch   Space jump   Mouse look\n" \
 	+ "Run or jump at a wall to climb it, or at a ledge to pull up onto it\n" \
-	+ "R restart   F1 tuning   F3 outfit   Esc free the mouse"
+	+ "R new run (drops your pack)   F1 tuning   F3 outfit   Esc free the mouse"
 
 var _grip_meter: GripMeter
 var _stats: Label
@@ -96,7 +96,7 @@ func update_stats(height_m: float, time_s: float, best_s: float) -> void:
 	_hint.modulate.a = 0.85 if time_s < 20.0 or not climbing else 0.4
 	_crosshair.visible = not climbing
 	_prompt.text = "Low grip! Find a ledge or a big teal hold" if climbing and climber.is_pumped() else ""
-	_stats.text = "Height  %.1f m\nTime  %s   Best  %s\nPack  %.1f kg   Loot  $%d" % [
+	_stats.text = "Height  %.1f m\nTime  %s   Best  %s\nPack  %.1f kg   Loot  %d Bolts" % [
 		height_m, _fmt_time(time_s), best, climber.carried_weight, climber.carried_value]
 
 
@@ -112,7 +112,7 @@ func flash(text: String, color: Color = Color.WHITE) -> void:
 
 
 func show_win(time_s: float, best_s: float, new_best: bool, weight: float, value: int) -> void:
-	var lines := "EXTRACTED!\n\nTime  %s%s\nBest  %s\nLoot extracted  $%d  (%.1f kg)\n\nB  ride back to Base Camp   R  new run" % [
+	var lines := "EXTRACTED!\n\nTime  %s%s\nBest  %s\nLoot extracted  %d Bolts  (%.1f kg)\n\nB  ride the van back to Base Camp\nR  new run\nor just keep exploring" % [
 		_fmt_time(time_s), "   NEW BEST" if new_best else "", "--" if best_s <= 0.0 else _fmt_time(best_s), value, weight]
 	_win_label.text = lines
 	_win_panel.visible = true
