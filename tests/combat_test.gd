@@ -170,6 +170,72 @@ func _run() -> void:
 	_check([_rival, Combat.ROCK] in hits and _rival.grip < 80.0, "the rock hits and drains grip (%.0f)" % _rival.grip)
 	_check(_pc.throw_rock() == null, "out of rocks: nothing to throw on the ground")
 
+	# Real guns: a pistol and a rifle, each with its own ammo. Found, not given.
+	for id: StringName in [&"pistol", &"rifle", &"pistol_ammo", &"rifle_ammo"]:
+		for c: int in [0, 1, 3]:
+			inv.remove_from(c, id, 999)
+	_check(_pc.pistol_rounds == 0 and _pc.rifle_rounds == 0 and inv.count_of(&"pistol") == 0 and inv.count_of(&"rifle") == 0, "you start with no guns or bullets")
+	var pistols: Array = _world.pickups.filter(func(p: WeaponPickup) -> bool: return p.item_id == &"pistol")
+	var rifles: Array = _world.pickups.filter(func(p: WeaponPickup) -> bool: return p.item_id == &"rifle")
+	var boxes: Array = _world.pickups.filter(func(p: WeaponPickup) -> bool: return p.item_id == &"pistol_ammo")
+	_check(pistols.size() >= 2 and rifles.size() >= 2 and boxes.size() >= 1, "pistols, rifles and ammo boxes lie around (%d, %d, %d)" % [pistols.size(), rifles.size(), boxes.size()])
+	inv.remove_from(3, &"flare_pistol", 1)  # keep belt slots free
+	inv.remove_from(0, &"flare_pistol", 1)
+	var pistol_n := int(_combat.tuning.pistol_ammo_per_pickup)
+	var rifle_n := int(_combat.tuning.rifle_ammo_per_pickup)
+	await _walk_over(pistols[0])
+	_check(inv.count_of(&"pistol") == 1 and _pc.pistol_rounds == pistol_n, "picking up a pistol gives the gun and %d rounds (%d)" % [pistol_n, _pc.pistol_rounds])
+	await _walk_over(pistols[1])
+	_check(inv.count_of(&"pistol") == 1 and _pc.pistol_rounds == pistol_n * 2, "a second pistol just adds rounds (%d)" % _pc.pistol_rounds)
+	await _walk_over(boxes[0])
+	_check(_pc.pistol_rounds == pistol_n * 3, "an ammo box adds rounds (%d)" % _pc.pistol_rounds)
+	await _walk_over(rifles[0])
+	_check(inv.count_of(&"rifle") == 1 and _pc.rifle_rounds == rifle_n, "picking up a rifle gives the gun and %d rounds (%d)" % [rifle_n, _pc.rifle_rounds])
+	var pistol_slot := _belt_slot(inv, &"pistol")
+	var rifle_slot := _belt_slot(inv, &"rifle")
+	_check(pistol_slot > 0 and rifle_slot > 0 and pistol_slot != rifle_slot, "both guns sit on the belt (slots %d, %d)" % [pistol_slot + 1, rifle_slot + 1])
+	_check(_pc.hud_max("pistol_rounds") == int(_combat.tuning.pistol_ammo_max) and _pc.hud_max("rifle_rounds") == int(_combat.tuning.rifle_ammo_max), "the hotbar knows each gun's ammo limit")
+
+	# Aim and shoot a rival hanging on the wall from the ground.
+	_put(_bot.body.global_position * Vector3(1, 0, 1) + Vector3(0, 0.05, 4.0))
+	await _frames(240)
+	_rival.grip = 100.0
+	inv.select_slot(pistol_slot)
+	_check(_pc.equipped == &"pistol" and _pc.wielder.holding == &"pistol" and _pc.wielder.guns[&"pistol"].visible and not _pc.wielder.guns[&"rifle"].visible,
+		"the pistol is in your hand, the rifle isn't")
+	var rounds := _pc.pistol_rounds
+	_pc.use_equipped()
+	_check(_pc.pistol_rounds == rounds, "left click without aiming doesn't fire")
+	_pc.set_aiming(true, true)
+	await _aim_camera_at(main, Combat.body_pos(_rival))
+	var marks_before := marks.size()
+	_pc.use_equipped()
+	_check(_rival.grip < 100.0 - _combat.tuning.pistol_grip_damage + 1.0 and _pc.pistol_rounds == rounds - 1,
+		"the pistol hits for %d grip and uses a round (%.0f, %d left)" % [_combat.tuning.pistol_grip_damage, _rival.grip, _pc.pistol_rounds])
+	_check(marks.size() == marks_before + 1, "a gun hit shows the hit marker")
+	_pc.set_aiming(false, true)
+	await _frames(150)
+	_rival.grip = 100.0
+	inv.select_slot(rifle_slot)
+	_check(_pc.wielder.holding == &"rifle" and _pc.wielder.guns[&"rifle"].visible, "the rifle is in your hand")
+	_pc.set_aiming(true, true)
+	await _aim_camera_at(main, Combat.body_pos(_rival))
+	var rifle_rounds := _pc.rifle_rounds
+	for i in 3:
+		_pc.fire_gun()
+		await _frames(int(Engine.physics_ticks_per_second * (_combat.tuning.rifle_cooldown_sec + 0.05)))
+	_check(_pc.rifle_rounds == rifle_rounds - 3, "the rifle fires a round per shot (%d left)" % _pc.rifle_rounds)
+	_check(_rival.grip < 100.0, "rifle shots drain grip too (%.0f)" % _rival.grip)
+	_pc.fire_gun()
+	_pc.fire_gun()
+	_check(_pc.rifle_rounds == rifle_rounds - 4, "the rifle's fire rate is limited (%d left)" % _pc.rifle_rounds)
+	await _frames(150)
+	inv.remove_from(0, &"rifle_ammo", 999)
+	_check(_pc.rifle_rounds == 0 and not _pc.fire_gun(), "out of rounds: the rifle clicks and doesn't fire")
+	_pc.set_aiming(false, true)
+	inv.select_slot(0)
+	await _frames(30)
+
 	# Rock in the way protects you.
 	_put(Vector3(0, 0.05, -8.0))
 	await _frames(20)
@@ -271,6 +337,22 @@ func _look_at_rival(main: Node) -> void:
 	var to := Combat.body_pos(_rival) - (Combat.body_pos(_c) + Vector3.UP * 0.45)
 	rig.yaw = atan2(-to.x, -to.z)
 	rig.pitch = minf(atan2(to.y, Vector2(to.x, to.z).length()), rig.max_pitch)
+
+
+## Walks over a pickup so it gets collected (then waits for the camera to catch up).
+func _walk_over(spot: WeaponPickup) -> void:
+	spot.respawn()
+	spot.set_physics_process(true)
+	_put(spot.global_position)
+	await _frames(15)
+	spot.set_physics_process(false)
+
+
+func _belt_slot(inv: Node, id: StringName) -> int:
+	for i in 5:
+		if (inv.slots(3)[i] as Dictionary).get("id", &"") == id:
+			return i
+	return -1
 
 
 ## Turns the camera until the crosshair (screen centre) sits on this point.

@@ -45,6 +45,10 @@ static func _build(sound: StringName) -> AudioStreamWAV:
 			samples = _crunch()
 		&"pop":
 			samples = _pop()
+		&"shot":
+			samples = _shot(0.32, 1.0)
+		&"rifle":
+			samples = _shot(0.2, 1.6)
 		&"marker":
 			samples = _marker()
 		_:
@@ -125,6 +129,21 @@ static func _pop() -> PackedFloat32Array:
 		var t := float(i) / RATE
 		phase += TAU * lerpf(520.0, 140.0, minf(t / 0.2, 1.0)) / RATE
 		out[i] = randf_range(-1.0, 1.0) * exp(-t * 45.0) + sin(phase) * exp(-t * 12.0) * 0.5
+	return out
+
+
+## A gunshot: a sharp noise crack over a low thump, falling away.
+static func _shot(length: float, pitch: float) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var phase := 0.0
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		phase += TAU * lerpf(180.0 * pitch, 55.0, minf(t / 0.12, 1.0)) / RATE
+		lp += (randf_range(-1.0, 1.0) - lp) * lerpf(0.9, 0.12, minf(t / 0.15, 1.0))
+		out[i] = (lp * exp(-t * 28.0 * pitch) * 0.9 + sin(phase) * exp(-t * 20.0) * 0.7) * 0.9
 	return out
 
 

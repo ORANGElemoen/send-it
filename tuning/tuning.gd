@@ -135,6 +135,24 @@ extends Resource
 @export_range(1, 12, 1) var flares_per_pistol: float = 3.0
 ## How close to the crosshair line a rival's body must be for a flare to hit (m).
 @export_range(0.1, 1.5, 0.05) var gun_hit_radius: float = 0.6
+## Ground guns (pistol, rifle): hitscan along the crosshair, planted stance only.
+@export_range(0, 100, 1) var pistol_grip_damage: float = 30.0
+@export_range(0, 100, 1) var rifle_grip_damage: float = 22.0
+@export_range(0.05, 2, 0.05) var pistol_cooldown_sec: float = 0.35
+@export_range(0.04, 1, 0.01) var rifle_cooldown_sec: float = 0.13
+@export_range(5, 150, 1) var pistol_range: float = 45.0
+@export_range(5, 200, 1) var rifle_range: float = 80.0
+## Rifle bullets wander this far off the crosshair line (degrees).
+@export_range(0, 6, 0.1) var rifle_spread_deg: float = 1.0
+## Bullets per pickup (a gun pickup brings this many too) and how many you can carry.
+@export_range(1, 60, 1) var pistol_ammo_per_pickup: float = 12.0
+@export_range(1, 90, 1) var rifle_ammo_per_pickup: float = 30.0
+@export_range(6, 120, 1) var pistol_ammo_max: float = 48.0
+@export_range(10, 240, 1) var rifle_ammo_max: float = 120.0
+## Camera kick per shot.
+@export_range(0, 0.3, 0.01) var gun_kick: float = 0.04
+## Gun and ammo pickups come back this long after you take them (0 = never).
+@export_range(0, 600, 5) var gun_respawn_sec: float = 180.0
 ## Aiming zooms the camera in (field of view x this) and moves it over your shoulder (m).
 @export_range(0.3, 1, 0.05) var aim_zoom: float = 0.7
 @export_range(0, 1.5, 0.05) var aim_shoulder: float = 0.55

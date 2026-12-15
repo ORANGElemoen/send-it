@@ -348,7 +348,8 @@ class HudView extends Control:
 		# Rocks and flares: the live count from combat.
 		if pc != null and info.has("hud_count"):
 			var have := int(pc.get(str(info.hud_count)))
-			var most := int(Vitals.tuning.rocks_max if info.hud_count == "rocks" else Vitals.tuning.gun_ammo)
+			var most := int(pc.hud_max(str(info.hud_count))) if pc.has_method("hud_max") \
+				else int(Vitals.tuning.rocks_max if info.hud_count == "rocks" else Vitals.tuning.gun_ammo)
 			label = "%d/%d" % [have, most]
 			empty = have <= 0
 		draw_texture_rect(UiStyle.item_icon(d.id), r.grow(-11), false, Color(1, 1, 1, 0.35 if empty else 1.0))

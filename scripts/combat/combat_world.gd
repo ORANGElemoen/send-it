@@ -63,23 +63,33 @@ func _start(player: Player) -> void:
 	_scatter_pickups(player)
 
 
-## Rocks at the foot of every wall, and flare pistols at the start and at the
-## first stage walls, so there's something to find and fight with.
+## Rocks at the foot of every wall, flare pistols at the start and the first
+## walls, and real guns (a pistol, then a rifle) with ammo at the next ones, so
+## there is something to find and fight with.
 func _scatter_pickups(player: Player) -> void:
-	var feet: Array[Array] = [[Vector3.ZERO, Vector3.BACK]]
+	var feet: Array[Array] = []
 	for node in get_tree().get_nodes_in_group("climb_faces"):
 		var face := node as ClimbFace
 		feet.append([face.global_position, face.global_basis.z.normalized()])
-	var flares_left := 2
-	for f in feet:
-		var foot: Vector3 = f[0]
-		var out: Vector3 = Vector3(f[1].x, 0, f[1].z).normalized()
+	# The finds go to the lowest walls first, so guns are easy to reach.
+	feet.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as Vector3).y < (b[0] as Vector3).y)
+	feet.push_front([Vector3.ZERO, Vector3.BACK])
+	var finds: Array[Array] = [
+		[GunDB.FLARE_PISTOL], [GunDB.PISTOL, &"pistol_ammo"], [GunDB.FLARE_PISTOL],
+		[GunDB.RIFLE, &"rifle_ammo"], [GunDB.PISTOL, &"pistol_ammo"], [GunDB.RIFLE, &"rifle_ammo"],
+	]
+	for n in feet.size():
+		var foot: Vector3 = feet[n][0]
+		var out: Vector3 = Vector3(feet[n][1].x, 0, feet[n][1].z).normalized()
 		var side := out.cross(Vector3.UP)
 		for i in 3:
 			_add_pickup(player, PlayerCombat.ROCK, foot + out * (2.6 + i * 0.4) + side * (i - 1) * 1.4, combat.tuning.rock_respawn_sec)
-		if flares_left > 0:
-			_add_pickup(player, PlayerCombat.FLARE_PISTOL, foot + out * 5.0 - side * 2.5, combat.tuning.flare_respawn_sec)
-			flares_left -= 1
+		if n < finds.size():
+			var find: Array = finds[n]
+			var respawn := combat.tuning.flare_respawn_sec if find[0] == GunDB.FLARE_PISTOL else combat.tuning.gun_respawn_sec
+			_add_pickup(player, find[0], foot + out * 5.0 - side * 2.5, respawn)
+			if find.size() > 1:
+				_add_pickup(player, find[1], foot + out * 5.6 - side * 1.7, combat.tuning.gun_respawn_sec)
 
 
 func _add_pickup(player: Player, item_id: StringName, at: Vector3, respawn: float) -> void:
@@ -129,10 +139,14 @@ func _add_rival(route: String, foot: Vector3, out: Vector3, height: float) -> vo
 
 func _process(_delta: float) -> void:
 	_info.visible = show_info
-	var held := {PlayerCombat.ICE_AXE: "Ice axe", PlayerCombat.FLARE_PISTOL: "Flare pistol"}
-	_info.text = "In hand: %s     Rocks %d / %d     Flares %d / %d\n1 ice axe: left click swings   Flare pistol: right click aim, left click fire   F: throw rock" % [
-		held.get(player_combat.equipped, "Empty"), player_combat.rocks, int(combat.tuning.rocks_max),
-		player_combat.ammo, int(combat.tuning.gun_ammo)]
+	var held := {PlayerCombat.ICE_AXE: "Ice axe", GunDB.FLARE_PISTOL: "Flare pistol", GunDB.PISTOL: "Pistol", GunDB.RIFLE: "Rifle"}
+	var gun_ammo := player_combat.ammo
+	if player_combat.equipped == GunDB.PISTOL:
+		gun_ammo = player_combat.pistol_rounds
+	elif player_combat.equipped == GunDB.RIFLE:
+		gun_ammo = player_combat.rifle_rounds
+	_info.text = "In hand: %s     Rocks %d     Ammo %d\n1 ice axe: left click swings   Guns: hold right click to aim, left click fires   F: throw rock" % [
+		held.get(player_combat.equipped, "Empty"), player_combat.rocks, gun_ammo]
 
 
 func _on_hit(target: Climber, kind: StringName, slipped: bool) -> void:
@@ -143,12 +157,7 @@ func _on_hit(target: Climber, kind: StringName, slipped: bool) -> void:
 	# A damage number (grip lost) on climbers; on the ground a hit just staggers.
 	var text := ""
 	if target.active or slipped:
-		var damage := combat.tuning.rock_grip_damage
-		if kind == Combat.AXE:
-			damage = combat.tuning.axe_grip_damage
-		elif kind == Combat.GUN:
-			damage = combat.tuning.gun_grip_damage
-		text = "%d" % roundi(damage)
+		text = "%d" % roundi(combat.damage_for(kind))
 	var col := RED if you else (ORANGE if slipped else YELLOW)
 	feel.hit(AxeWielder.model_of(target.player), where, heavy, text, col)
 	CombatSfx.play(self, &"thunk" if kind == Combat.AXE else &"crunch", where, 0.0 if heavy else -4.0)

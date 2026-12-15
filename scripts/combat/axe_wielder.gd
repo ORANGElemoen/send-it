@@ -21,17 +21,17 @@ const IN_HAND_ROT := Vector3(PI * 0.5, 0.0, 0.0)
 const IN_HAND_POS := Vector3(-0.02, 0.08, 0.0)
 ## A touch bigger than life so they read at third-person camera distance.
 const AXE_SCALE := 1.25
-const PISTOL_SCALE := 1.3
 
 const NOTHING := &""
-const AXE := &"axe"
-const PISTOL := &"pistol"
+const AXE := &"climbing_axe"
+const PISTOL := &"flare_pistol"
 
 var axe: IceAxeModel
-var pistol: FlarePistolModel
+## Gun models by item id (flare pistol, pistol, rifle), hidden unless held.
+var guns: Dictionary[StringName, Node3D] = {}
 ## True while the axe is in hand.
 var equipped := false
-## What's in hand: NOTHING, AXE or PISTOL.
+## The item id in hand: NOTHING, AXE or a gun.
 var holding: StringName = NOTHING
 
 var _model: Node3D
@@ -60,13 +60,16 @@ func setup(model: Node3D) -> void:
 	_skel.add_child(_hand)
 	axe = IceAxeModel.new()
 	axe.name = "IceAxe"
-	pistol = FlarePistolModel.new()
-	pistol.name = "FlarePistol"
-	for item: Node3D in [axe, pistol]:
-		_hand.add_child(item)
-		item.visible = false
+	_hand.add_child(axe)
+	axe.visible = false
 	axe.transform = _grip(AXE_SCALE)
-	pistol.transform = _grip(PISTOL_SCALE)
+	for id in GunDB.ALL:
+		var gun := GunDB.make_model(id)
+		gun.name = String(id).to_pascal_case()
+		_hand.add_child(gun)
+		gun.visible = false
+		gun.transform = _grip(1.0)
+		guns[id] = gun
 	_layer = ActionLayer.for_model(model)
 	hold_item(holding)
 
@@ -84,14 +87,15 @@ func set_equipped(on: bool) -> void:
 	hold_item(AXE if on else (NOTHING if holding == AXE else holding))
 
 
-## Shows this item in the right hand: NOTHING, AXE or PISTOL.
+## Shows this item (by item id) in the right hand: NOTHING, AXE or a gun.
 func hold_item(what: StringName) -> void:
 	holding = what
 	equipped = what == AXE
 	if axe != null:
 		axe.visible = what == AXE
-		pistol.visible = what == PISTOL
-	if what != PISTOL:
+		for id: StringName in guns:
+			guns[id].visible = id == what
+	if not GunDB.is_gun(what):
 		set_aiming(false)
 
 
@@ -124,11 +128,12 @@ func pick_position() -> Vector3:
 	return axe.global_transform * IceAxeModel.pick_tip()
 
 
-## Where the pistol's muzzle is right now, in world space.
+## Where the muzzle of the gun in your hand is right now, in world space.
 func muzzle_position() -> Vector3:
-	if pistol == null:
+	if not guns.has(holding):
 		return Vector3.ZERO
-	return pistol.global_transform * FlarePistolModel.MUZZLE
+	var gun := guns[holding]
+	return gun.global_transform * (gun.get_meta(&"muzzle") as Vector3)
 
 
 ## Turns the model to face a world direction (flat), e.g. to swing at someone.
