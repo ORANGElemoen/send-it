@@ -24,6 +24,7 @@ func _run() -> void:
 	# Never touch the real save: use a fresh test profile.
 	var inv: Node = root.get_node("Inventory")
 	inv.profile_path = "user://test_profile.cfg"
+	root.get_node("MapData").set("path", "user://test_map.cfg")  # never the real map
 	inv.reset_profile()
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
@@ -50,6 +51,15 @@ func _run() -> void:
 		_put(Vector3(0, 0.05, 50.0) if other != 0 else Vector3(0, 0.05, 60.0))
 		await _frames(30)
 		_check(not bot.started and bot.body.global_position.y < bot.foot.y + 0.5, "rival %d goes back when you leave" % other)
+
+	# Rivals far away sleep (it's what keeps the frame rate up) and wake up in time.
+	var last: RivalBot = _world.bots.back()
+	_put(last.foot + last.out * 200.0)
+	await _frames(120)
+	_check(last.is_asleep(), "a waiting rival far away sleeps")
+	_put(last.foot + last.out * 60.0)
+	await _frames(5)
+	_check(not last.is_asleep(), "it wakes before you're near")
 
 	# You can climb every stage wall with your own grip, tower included.
 	_combat.tuning.rival_wake_range = 0.0

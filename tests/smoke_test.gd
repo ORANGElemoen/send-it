@@ -18,6 +18,7 @@ func _run() -> void:
 	# Never touch the real save: use a fresh test profile.
 	var inv: Node = root.get_node("Inventory")
 	inv.profile_path = "user://test_profile.cfg"
+	root.get_node("MapData").set("path", "user://test_map.cfg")  # never the real map
 	inv.reset_profile()
 	_main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_main)
