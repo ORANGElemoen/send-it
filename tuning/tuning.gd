@@ -117,6 +117,15 @@ extends Resource
 ## Ice axe reach from your body (metres) and time between swings.
 @export_range(0.3, 3, 0.05) var axe_reach: float = 1.8
 @export_range(0, 3, 0.05) var axe_cooldown_sec: float = 0.8
+## How fast the swing animation plays (higher = snappier; the blade lands ~0.23 s in at 1.4).
+@export_range(0.5, 3, 0.05) var axe_swing_speed: float = 1.4
+## Step forward when you swing on foot (m/s).
+@export_range(0, 6, 0.1) var axe_lunge: float = 2.0
+## On foot the axe hits rivals within this angle of where you look.
+@export_range(10, 180, 5) var axe_arc_deg: float = 75.0
+## Camera shake on a heavy hit, and the freeze frame that sells it (0 = off).
+@export_range(0, 0.5, 0.01) var hit_shake: float = 0.12
+@export_range(0, 0.2, 0.01) var hit_stop_sec: float = 0.06
 ## Flare pistol: only fires standing up. Hits like a rock, from much further away.
 @export_range(0, 100, 1) var gun_grip_damage: float = 40.0
 @export_range(2, 80, 1) var gun_range: float = 30.0

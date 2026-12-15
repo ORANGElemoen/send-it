@@ -96,7 +96,9 @@ Players can fight, ambush, steal, sabotage, bluff and ally, but climbing must no
   Guns only from a planted stance (ground, ledges), climbing gear on the wall. On the wall
   hits drain grip instead of health; the fall is the danger.
 - [Built] Combat in the main world: thrown rocks (left mouse), ice axe (right mouse) that also
-  shoves a climber, flare pistol (F) from a planted stance. An AI rival waits at each wall except
+  shoves a climber, flare pistol (F) from a planted stance. The ice axe is a visible 3D tool:
+  on your back, in your hand when equipped from the hotbar, with a real swing animation, freeze
+  frame, camera shake, flinch, sparks, damage numbers and sounds. An AI rival waits at each wall except
   the extraction, races you up it and throws telegraphed rocks when you're below.
 - [Suggestion] Fairness rules for later PvP: no instant kills on a wall, sabotage only on gear
   (ropes, anchors) with a visible warning, and a grace window after a fall.
