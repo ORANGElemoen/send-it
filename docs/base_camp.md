@@ -30,6 +30,11 @@ The road leaves camp through a gate you can't walk past: the van is the only way
 - NPCs are dressed with `ClimberDresser` in their own looks (`characters/npc_looks/*.tres`),
   with a camp hat instead of a helmet (`CampNpc.hat`: brim, beanie, cap, bandana), the pack
   hidden unless `wear_pack`, and an optional prop in hand (`hand_prop`).
+- Cleanup (Orange's playtest, 15 Dec): place names are painted wooden signboards and planks
+  (`CampBuilder._signboard`, `_plank`), not floating text; the van has its name painted on the
+  sides. Crates stack on each other by their bounding boxes (`_stack_on`), counter items sit on
+  measured surface heights (`STALL_COUNTER`, `TABLE_TOP`, `BENCH_SEAT`). The anvil and axe
+  by the fire are replaced with a firewood pile.
 - Still wanted: Kenney's Survival Kit (CC0: tents, campfire, bedrolls) can't be downloaded from
   this workspace; real tents and a campfire model would be the next upgrade.
 
