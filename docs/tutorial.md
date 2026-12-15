@@ -44,5 +44,9 @@ place names: the props show what each spot is for, and one card on the left says
   the tutorial is done; `scenes/boot.tscn` (main scene) picks the first scene.
 - Test: `tests/tutorial_test.gd` plays it through and checks boot and skip.
 
+- Replay it any time from Base Camp: Esc, then **Replay Tutorial**.
+
 ## Open
-- A way to replay it from Base Camp or the pause menu (for now: delete `user://progress.cfg`).
+- The combat controls are changing in another branch (rocks thrown with their own key while
+  climbing, axe fixed in belt slot 1, flare gun a pickup aimed with right mouse). Steps 6-9 get
+  updated once that lands.

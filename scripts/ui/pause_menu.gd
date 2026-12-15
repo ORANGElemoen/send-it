@@ -6,6 +6,7 @@ extends CanvasLayer
 ## themselves first, so one press closes them and the next one pauses.
 
 const BASE_CAMP_SCENE := "res://scenes/base_camp.tscn"
+const TUTORIAL_SCENE := "res://scenes/getting_started.tscn"
 
 var is_open := false
 
@@ -16,6 +17,7 @@ var _confirm: PanelContainer
 var _confirm_text: Label
 var _confirm_yes: Button
 var _camp_button: Button
+var _tutorial_button: Button
 var _resume_button: Button
 var _on_confirm: Callable
 var _mouse_before := Input.MOUSE_MODE_VISIBLE
@@ -49,6 +51,7 @@ func open() -> void:
 	_mouse_before = Input.mouse_mode
 	get_tree().paused = true
 	_camp_button.visible = _in_canyon()
+	_tutorial_button.visible = _in_base_camp()
 	_root.visible = true
 	_show(_main)
 	if DisplayServer.get_name() != "headless":
@@ -97,6 +100,21 @@ func leave_to_camp() -> void:
 		Inventory.lose_pack()
 	close()
 	get_tree().change_scene_to_file(BASE_CAMP_SCENE)
+
+
+## Getting Started is offered from Base Camp only, never mid-expedition.
+func _in_base_camp() -> bool:
+	var scene := get_tree().current_scene
+	return scene != null and scene.scene_file_path == BASE_CAMP_SCENE
+
+
+func _ask_tutorial() -> void:
+	_ask("Replay the Getting Started tutorial?\nThe van at the end brings you back to Base Camp.", "Replay", replay_tutorial)
+
+
+func replay_tutorial() -> void:
+	close()
+	get_tree().change_scene_to_file(TUTORIAL_SCENE)
 
 
 func _ask_quit() -> void:
@@ -159,6 +177,7 @@ func _build() -> void:
 	_resume_button = _menu_button(v, "Resume", close)
 	_menu_button(v, "Settings", open_settings)
 	_camp_button = _menu_button(v, "Return to Base Camp", _ask_leave)
+	_tutorial_button = _menu_button(v, "Replay Tutorial", _ask_tutorial)
 	_menu_button(v, "Quit Game", _ask_quit)
 	var hint := MenuStyle.label("Esc to resume", 14, MenuStyle.MUTED)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

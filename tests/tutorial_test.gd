@@ -116,6 +116,14 @@ func _run() -> void:
 	await _frames(30)
 	_check(_scene_is("res://scenes/base_camp.tscn"), "a returning player starts in Base Camp")
 
+	# Base Camp's pause menu offers the tutorial again.
+	var menu: Node = root.get_node("PauseMenu")
+	menu.open()
+	_check(menu.get("_tutorial_button").visible, "the pause menu in Base Camp offers Replay Tutorial")
+	menu.replay_tutorial()
+	await _frames(30)
+	_check(_scene_is("res://scenes/getting_started.tscn") and not paused, "Replay Tutorial opens Getting Started, unpaused")
+
 	# Holding Enter skips the tutorial.
 	TutorialProgress.set_done(false)
 	change_scene_to_file("res://scenes/getting_started.tscn")
