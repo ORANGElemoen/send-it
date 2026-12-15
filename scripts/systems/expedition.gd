@@ -28,6 +28,9 @@ static func attach(scene: Node, player: Player, climber: Climber, start := true)
 		if not st.is_empty():
 			map.stages = st[0] as MapStages
 		scene.add_child(map)
+	var lamp := Headlamp.new()
+	lamp.player = player
+	scene.add_child(lamp)
 	# Combat: hits on the ground cost health (on a wall they only drain grip).
 	var world := scene.get_node_or_null(^"CombatWorld") as CombatWorld
 	if world != null and world.combat != null:

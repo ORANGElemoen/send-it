@@ -28,6 +28,7 @@ func _build_stage() -> void:
 	for p in MAIN_LINE + RISKY_LINE:
 		_pillar(p)
 	var lookout: Vector4 = MAIN_LINE[-1]
+	MapKit.crash_pad(self, Vector3(lookout.x + 3.4, 0, lookout.y), PI * 0.5, 2)
 	MapKit.flag(self, Vector3(lookout.x + 0.9, lookout.z, lookout.y), Color("e4572e"))
 	MapKit.loot_spot(self, Vector3(lookout.x - 0.5, lookout.z, lookout.y), 2)
 	var risky: Vector4 = RISKY_LINE[-1]

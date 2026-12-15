@@ -27,6 +27,8 @@ var _pointers: Dictionary[MapStage, Control] = {}
 ## True after the summit teleport, until you're back near the ground, so a
 ## test teleport never counts as extracting.
 var _summit_preview := false
+## Fades the daylight out in the caves' dark pitches.
+var underground: Underground
 
 
 func _ready() -> void:
@@ -36,6 +38,11 @@ func _ready() -> void:
 	if _player != null:
 		_start = _player.global_position
 	_build_pointers()
+	underground = Underground.new()
+	underground.name = "Underground"
+	underground.player = _player
+	underground.stages = self
+	add_child(underground)
 
 
 ## Every stage: this node's children, then any other (the caves).
@@ -201,10 +208,11 @@ func _update_pointers() -> void:
 	var mid := get_viewport().get_visible_rect().size * 0.5
 	var best: MapStage = null
 	var best_off := FOCUS_PX
+	var dark := underground != null and underground.dark > 0.3  # no floating markers in the caves
 	for s in _pointers:
 		var mark := _pointers[s]
 		mark.visible = false
-		if cam == null or _player.climbing:
+		if cam == null or _player.climbing or dark:
 			continue
 		if md != null and not md.is_visited(s.stage_name) and not s.has_method("summit_point"):
 			continue

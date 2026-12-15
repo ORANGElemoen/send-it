@@ -221,6 +221,15 @@ extends Resource
 @export_range(0, 100, 1) var bandage_heal: float = 25.0
 @export_range(0, 200, 1) var first_aid_heal: float = 60.0
 
+@export_group("Headlamp")
+## Seconds of light from one battery.
+@export_range(10, 900, 5) var battery_seconds: float = 180.0
+@export_range(5, 60, 1) var headlamp_range: float = 24.0
+@export_range(10, 80, 1) var headlamp_angle: float = 34.0
+@export_range(0.5, 16, 0.1) var headlamp_energy: float = 4.0
+## How dark it gets underground: 0 pitch black, 1 as bright as outside.
+@export_range(0, 1, 0.01) var underground_light: float = 0.02
+
 @export_group("Inventory")
 @export_range(1, 40, 1) var pack_slots: int = 12
 ## Secure pouch: one small item per slot, never lost.

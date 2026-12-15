@@ -170,15 +170,80 @@ static func flag(parent: Node3D, pos: Vector3, col: Color, height: float = 3.0) 
 
 ## Loot by tier: [item id in ItemDB, how many].
 const LOOT := {
-	1: [[&"energy_bar", 2], [&"chalk", 2], [&"water", 1], [&"bandage", 2], [&"bolts", 40]],
+	1: [[&"energy_bar", 2], [&"chalk", 2], [&"water", 1], [&"bandage", 2], [&"bolts", 40], [&"battery", 2]],
 	2: [[&"rope", 1], [&"first_aid", 1], [&"old_watch", 1], [&"bolts", 120]],
 	3: [[&"geode", 1], [&"bolts", 350]],
 }
 
 
+## Crash pad colours: cover, then the darker sides and straps.
+const PAD_COLORS: Array[Color] = [Color("2f8f9d"), Color("e07a3a"), Color("6a8f3a"), Color("c94f4f")]
+
+## A climbing crash pad (about 2 x 1.4 m, 0.25 m thick, bevelled so you walk
+## onto it). Landing on one takes no fall damage: it's in the "crash_pads" group.
+## Its long side runs along x.
+static func crash_pad(parent: Node3D, pos: Vector3, rot_y: float, colour: int = 0) -> StaticBody3D:
+	var size := Vector3(2.0, 0.25, 1.4)
+	var body := StaticBody3D.new()
+	body.name = "CrashPad"
+	body.add_to_group(&"crash_pads")
+	body.add_to_group(&"no_climb")
+	body.position = pos
+	body.rotation.y = rot_y
+	parent.add_child(body)
+	var cover: Color = PAD_COLORS[colour % PAD_COLORS.size()]
+	var base := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(size.x, size.y * 0.55, size.z)
+	base.mesh = bm
+	base.material_override = flat(Color("3a3532"))
+	base.position = Vector3(0, size.y * 0.275, 0)
+	body.add_child(base)
+	var top := MeshInstance3D.new()
+	var tm := BoxMesh.new()
+	tm.size = Vector3(size.x - 0.06, size.y * 0.45, size.z - 0.06)
+	top.mesh = tm
+	top.material_override = flat(cover)
+	top.position = Vector3(0, size.y * 0.775, 0)
+	body.add_child(top)
+	# Two straps and a carry handle, so it reads as a pad and not a box.
+	for sx: float in [-0.5, 0.5]:
+		var strap := MeshInstance3D.new()
+		var sm := BoxMesh.new()
+		sm.size = Vector3(0.08, size.y + 0.01, size.z + 0.01)
+		strap.mesh = sm
+		strap.material_override = flat(Color("1f1d1c"))
+		strap.position = Vector3(sx * size.x * 0.6, size.y * 0.5, 0)
+		body.add_child(strap)
+	# Bevelled collision: a low wedge-sided slab you can walk up onto.
+	var shape := CollisionShape3D.new()
+	var hull := ConvexPolygonShape3D.new()
+	var b := 0.3
+	var pts := PackedVector3Array()
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			pts.append(Vector3(sx * size.x * 0.5, 0.0, sz * size.z * 0.5))
+			pts.append(Vector3(sx * (size.x * 0.5 - b), size.y, sz * (size.z * 0.5 - b)))
+	hull.points = pts
+	shape.shape = hull
+	body.add_child(shape)
+	return body
+
+
 ## A spot with loot to pick up, in the "loot_spots" group.
 ## tier: 1 common, 2 good, 3 rare.
 static func loot_spot(parent: Node3D, pos: Vector3, tier: int) -> Marker3D:
+	var items: Array = LOOT[tier]
+	var item: Array = items[absi(hash(pos)) % items.size()]
+	return _spot(parent, pos, tier, item[0], item[1])
+
+
+## A loot spot with one particular item (tier 1), like the headlamp in each cave.
+static func item_spot(parent: Node3D, pos: Vector3, id: StringName, count: int) -> Marker3D:
+	return _spot(parent, pos, 1, id, count)
+
+
+static func _spot(parent: Node3D, pos: Vector3, tier: int, id: StringName, count: int) -> Marker3D:
 	var spot := Marker3D.new()
 	spot.position = pos
 	spot.set_meta("tier", tier)
@@ -186,11 +251,7 @@ static func loot_spot(parent: Node3D, pos: Vector3, tier: int) -> Marker3D:
 	parent.add_child(spot)
 	if Engine.is_editor_hint():
 		return spot
-	var items: Array = LOOT[tier]
-	var item: Array = items[absi(hash(pos)) % items.size()]
 	var loot := LootCache.new()
-	var id: StringName = item[0]
-	var count: int = item[1]
 	loot.item_name = "Cash tin" if id == &"bolts" else ItemDB.display_name(id)
 	loot.weight_kg = ItemDB.weight(id) * count
 	loot.value = ItemDB.value(id) * count

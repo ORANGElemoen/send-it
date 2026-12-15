@@ -37,6 +37,9 @@ func _ready() -> void:
 	climber.grabbed.connect(_on_grabbed)
 	climber.slipped.connect(_on_slipped)
 	player.landed.connect(_on_landed)
+	player.landed_on_pad.connect(func(fall_m: float) -> void:
+		if fall_m > 2.0:
+			hud.flash("Crash pad: soft landing", Color("9fe0a0")))
 	climber.loot_picked.connect(_on_loot_picked)
 	_build_summit()
 	# Money, inventory, health and stamina (scripts/systems/).

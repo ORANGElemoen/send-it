@@ -17,6 +17,7 @@ func _build_stage() -> void:
 	MapKit.loot_spot(self, Vector3(-1.2, 1.05, -2.2), 3)
 	MapKit.loot_spot(self, Vector3(1.4, 0.25, -2.0), 2)
 	MapKit.loot_spot(self, Vector3(3.8, 0, 2.5), 3)
+	MapKit.crash_pad(self, Vector3(-3.0, 0, 3.0), 0.3, 3)
 	MapKit.flag(self, Vector3(3.5, 0, -2.5), Color("f2c14e"), 4.0)
 	MapKit.scatter(self, rng, ["Pine_1", "Pine_3"], 4, Vector3.ZERO, 7, radius, 0.8, 1.2, "trunk")
 	MapKit.scatter(self, rng, MapKit.PEBBLES, 12, Vector3.ZERO, 3, radius, 0.8, 1.4)

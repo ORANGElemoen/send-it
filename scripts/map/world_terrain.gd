@@ -39,13 +39,28 @@ const RIDGE_FOOT := 80.0
 const RIDGE_FACE := 45.0
 ## The start clearing around the test wall: flat at y = 0 out to this radius.
 const CLEARING := Vector3(0, 15, 75)  # x, z, radius
+## The start crag: the start wall is the front face of a rock hill this high,
+## with a flat top running back this far, steep rock sides you can climb and a
+## gentle back slope you can walk up.
+const CRAG_TOP := 14.0
+const CRAG_HALF_WIDTH := 5.0
+const CRAG_TOP_DEPTH := 35.0
+const CRAG_SIDE_SLOPE := 1.4
+const CRAG_BACK_SLOPE := 0.42
 ## Walking trails up the mountain, as ramps along a level's cliff line:
 ## [level, angle from, angle to, height from, height to, half width].
 ## Angles are radians round that level's middle, 0 = towards the start (south).
-## There are no trails above the Middle Terraces: from there on you climb.
+## Nothing goes up to the Summit: the extraction is climb-only.
 const TRAILS: Array = [
 	[0, 0.6, 0.1, 0.0, 30.0, 4.0],
 	[1, 2.3, 2.95, 30.0, 75.0, 4.0],
+	# Scrambles: steeper, narrower ways up, so the routes aren't the only way.
+	[0, -2.2, -1.8, 0.0, 30.0, 3.0],
+	[0, 2.2, 2.6, 0.0, 30.0, 3.0],
+	[1, -1.3, -0.8, 30.0, 75.0, 3.0],
+	[1, 1.2, 1.7, 30.0, 75.0, 3.0],
+	[2, 0.4, 1.2, 75.0, 125.0, 3.0],
+	[2, 2.9, 3.6, 75.0, 125.0, 3.0],
 ]
 ## Cave mouths in the ridge: [x, z of a point in the valley in front of it,
 ## direction into the ridge (x, z)]. The real mouth is found by walking in.
@@ -74,6 +89,8 @@ var holes := PackedByteArray()
 var cave_mouths: Array = []
 var forest: Forest
 var caves: Array[Cave] = []
+## Forgotten packs, bivvies, drones... each one a loot spot.
+var lost_gear: LostGear
 
 var _noise := FastNoiseLite.new()
 var _detail := FastNoiseLite.new()
@@ -180,10 +197,16 @@ func build() -> void:
 	add_child(forest)
 	forest.build(self)
 	_build_caves()
+	lost_gear = LostGear.new()
+	lost_gear.name = "LostGear"
+	add_child(lost_gear)
+	if not Engine.is_editor_hint():
+		lost_gear.build(self, forest)
 	_built = true
 	var ground := get_node_or_null(ground_path) as Node3D
 	if ground != null:
 		ground.visible = false  # the terrain is the floor now
+		ground.position.y = -300.0  # and its endless plane mustn't cap the caves' dark pitches
 	print_verbose("WorldTerrain: heights %d ms, meshes %d ms, forest %d ms (%d trees)" % [t1 - t0, t2 - t1, Time.get_ticks_msec() - t2, forest.tree_count])
 
 
@@ -258,6 +281,7 @@ func _raw(x: float, z: float) -> float:
 	var h := 2.0 + _noise.get_noise_2d(x, z) * 4.0
 	var dc := Vector2(x - CLEARING.x, z - CLEARING.y).length()
 	h = maxf(h, 0.3) * smoothstep(CLEARING.z, CLEARING.z + 40.0, dc)
+	h = maxf(h, crag_height(x, z))
 
 	# Mountain: one step up per level, each with a wobbly edge.
 	var m := 0.0
@@ -306,6 +330,19 @@ func _raw(x: float, z: float) -> float:
 		if dp < p.z + 4.0:
 			h = lerpf(h, p.w, smoothstep(p.z + 4.0, p.z, dp))
 	return h
+
+
+## The start crag behind the start wall (the wall slab runs from z = -3 to 0,
+## so the crag's front edge is hidden inside it).
+func crag_height(x: float, z: float) -> float:
+	if z > -2.0:
+		return 0.0
+	var dx := maxf(absf(x) - CRAG_HALF_WIDTH, 0.0)
+	var dz := maxf(-z - CRAG_TOP_DEPTH, 0.0)
+	var c := CRAG_TOP - dx * CRAG_SIDE_SLOPE - dz * CRAG_BACK_SLOPE
+	if dx > 0.0 or dz > 0.0 or z < -8.0:
+		c += _detail.get_noise_2d(x * 1.5, z * 1.5) * 1.5 * smoothstep(-3.0, -10.0, z)
+	return maxf(c, 0.0)
 
 
 ## Nearest grid point to a world position (x, z), clamped to the map.

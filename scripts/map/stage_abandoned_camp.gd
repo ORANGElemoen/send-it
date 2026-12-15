@@ -42,6 +42,7 @@ func _build_stage() -> void:
 	for sx: float in [-1.3, 1.3]:
 		for sz: float in [-1.3, 1.3]:
 			MapKit.box(self, Vector3(0.18, 1.9, 0.18), deck + Vector3(sx, -1.05, sz), MapKit.WOOD, 0.0, true, false)
+	MapKit.crash_pad(self, deck + Vector3(2.9, -2.0, 0), PI * 0.5, 1)
 	# Railing on the far sides so nobody walks off by accident.
 	MapKit.box(self, Vector3(3.0, 0.8, 0.08), deck + Vector3(0, 0.4, 1.46), MapKit.WOOD)
 	MapKit.box(self, Vector3(0.08, 0.8, 3.0), deck + Vector3(1.46, 0.4, 0), MapKit.WOOD)

@@ -38,6 +38,8 @@ func _run() -> void:
 	_check(player.is_on_floor(), "player stands on the ground")
 	_check_world()
 	await _check_map(player)
+	await _check_dark_pitch(player)
+	await _check_crash_pads(player)
 	player.global_position.x = 0.0  # line up with the route
 	await _frames(5)
 	var p0 := player.global_position
@@ -204,12 +206,14 @@ func _check_world() -> void:
 	var terrain: WorldTerrain = _main.get_node("Terrain")
 	var level := true
 	for x in range(-40, 41, 10):
-		for z in range(-10, 51, 10):
+		for z in range(10, 51, 10):  # behind the wall (z < 0) is the start crag
 			var q := PhysicsRayQueryParameters3D.create(Vector3(x, 3.0, z), Vector3(x, -5, z), 1)
 			var hit := space.intersect_ray(q)
 			if hit.is_empty() or absf(hit["position"].y) > 0.05 and (hit["collider"] as Node).get_parent() == terrain:
 				level = false
 	_check(level, "the start clearing is flat")
+	_check(terrain.height_at(0, -20) > WorldTerrain.CRAG_TOP - 2.0 and terrain.height_at(0, -60) < WorldTerrain.CRAG_TOP - 5.0,
+			"the start wall is the face of a crag that slopes down behind (%.0f m)" % terrain.height_at(0, -20))
 	var corner := terrain.height_at(WorldTerrain.CENTER.x - 480.0, WorldTerrain.CENTER.y - 480.0)
 	var summit := terrain.height_at(WorldTerrain.MOUNTAIN.x + WorldTerrain.LEVEL_OFFSET[3].x, WorldTerrain.MOUNTAIN.y + WorldTerrain.LEVEL_OFFSET[3].y)
 	_check(corner > 150.0 and summit > 160.0, "ridge round the edge (%.0f m) and a mountain in the middle (%.0f m)" % [corner, summit])
@@ -360,6 +364,84 @@ func _check_map(player: Player) -> void:
 ## on a 2.5 m grid through places a person fits, never stepping up more than
 ## a slope you can walk. The valley, the shelf and the terraces are reachable
 ## on foot; High Camp and the summit are only reachable by climbing.
+## Each cave has a ramp down to a pitch-black hall; the headlamp lights it and eats batteries.
+func _check_dark_pitch(player: Player) -> void:
+	var map: MapStages = _main.get_node("MapStages")
+	var cave: Cave = null
+	for s in map.stages():
+		if s is Cave:
+			cave = s
+			break
+	_check(cave != null and cave.dark_face() != null, "the cave has a climbing route in its dark hall")
+	var rig: CameraRig = _main.get_node("CameraRig")
+	var down := cave.global_basis.z  # the ramp runs towards the cave's +z
+	rig.yaw = atan2(-down.x, -down.z)
+	var x := (Cave.RAMP_X.x + Cave.RAMP_X.y) * 0.5
+	player.teleport(cave.to_global(Vector3(x, 0.1, Cave.RAMP_Z.x + 1.0)))
+	_check(not map.underground.is_underground(player.global_position), "the chamber floor is not underground")
+	player.debug_move = Vector2(0, -1)
+	await _until(func() -> bool: return cave.to_local(player.global_position).y < Cave.DARK_FLOOR + 0.5, 120 * 20)
+	var local := cave.to_local(player.global_position)
+	_check(local.y < Cave.DARK_FLOOR + 0.5 and not player.climbing,
+			"you can walk down the ramp into the dark hall (%.1f m below the cave floor)" % -local.y)
+	_check(map.underground.is_underground(player.global_position), "the dark hall counts as underground")
+	await _frames(240)
+	_check(map.underground.dark > 0.95, "daylight fades out underground (%.2f)" % map.underground.dark)
+	player.debug_move = Vector2.ZERO
+	# The headlamp: new profiles start with one and two batteries.
+	var lamp: Headlamp = _main.find_children("*", "Headlamp", true, false)[0]
+	var inv: Node = root.get_node("Inventory")
+	Headlamp.charge = 0.0
+	var spare: int = inv.carried_count(&"battery")
+	_check(lamp.has_lamp() and spare >= 1, "you carry a headlamp and batteries (%d)" % spare)
+	_check(lamp.toggle() and inv.carried_count(&"battery") == spare - 1, "L turns the headlamp on and puts a battery in")
+	Headlamp.charge = 0.05
+	await _frames(30)
+	_check(lamp.on and inv.carried_count(&"battery") == spare - 2, "a flat battery is swapped for a spare")
+	while inv.consume_carried(&"battery"):
+		pass
+	Headlamp.charge = 0.05
+	await _frames(30)
+	_check(not lamp.on, "with no batteries left the headlamp goes out")
+	_check(not lamp.toggle(), "and won't turn on again without batteries")
+	inv.add_item(&"battery", 2)
+	_check(lamp.toggle(), "a new battery gets it going again")
+	lamp.toggle()
+	map.teleport(-1)
+	await _frames(240)
+	_check(map.underground.dark < 0.05, "daylight comes back outside")
+
+
+## Crash pads at the foot of routes and by structures; landing on one is free.
+func _check_crash_pads(player: Player) -> void:
+	var pads := _main.get_tree().get_nodes_in_group("crash_pads")
+	_check(pads.size() >= 15, "crash pads at the routes and structures (%d)" % pads.size())
+	var terrain: WorldTerrain = _main.get_node("Terrain")
+	_check(terrain.forest.rock_count > 300, "boulders for cover all over (%d)" % terrain.forest.rock_count)
+	_check(terrain.lost_gear.spots.size() >= 50, "lost gear to find all over the map (%d spots)" % terrain.lost_gear.spots.size())
+	var vitals: Node = root.get_node("Vitals")
+	var pad: Node3D = null
+	for p: Node3D in pads:
+		if pad == null or p.global_position.length() < pad.global_position.length():
+			pad = p  # the start wall's
+	var before: float = vitals.health
+	player.teleport(pad.global_position + Vector3(0, 10.0, 0))
+	await _frames(20)
+	await _until(func() -> bool: return player.is_on_floor(), 600)
+	await _frames(10)
+	_check(vitals.health == before and absf(player.global_position.y - pad.global_position.y - 0.25) < 0.2,
+			"a 10 m fall onto a crash pad costs no health (%.0f -> %.0f)" % [before, vitals.health])
+	player.teleport(pad.global_position + Vector3(0, 10.0, 4.0))
+	await _frames(20)
+	await _until(func() -> bool: return player.is_on_floor(), 600)
+	await _frames(10)
+	_check(vitals.health < before, "the same fall onto bare ground hurts (%.0f -> %.0f)" % [before, vitals.health])
+	vitals.reset()
+	var map: MapStages = _main.get_node("MapStages")
+	map.teleport(-1)
+	await _frames(240)  # let the hard landing's stumble wear off
+
+
 func _check_open_world(player: Player, map: MapStages) -> void:
 	const STEP := 2.5
 	var space := player.get_world_3d().direct_space_state
@@ -401,8 +483,9 @@ func _check_open_world(player: Player, map: MapStages) -> void:
 				seen[next] = h
 				queue.append(next)
 	print("    walked over %d spots" % seen.size())
-	var walk := ["Practice Slab", "Abandoned Camp", "Boulder Field", "Red Spire", "Shelf Route", "Terrace Crack", "High Wall"]
-	var climb := ["Lookout Hut", "Summit Headwall", "Extraction Tower"]
+	var walk := ["Practice Slab", "Abandoned Camp", "Boulder Field", "Red Spire", "Shelf Route", "Terrace Crack",
+		"High Wall", "Lookout Hut", "Summit Headwall"]
+	var climb := ["Extraction Tower"]
 	for s in map.stages():
 		var goal := s.spawn_point()
 		var found := false

@@ -37,6 +37,7 @@ const ACTION_NAMES := {
 	&"quick_heal": "Quick heal",
 	&"attack": "Use item in hand (swing, fire)",
 	&"aim": "Aim flare pistol",
+	&"headlamp": "Headlamp on / off",
 	&"throw_rock": "Throw rock",
 	&"axe_swing": "Swing ice axe",
 	&"return_to_camp": "Ride back to camp",

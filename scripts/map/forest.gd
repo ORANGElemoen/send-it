@@ -16,6 +16,10 @@ const UNDERGROWTH_RANGE := 70.0
 ## Grid spacing trees are placed on (each cell gets at most one tree).
 const SPACING := 4.5
 const CHUNK_SIZE := 100.0
+## Boulders for cover: grid spacing, chance per cell, and draw distance.
+const ROCK_SPACING := 16.0
+const ROCK_CHANCE := 0.4
+const ROCK_RANGE := 320.0
 
 const PINES: Array[String] = ["Pine_1", "Pine_2", "Pine_3", "Pine_4"]
 const BROADLEAF: Array[String] = ["CommonTree_1", "CommonTree_2", "CommonTree_3", "CommonTree_4"]
@@ -31,6 +35,9 @@ var _density := FastNoiseLite.new()
 var _detail := {}
 var _far := {}
 var _trunks := {}
+## Per chunk key: model -> Array[Transform3D] of boulders.
+var _rocks := {}
+var rock_count := 0
 
 
 func build(terrain: WorldTerrain) -> void:
@@ -43,7 +50,10 @@ func build(terrain: WorldTerrain) -> void:
 	_detail.clear()
 	_far.clear()
 	_trunks.clear()
+	_rocks.clear()
 	tree_count = 0
+	rock_count = 0
+	_place_rocks()
 	_place_trees()
 	_place_undergrowth()
 	_flush()
@@ -97,6 +107,36 @@ func _add_tree(x: float, z: float) -> void:
 		_trunks[key] = []
 	(_trunks[key] as Array).append(Vector4(x, h, z, 0.35 * s))
 	tree_count += 1
+
+
+## Boulders and small clusters of them all over the valley and the shelves, so
+## there's cover to duck behind when crossing open ground.
+func _place_rocks() -> void:
+	var half := WorldTerrain.SIZE * 0.5 - 10.0
+	var x := WorldTerrain.CENTER.x - half
+	while x < WorldTerrain.CENTER.x + half:
+		var z := WorldTerrain.CENTER.y - half
+		while z < WorldTerrain.CENTER.y + half:
+			if _rng.randf() < ROCK_CHANCE:
+				var px := x + _rng.randf_range(0.0, ROCK_SPACING * 0.8)
+				var pz := z + _rng.randf_range(0.0, ROCK_SPACING * 0.8)
+				var n := 1 + int(_rng.randf() < 0.4) + int(_rng.randf() < 0.2)
+				for i in n:
+					var qx := px + _rng.randf_range(-3.0, 3.0) * float(i > 0)
+					var qz := pz + _rng.randf_range(-3.0, 3.0) * float(i > 0)
+					if _free(qx, qz, 3.0) and _flat_enough(qx, qz, 0.8):
+						_add_rock(qx, qz, 1.0 if i == 0 else 0.6)
+			z += ROCK_SPACING
+		x += ROCK_SPACING
+
+
+func _add_rock(x: float, z: float, size: float) -> void:
+	var model: String = MapKit.ROCKS[_rng.randi() % MapKit.ROCKS.size()]
+	var s := Vector3(_rng.randf_range(0.6, 1.2), _rng.randf_range(0.5, 1.0), _rng.randf_range(0.6, 1.2)) * size
+	var b := Basis(Vector3.UP, _rng.randf_range(0, TAU)).scaled(s)
+	var xf := Transform3D(b, Vector3(x, _terrain.height_at(x, z) - 0.4 * s.y, z))
+	_push(_rocks, _chunk_key(x, z), model, xf)
+	rock_count += 1
 
 
 func _place_undergrowth() -> void:
@@ -179,6 +219,8 @@ func _flush() -> void:
 				mmi.visibility_range_begin_margin = 10.0
 				mmi.visibility_range_end = FAR_RANGE
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if _rocks.has(key):
+			_flush_rocks(key)
 		if not Engine.is_editor_hint() and _trunks.has(key):
 			var body := StaticBody3D.new()
 			body.name = "Trunks_%d_%d" % [key.x, key.y]
@@ -191,6 +233,46 @@ func _flush() -> void:
 				shape.position = Vector3(t.x, t.y + 2.0, t.z)
 				body.add_child(shape)
 			add_child(body)
+
+
+func _flush_rocks(key: Vector2i) -> void:
+	var per: Dictionary = _rocks[key]
+	var body: StaticBody3D = null
+	if not Engine.is_editor_hint():
+		body = StaticBody3D.new()
+		body.name = "Rocks_%d_%d" % [key.x, key.y]
+		add_child(body)
+	for model: String in per:
+		var mesh := _model_mesh(model)
+		if mesh == null:
+			continue
+		var mmi := _multimesh(mesh, per[model])
+		mmi.visibility_range_end = ROCK_RANGE
+		mmi.visibility_range_end_margin = 10.0
+		if body == null:
+			continue
+		var points := (_rock_hull(model, mesh) as ConvexPolygonShape3D).points
+		for xf: Transform3D in per[model]:
+			# Bake the rock's scale into its own hull (shapes don't like scaled transforms).
+			var pts := PackedVector3Array()
+			pts.resize(points.size())
+			for i in points.size():
+				pts[i] = xf.basis * points[i]
+			var hull := ConvexPolygonShape3D.new()
+			hull.points = pts
+			var shape := CollisionShape3D.new()
+			shape.shape = hull
+			shape.position = xf.origin
+			body.add_child(shape)
+
+
+var _hulls := {}
+
+
+func _rock_hull(model: String, mesh: Mesh) -> Shape3D:
+	if not _hulls.has(model):
+		_hulls[model] = mesh.create_convex_shape(true, true)
+	return _hulls[model]
 
 
 func _multimesh(mesh: Mesh, xfs: Array) -> MultiMeshInstance3D:

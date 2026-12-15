@@ -318,7 +318,8 @@ func _climb_face(main: Node, face: ClimbFace) -> void:
 func _put(pos: Vector3) -> void:
 	if _c.active:
 		_c.let_go()
-	_player.teleport(Vector3(pos.x, maxf(pos.y, 0.05), pos.z))
+	# Ground-level spots are given at y 0; underground ones (cave pitches) are below it.
+	_player.teleport(Vector3(pos.x, pos.y + 0.05 if pos.y < -1.0 else maxf(pos.y, 0.05), pos.z))
 
 
 ## Gets the frozen first rival hanging this high on the start wall.

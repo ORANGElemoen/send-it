@@ -51,6 +51,10 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"use": "", "desc": "For anchors, later."},
 	&"pitons": {"tier": 2, "name": "Pitons", "kind": Kind.GEAR, "weight_kg": 0.5, "value": 30, "stack": 6,
 		"use": "", "desc": "Hammer-in anchor points, later."},
+	&"headlamp": {"name": "Headlamp", "kind": Kind.GEAR, "weight_kg": 0.3, "value": 60, "stack": 1,
+		"use": "", "icon": "headlamp", "desc": "L turns it on. Needs batteries; underground it's pitch black without it."},
+	&"battery": {"name": "Battery", "kind": Kind.CONSUMABLE, "weight_kg": 0.1, "value": 15, "stack": 6,
+		"use": "", "icon": "battery", "desc": "About three minutes of headlamp light. Swapped in by itself when the last one runs flat."},
 	# Valuables
 	&"lost_camera": {"name": "Lost camera", "kind": Kind.VALUABLE, "weight_kg": 4.0, "value": 120, "stack": 1,
 		"use": "", "desc": "Someone's holiday photos. Worth something."},

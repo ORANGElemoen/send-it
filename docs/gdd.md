@@ -179,6 +179,12 @@ old lifts, lookout posts, summit platforms. Open and interconnected, with visibl
     the edge is a slog, not a running track.
   - **Three caves** in the ridge (`cave.gd`): a tunnel, a lit chamber with loot, and a 39 m
     climbing shaft up the back wall to a crystal grotto with rare loot.
+    Each chamber also has a hole in the floor with a ramp down to a **pitch-black hall** 26 m
+    underground, with a 17 m climb up its far wall to an alcove with rare loot. Daylight fades out
+    as you go down (`underground.gd`), so you need the **headlamp**: L turns it on, one battery is
+    3 minutes of light and the next goes in by itself (`scripts/systems/headlamp.gd`, numbers in
+    the Headlamp tuning group). A headlamp and batteries lie by each cave entrance; batteries are
+    common loot; new profiles start with a headlamp and two batteries.
   - Forest: about 12,000 MegaKit pines and broadleaf trees with ferns, grass, flowers and
     mushrooms underneath; past 160 m they swap to cheap cone stand-ins.
 - [Built] **Stages and routes** (`scenes/map/`, placed in `map_stages.tscn`; the terrain
@@ -199,6 +205,18 @@ old lifts, lookout posts, summit platforms. Open and interconnected, with visibl
   floating icon with the distance (the same as on the compass) shows places within 450 m. Each route is a `ClimbFace` (group `climb_faces`) that fills itself with
   holds by grade; rivals wait at every route but the extraction. Loot positions are `Marker3D`s
   in group `loot_spots` with a `tier` (1-3); `MapKit.LOOT` says what each tier holds.
+- [Built] **Easier ways up, cover and lost gear** (Orange's playtest notes):
+  - The start wall is the front face of a solid **crag** 14 m high (`WorldTerrain.crag_height`):
+    climb the face, or walk round and up the gentle slope behind it.
+  - Six **scramble trails** (steeper and narrower than the main trails) lead up each cliff band
+    as far as High Camp, so you can go anywhere but the Summit without a route. The routes still
+    hold the best loot, plus the caves.
+  - About 1,700 **boulders** (`forest.gd`) for cover, with real collision.
+  - About 60 **lost gear** spots (`lost_gear.gd`): abandoned packs, collapsed bivvies, crashed
+    drones, dropped rope, old stoves and spare crash pads, each a loot spot. Tier 1 in the
+    valley, better with height.
+  - **Crash pads** (`MapKit.crash_pad`, group `crash_pads`) at the foot of every route and by
+    structures: landing on one costs no health and no stumble (`Player.landed_on_pad`).
 - [Suggestion] Next for the world: a map screen (M) with your position, a few rope bridges
   between terraces, water (a stream and a waterfall off the shelf), wildlife and wind sounds,
   and weather that makes the high levels harder.

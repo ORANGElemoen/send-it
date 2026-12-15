@@ -71,6 +71,11 @@ func _build() -> void:
 	# Summit cap and a flat top to stand on.
 	_box(Vector3(wall_width + 4.1, 0.6, 3.1), Vector3(0, wall_height + 0.71, -1.5), ROCK[3]).material_override = _rock_material(Color("f5b98a"), 0.5)
 
+	# Crash pads at the foot of the wall, to either side of the line in.
+	if not Engine.is_editor_hint():
+		MapKit.crash_pad(self, Vector3(-2.2, 0, 1.3), 0.08, 0)
+		MapKit.crash_pad(self, Vector3(2.2, 0, 1.4), -0.1, 1)
+
 	# Boulders stacked along both sides of the wall, framing the route.
 	for i in 26:
 		var side := -1.0 if i % 2 == 0 else 1.0

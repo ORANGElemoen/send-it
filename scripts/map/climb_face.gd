@@ -68,6 +68,8 @@ func _rebuild() -> void:
 		_built.add_child(bolt)
 		y += 1.5
 		i += 1
+	# A crash pad at the foot, under the line, so a fall off the start is soft.
+	MapKit.crash_pad(_built, Vector3(route_x(1.0), 0.0, 1.3), 0.0, grade)
 	# Tape at the start of the route.
 	var tape := MeshInstance3D.new()
 	var tm := BoxMesh.new()

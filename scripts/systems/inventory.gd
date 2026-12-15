@@ -38,7 +38,7 @@ const BELT_SLOTS := 5
 const NAMES: Array[String] = ["pack", "pouch", "stash", "belt"]
 
 const DEFAULT_PROFILE := "user://profile.cfg"
-const STARTER_PACK: Dictionary[StringName, int] = {&"energy_bar": 1}
+const STARTER_PACK: Dictionary[StringName, int] = {&"energy_bar": 1, &"headlamp": 1, &"battery": 2}
 ## The ice axe is always in belt slot 1 (see ensure_axe). Rocks and the flare
 ## pistol are found out in the world.
 const AXE := &"climbing_axe"
@@ -145,6 +145,22 @@ func remove_from(c: int, item_id: StringName, count: int = 1) -> int:
 	if took > 0:
 		_changed()
 	return took
+
+
+## How many of an item you carry on this trip (belt, pouch and pack, not the stash).
+func carried_count(item_id: StringName) -> int:
+	return count_in(BELT, item_id) + count_in(POUCH, item_id) + count_in(PACK, item_id)
+
+
+## Uses up one carried item (pack first, then belt, then pouch) without its "use"
+## effect, like a battery going into the headlamp. False if you carry none.
+func consume_carried(item_id: StringName) -> bool:
+	for c in [PACK, BELT, POUCH]:
+		if _remove(c, item_id, 1) > 0:
+			item_used.emit(item_id)
+			_changed()
+			return true
+	return false
 
 
 ## Sells from your things (stash first) at the item's value. Returns money earned.

@@ -10,6 +10,8 @@ extends CharacterBody3D
 
 signal climbing_changed(climbing: bool)
 signal landed(fall_m: float, hard: bool)
+## Landed on a crash pad (group "crash_pads"): no fall damage.
+signal landed_on_pad(fall_m: float)
 signal jumped
 
 const MODEL_SCENE := preload("res://assets/characters/universal_animation_library/AnimationLibrary_Godot_Standard.glb")
@@ -116,6 +118,15 @@ func stagger(push: Vector3) -> void:
 	push.y = 0.0
 	velocity += push.normalized() * tuning.stagger_push + Vector3.UP * 1.5
 	_stun_left = maxf(_stun_left, tuning.stagger_time)
+
+
+## True while standing on a crash pad.
+func on_crash_pad() -> bool:
+	for i in get_slide_collision_count():
+		var col := get_slide_collision(i).get_collider() as Node
+		if col != null and col.is_in_group(&"crash_pads"):
+			return true
+	return false
 
 
 ## Puts the player somewhere else. Not a fall, however high they were.
@@ -244,6 +255,9 @@ func _check_landing() -> void:
 	var fall_m := _fall_top - global_position.y
 	if _was_on_floor or fall_m < 0.5:
 		return
+	if on_crash_pad():
+		landed_on_pad.emit(fall_m)
+		return  # a soft landing: no damage, no stumble
 	var hard := fall_m > tuning.hard_landing_m
 	if hard:
 		_stun_left = tuning.stun_time
