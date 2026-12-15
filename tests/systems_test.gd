@@ -102,6 +102,15 @@ func _test_in_game() -> void:
 	_check(inv.in_expedition, "the test wall starts an expedition")
 	_check(is_equal_approx(climber.carried_weight, inv.carried_weight()), "climber carries the pack's weight")
 
+	# Combat on the ground costs health.
+	var world := main.get_node_or_null("CombatWorld")
+	if world != null:
+		await _frames(10)
+		var before: float = vitals.health
+		var landed: bool = world.combat.hit(climber, &"axe", player.global_position + Vector3(1, 0, 0))
+		_check(landed and vitals.health < before, "an axe hit on the ground costs health (%.0f -> %.0f)" % [before, vitals.health])
+		vitals.heal(100)
+
 	# Fall damage.
 	var hp: float = vitals.health
 	player.landed.emit(10.0, true)

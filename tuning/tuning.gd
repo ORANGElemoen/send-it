@@ -151,6 +151,10 @@ extends Resource
 @export_range(0, 1, 0.05) var injured_regen_share: float = 0.5
 ## While injured, the grip cap is multiplied by this.
 @export_range(0.2, 1, 0.05) var injured_grip_cap: float = 0.8
+## Health a hit takes when you're on the ground (on a wall hits only drain grip).
+@export_range(0, 100, 1) var rock_health_damage: float = 10.0
+@export_range(0, 100, 1) var axe_health_damage: float = 20.0
+@export_range(0, 100, 1) var gun_health_damage: float = 25.0
 
 @export_group("Stamina")
 @export_range(10, 500, 5) var max_stamina: float = 100.0

@@ -16,4 +16,8 @@ static func attach(scene: Node, player: Player, climber: Climber, start := true)
 	hud.climber = climber
 	scene.add_child(hud)
 	scene.add_child(InventoryScreen.new())
+	# Combat: hits on the ground cost health (on a wall they only drain grip).
+	var world := scene.get_node_or_null(^"CombatWorld") as CombatWorld
+	if world != null and world.combat != null:
+		world.combat.hit_landed.connect(Vitals.on_hit)
 	return hud

@@ -172,6 +172,19 @@ func _physics_process(delta: float) -> void:
 		climber.grip = minf(climber.grip, climber.tuning.max_grip * grip_cap())
 
 
+## Combat.hit_landed: on the ground a hit costs health; on a wall Combat already drained grip.
+func on_hit(target: Climber, kind: StringName, _slipped: bool) -> void:
+	if target != climber or target.active:
+		return
+	match kind:
+		&"axe":
+			damage(tuning.axe_health_damage, "axe")
+		&"gun":
+			damage(tuning.gun_health_damage, "gun")
+		_:
+			damage(tuning.rock_health_damage, str(kind))
+
+
 func _sync_climber() -> void:
 	climber.carried_weight = Inventory.carried_weight()
 	climber.carried_value = Inventory.carried_value()
