@@ -26,3 +26,13 @@ The Fantasy Props and Medieval Village rows above also cover the extra models in
 `docs/assets.md` (loot, camp and hut-building pieces).
 
 - **Sonniss GDC 2026 Game Audio Bundle** (`assets/third_party/sonniss_gdc2026/`): carabiner foley (344 Audio), melee swing hit (David Dumais Audio), UI blips (Cinematic Sound Design, Epic Stock Media), cloth, velcro and light switch (InMotionAudio), page turns and bag (Cinematic Sound Design, Epic Stock Media), campfire loop (Epic Stock Media), chair creak (344 Audio). Sonniss royalty-free licence: free for commercial use, no attribution required.
+
+## OpenGameArt downloads (staged in `assets_incoming/opengameart/`, not used in the game yet)
+
+| Asset | Author | Licence | Where |
+|---|---|---|---|
+| Nature Kit 2.1 | Kenney | CC0 1.0 | [OpenGameArt](https://opengameart.org/content/nature-kit) |
+| Low Poly Camping Assets | Saraskau | CC0 1.0 | [OpenGameArt](https://opengameart.org/content/low-poly-camping-assets) |
+| Cloudy Skyboxes (panorama set) | Screaming Brain Studios | CC0 1.0 | [OpenGameArt](https://opengameart.org/content/cloudy-skyboxes-0) |
+| Moving Boulder | themightyglider | CC0 1.0 | [OpenGameArt](https://opengameart.org/content/moving-boulder) |
+| 75 CC0 breaking / falling / hit sfx | rubberduck | CC0 1.0 | [OpenGameArt](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) |
