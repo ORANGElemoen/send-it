@@ -25,7 +25,10 @@ func _run() -> void:
 	# A new player boots into Getting Started.
 	change_scene_to_file("res://scenes/boot.tscn")
 	await _frames(30)
-	_check(_scene_is("res://scenes/getting_started.tscn"), "a new player starts in Getting Started")
+	_check(_scene_is("res://scenes/main_menu.tscn"), "the game opens on the main menu")
+	current_scene.start_game()
+	await _frames(120)
+	_check(_scene_is("res://scenes/getting_started.tscn"), "Start takes a new player to Getting Started")
 	_gs = current_scene
 	await _frames(30)
 	var player: Player = _gs.player
@@ -101,7 +104,7 @@ func _run() -> void:
 
 	# Ride to Base Camp.
 	player.teleport(TrailheadBuilder.VAN_POS + Vector3(0, 0.05, 4.0))
-	await _frames(10)
+	await _frames(30)
 	_check(_gs._near_van(), "standing by the van lets you get in")
 	var press := InputEventAction.new()
 	press.action = &"interact"
@@ -114,7 +117,9 @@ func _run() -> void:
 	# Returning players boot straight into Base Camp.
 	change_scene_to_file("res://scenes/boot.tscn")
 	await _frames(30)
-	_check(_scene_is("res://scenes/base_camp.tscn"), "a returning player starts in Base Camp")
+	current_scene.start_game()
+	await _frames(120)
+	_check(_scene_is("res://scenes/base_camp.tscn"), "Start takes a returning player to Base Camp")
 
 	# Base Camp's pause menu offers the tutorial again.
 	var menu: Node = root.get_node("PauseMenu")

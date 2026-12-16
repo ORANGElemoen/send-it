@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://cjhs2lf10xdkm"
+path="res://.godot/imported/06_Lost Expedition_Death_Elimination.mp3-75086eb451b5ebfb8c14dba3a556d391.mp3str"
+
+[deps]
+
+source_file="res://Vertex_audio_library/07_Soundtrack/06_Lost Expedition_Death_Elimination.mp3"
+dest_files=["res://.godot/imported/06_Lost Expedition_Death_Elimination.mp3-75086eb451b5ebfb8c14dba3a556d391.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4
