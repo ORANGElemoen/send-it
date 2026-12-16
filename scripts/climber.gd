@@ -44,6 +44,8 @@ var player: Player
 var active := false
 var mantling := false
 var grip := 100.0
+## Spare grip from liquid chalk and chalk buckets, on top of a full bar. Spent first.
+var grip_reserve := 0.0
 ## Multiplies grip drain on the wall. The Strong Grip skill lowers it for the player.
 var drain_scale := 1.0
 ## Set by what is in your hands (combat): empty hands 1, ice axe less, a gun more.
@@ -728,8 +730,23 @@ func _near_body(pos: Vector3) -> bool:
 
 
 func _spend(amount: float) -> void:
-	if not tuning.infinite_grip:
-		grip = maxf(grip - amount, 0.0)
+	drain_grip(amount)
+
+
+## Lose grip (hits, effort, crumbling holds). Spare grip pays first; `floor_grip` is
+## the least the bar itself may drop to.
+func drain_grip(amount: float, floor_grip := 0.0) -> void:
+	if tuning.infinite_grip:
+		return
+	var from_reserve := minf(grip_reserve, amount)
+	grip_reserve -= from_reserve
+	amount -= from_reserve
+	grip = maxf(grip - amount, minf(grip, floor_grip))
+
+
+## Spare grip as a count of full bars (2.5 = two and a half spare bars).
+func reserve_bars() -> float:
+	return grip_reserve / tuning.max_grip
 
 
 func _ray(from: Vector3, along: Vector3) -> Dictionary:

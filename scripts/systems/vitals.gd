@@ -21,6 +21,8 @@ signal exhausted_changed(exhausted: bool)
 var tuning: Tuning = preload("res://tuning/tuning.tres")
 var health := 100.0
 var stamina := 100.0
+## Bonus stamina from good food: on top of max, spent first, never regrows.
+var stamina_bonus := 0.0
 var exhausted := false
 var is_downed := false
 
@@ -56,6 +58,9 @@ func bind(p: Player, c: Climber) -> void:
 func reset() -> void:
 	health = tuning.max_health
 	stamina = max_stamina()
+	stamina_bonus = 0.0
+	if is_instance_valid(climber):
+		climber.grip_reserve = 0.0
 	exhausted = false
 	is_downed = false
 	health_changed.emit(health, tuning.max_health)
@@ -112,7 +117,17 @@ func restore_stamina(amount: float) -> void:
 
 func spend_stamina(amount: float) -> void:
 	_since_effort = 0.0
+	if stamina_bonus > 0.0:
+		var from_bonus := minf(stamina_bonus, amount)
+		stamina_bonus -= from_bonus
+		amount -= from_bonus
+		stamina_changed.emit(stamina, max_stamina())
 	_set_stamina(stamina - amount)
+
+
+func add_bonus_stamina(amount: float) -> void:
+	stamina_bonus = minf(stamina_bonus + amount, tuning.bonus_stamina_max)
+	stamina_changed.emit(stamina, max_stamina())
 
 
 ## Max stamina, with the Deep Lungs skill from the learning bench.
@@ -142,14 +157,20 @@ func apply_item(use: String) -> bool:
 			var before_g := climber.grip
 			var add := tuning.liquid_chalk_grip if use == "grip_big" else climber.tuning.max_grip
 			climber.grip = minf(climber.grip + add, climber.tuning.max_grip * grip_cap())
-			use_message = "Chalked up: +%d grip" % roundi(climber.grip - before_g)
+			var bars := tuning.liquid_chalk_extra_bars if use == "grip_big" else tuning.chalk_bucket_extra_bars
+			climber.grip_reserve = maxf(climber.grip_reserve, bars * climber.tuning.max_grip)
+			use_message = "Chalked up: +%d grip, %d bars" % [roundi(climber.grip - before_g), bars + 1]
 		"stamina", "stamina_small", "stamina_big":
 			var before_s := stamina
 			match use:
 				"stamina": restore_stamina(tuning.energy_bar_stamina)
-				"stamina_big": restore_stamina(tuning.trail_mix_stamina)
+				"stamina_big":
+					restore_stamina(tuning.trail_mix_stamina)
+					add_bonus_stamina(tuning.trail_mix_bonus_stamina)
 				_: restore_stamina(tuning.water_stamina)
 			use_message = "+%d stamina" % roundi(stamina - before_s)
+			if use == "stamina_big":
+				use_message += ", +%d bonus" % roundi(tuning.trail_mix_bonus_stamina)
 		"heal_small", "heal_big":
 			var before_h := health
 			heal(tuning.bandage_heal if use == "heal_small" else tuning.first_aid_heal)
@@ -163,10 +184,17 @@ func why_not(use: String) -> String:
 		"grip", "grip_big", "grip_full":
 			if not is_instance_valid(climber):
 				return "Chalk only helps on the wall"
-			if climber.grip >= climber.tuning.max_grip * grip_cap() - 0.5:
-				return "Grip is already full"
+			var full := climber.grip >= climber.tuning.max_grip * grip_cap() - 0.5
+			var bars := 0
+			if use == "grip_big":
+				bars = tuning.liquid_chalk_extra_bars
+			elif use == "grip_full":
+				bars = tuning.chalk_bucket_extra_bars
+			if full and climber.grip_reserve >= bars * climber.tuning.max_grip - 0.5:
+				return "Grip is already full" if bars == 0 else "Already coated in chalk"
 		"stamina", "stamina_small", "stamina_big":
-			if stamina >= max_stamina() - 0.5:
+			var bonus_room := use == "stamina_big" and stamina_bonus < tuning.bonus_stamina_max - 0.5
+			if stamina >= max_stamina() - 0.5 and not bonus_room:
 				return "Stamina is already full"
 		"heal_small", "heal_big":
 			if is_downed:

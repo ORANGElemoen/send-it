@@ -369,9 +369,18 @@ extends Resource
 @export_range(0, 1, 0.05) var pack_mule_bonus: float = 0.25
 ## Extra pack slots from the big pack.
 @export_range(0, 12, 1) var big_pack_slots: int = 4
-## Grip back from liquid chalk (the chalk bucket refills it all).
+## Liquid chalk and the chalk bucket refill your grip, then lay spare grip on top as
+## extra bars (the grip ring shows them as outer rings). Spare grip is spent first.
 @export_range(0, 100, 1) var liquid_chalk_grip: float = 60.0
+## Extra full grip bars from liquid chalk (2 bars in total with the one you refill).
+@export_range(0, 6, 1) var liquid_chalk_extra_bars: int = 1
+## Extra full grip bars from the chalk bucket (4 bars in total).
+@export_range(0, 6, 1) var chalk_bucket_extra_bars: int = 3
 @export_range(0, 100, 1) var trail_mix_stamina: float = 80.0
+## Trail mix also adds bonus stamina on top of your max (spent first, doesn't regrow).
+@export_range(0, 100, 1) var trail_mix_bonus_stamina: float = 30.0
+## The most bonus stamina you can hold.
+@export_range(0, 200, 1) var bonus_stamina_max: float = 60.0
 ## Steel and titanium axes: grip damage multiplier and extra reach (m).
 @export_range(1, 3, 0.05) var steel_axe_damage: float = 1.3
 @export_range(1, 3, 0.05) var titanium_axe_damage: float = 1.6

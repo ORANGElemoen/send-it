@@ -165,6 +165,7 @@ class HudView extends Control:
 	var _ghost := 1.0
 	var _t := 0.0
 	## Compass icons closer than this (px) are culled, keeping the more important one.
+	const BONUS_COL := Color("8fd8ff")
 	const MARKER_GAP := 22.0
 	var _markers: Array[Dictionary] = []
 	var _marker_scan := 0.0
@@ -385,6 +386,14 @@ class HudView extends Control:
 		var scol := UiStyle.STAMINA.darkened(0.35) if Vitals.exhausted else UiStyle.STAMINA
 		_row(r.position + Vector2(0, 50), "ui_stamina", "STAMINA", "%d" % ceili(Vitals.stamina),
 			Vitals.stamina_ratio(), scol, UiStyle.STAMINA_DARK)
+		if Vitals.stamina_bonus > 0.5:
+			# Bonus stamina from good food: a pale blue number and a thin bar over the bar.
+			var bx := r.position.x + 50.0
+			var by := r.position.y + 50.0
+			var bt := "+%d" % ceili(Vitals.stamina_bonus)
+			UiStyle.text(self, Vector2(bx + 256.0 - 34.0 - UiStyle.text_width(bt, 15), by + 19.0), bt, 15, BONUS_COL)
+			var frac := clampf(Vitals.stamina_bonus / Vitals.tuning.bonus_stamina_max, 0.0, 1.0)
+			draw_rect(Rect2(bx, by + 21.0, 256.0 * frac, 3.0), BONUS_COL)
 		# Status chip above the card.
 		var chip := ""
 		var col := UiStyle.HEALTH

@@ -1,5 +1,10 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: better chalk and food tiers stack on top
+- Liquid chalk refills grip and lays a spare full bar on top (2 bars); the chalk bucket lays three (4 bars). `Climber.grip_reserve` is spent first (`drain_grip()`, also used by hits and axe swings), the grip ring draws one outer ring per spare bar with an "x2/x3/x4" count. Usable at full grip until you are coated to that tier.
+- Trail mix refills stamina and adds up to 30 bonus stamina over your max (`Vitals.stamina_bonus`, spent first, cap 60): a pale blue "+30" and a thin bar on the stamina row.
+- Tuning: `liquid_chalk_extra_bars`, `chalk_bucket_extra_bars`, `trail_mix_bonus_stamina`, `bonus_stamina_max`. Test: `tests/boost_test.gd`.
+
 ## 16 Dec 2026: real models for lost-gear spots (art pass 7)
 - The red blocky pack, the tarp-and-fire-ring bivvy and the stove in `LostGear` are now Kenney Nature Kit models (tents, stone fire ring, log, fire pit, pot, log stack, stone cairn) plus the Saraskau backpack. Orange picked these from screenshots. Drone, rope and crash pad are still primitives. New tools: `tools/lost_gear_sheet.gd`, `tools/model_sheet.gd` for approval screenshots.
 ## 16 Dec 2026: a loading picture for every destination
