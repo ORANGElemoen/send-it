@@ -528,14 +528,10 @@ func _ground_color(x: float, z: float, h: float, up: float) -> Color:
 	return rock.lerp(ground, flatness)
 
 
-func _terrain_material() -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.albedo_texture = load(MapKit.KIT + "Rocks_Desert_Diffuse.png")
-	mat.albedo_color = Color(1.15, 1.1, 1.05)
-	mat.uv1_triplanar = true
-	mat.uv1_world_triplanar = true
-	mat.uv1_scale = Vector3.ONE * 0.08
-	mat.roughness = 1.0
+func _terrain_material() -> Material:
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://assets/terrain/terrain.gdshader") as Shader
+	mat.set_shader_parameter("ground_tex", load("res://assets/terrain/arid_red_earth/red_earth_01_1024.jpg"))
+	mat.set_shader_parameter("ground_nrm", load("res://assets/terrain/arid_red_earth/red_earth_01_1024_n.jpg"))
+	mat.set_shader_parameter("rock_tex", load(MapKit.KIT + "Rocks_Desert_Diffuse.png"))
 	return mat
