@@ -304,3 +304,8 @@ solo vs squads. Claude's leanings are noted as [Suggestion] above where relevant
 
 - [Built] Rivals can be killed (guns, or the ground and a fall); they leave a backpack you loot with E, and return later.
 - [Built] Z holsters everything. Climbing is easiest with the ice axe, normal empty-handed, and hardest with a gun in hand.
+
+
+## Backpack tiers and shoes [Built]
+- Backpacks (tier 1 starter, tier 2 Alpine, tier 3 Expedition): more slots, a higher "heavy" limit before sprinting stops, and the same load feels lighter for grip and stamina drain. Bought once at Juniper's after learning the blueprint at the tent bench.
+- Shoes: one worn pair, kept if you go down. Grip shoes add grip rings that refill on the ground, speed shoes move you faster, combos mix speed, stamina, carry and grip. Numbers: ItemDB "shoe" entries and tuning group "Tent and learning".
