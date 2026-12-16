@@ -72,6 +72,7 @@ var _was_inventory := false
 var _beacon_done := false
 var _pending_pickup := -1
 var _tick := 0.0
+var _wallet_ready := false
 
 
 func _ready() -> void:
@@ -326,6 +327,10 @@ func _connect_services() -> void:
 		if id == &"chalk":
 			play_sfx(&"climbing_chalk_apply", 0.0, 0.3))
 	Inventory.expedition_ended.connect(_on_expedition_ended)
+	Wallet.money_changed.connect(func(_t: int) -> void:
+		if _wallet_ready:
+			play_sfx(&"ui_ting_coins", -4.0, 0.2))
+	_wallet_ready = true
 	Quests.route_sent.connect(func(_r: String, _d: int) -> void:
 		play_sfx(&"extraction_route_complete", -2.0, 0.5))
 
@@ -338,6 +343,13 @@ func _on_node_added(node: Node) -> void:
 		node.warned.connect(func() -> void: play_sfx(&"combat_enemy_proximity", -2.0, 1.0))
 		node.threw_rock.connect(func() -> void:
 			play_sfx(&"combat_projectile_incoming", -3.0, 0.4))
+	elif node is PlayerCombat:
+		node.swung.connect(func(hit: bool) -> void:
+			if hit and _player != null:
+				play_sfx(&"axe_swing_metal_hit", -8.0, 0.15))
+	elif node is BaseButton:
+		# Every menu, shop and pause button clicks, so new screens need no hook.
+		node.pressed.connect(func() -> void: play_sfx(&"ui_click", -6.0, 0.05))
 	elif node is Climber:
 		_hook_climber.call_deferred(node)
 	elif node.get_script() != null and String(node.get_script().resource_path).ends_with("stage_abandoned_camp.gd"):

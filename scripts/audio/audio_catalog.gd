@@ -37,6 +37,7 @@ const SFX := {
 		"res://Vertex_audio_library/02_Climbing/SFX_Climbing_Pull_Up_02.wav.wav",
 	],
 	&"climbing_rope_tension": [
+		"res://assets/third_party/sonniss_gdc2026/carabiner_rope_flick.wav",
 		"res://Vertex_audio_library/02_Climbing/SFX_Climbing_Rope_Tension_01.wav.wav",
 		"res://Vertex_audio_library/02_Climbing/SFX_Climbing_Rope_Tension_02.wav.wav",
 	],
@@ -49,6 +50,7 @@ const SFX := {
 		"res://Vertex_audio_library/03_Loot_Inventory/SFX_Inventory_Backpack_Open_02.wav.wav",
 	],
 	&"inventory_equip_gear": [
+		"res://assets/third_party/sonniss_gdc2026/carabiner_lock.wav",
 		"res://Vertex_audio_library/03_Loot_Inventory/SFX_Inventory_Equip_Gear_01.wav.wav",
 		"res://Vertex_audio_library/03_Loot_Inventory/SFX_Inventory_Equip_Gear_02.wav.wav",
 	],
@@ -109,6 +111,11 @@ const SFX := {
 	&"extraction_success": [
 		"res://Vertex_audio_library/06_Extraction/SFX_Extraction_Success_01.wav.wav",
 	],
+	&"ui_click": ["res://assets/third_party/sonniss_gdc2026/ui_click.wav"],
+	&"ui_accept": ["res://assets/third_party/sonniss_gdc2026/ui_accept.wav"],
+	&"ui_deny": ["res://assets/third_party/sonniss_gdc2026/ui_deny.wav"],
+	&"ui_ting_coins": ["res://assets/third_party/sonniss_gdc2026/ui_ting_coins.wav"],
+	&"axe_swing_metal_hit": ["res://assets/third_party/sonniss_gdc2026/axe_swing_metal_hit.wav"],
 }
 
 ## Soundtrack, named for where each plays.
