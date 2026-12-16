@@ -18,6 +18,9 @@ enum State { LOCKED, AVAILABLE, ACTIVE, READY, DONE }
 ## how many times. Type is "send" (top out a route of at least min_difficulty,
 ## optionally in one area), "fetch" (bring back an item) or "extract"
 ## (carry loot worth at least min_value out in one run).
+## "place" (optional) is where the world map and compass put the quest's "?": a stage
+## name, or "@bag" for your dropped pack. Quests without one (the Camp Boulder, which
+## is in Base Camp) get no marker.
 ## Add new quests here; the NPC with that giver id offers them.
 const QUESTS := {
 	&"warm_up": {
@@ -32,6 +35,7 @@ const QUESTS := {
 		"giver": &"mags",
 		"text": "Take the shuttle to the canyon and top out any wall.",
 		"type": "send", "area": "canyon", "min_difficulty": 0,
+		"place": "Practice Slab",
 		"reward_money": 150, "reward_items": {&"chalk": 2},
 		"requires": &"warm_up",
 	},
@@ -40,6 +44,7 @@ const QUESTS := {
 		"giver": &"juniper",
 		"text": "Never trust your hands alone. Hammer in 3 pitons on canyon walls (X while climbing). They're 60 Bolts a stack here.",
 		"type": "event", "event": &"piton_placed", "count": 3,
+		"place": "Practice Slab",
 		"reward_money": 120, "reward_items": {&"pitons": 2},
 		"requires": &"first_send",
 	},
@@ -48,6 +53,7 @@ const QUESTS := {
 		"giver": &"juniper",
 		"text": "Run out of grip above one of your pitons and let it catch you. Yes, on purpose.",
 		"type": "event", "event": &"piton_caught", "count": 1,
+		"place": "Red Spire",
 		"reward_money": 200, "reward_items": {&"pitons": 3},
 		"requires": &"anchor_point",
 	},
@@ -56,6 +62,7 @@ const QUESTS := {
 		"giver": &"juniper",
 		"text": "Went down with a loaded pack? It waits where you fell, marked by a beam. Walk back and get it.",
 		"type": "event", "event": &"bag_recovered", "count": 1,
+		"place": "@bag",
 		"reward_money": 100, "reward_items": {&"energy_bar": 2},
 		"requires": &"first_send",
 	},
@@ -64,6 +71,7 @@ const QUESTS := {
 		"giver": &"mags",
 		"text": "A rival climbs the Extraction Tower. Top out before it does and extract.",
 		"type": "event", "event": &"race_won", "count": 1,
+		"place": "Extraction Tower",
 		"reward_money": 300, "reward_items": {&"chalk": 3},
 		"requires": &"first_send",
 	},
@@ -72,6 +80,7 @@ const QUESTS := {
 		"giver": &"juniper",
 		"text": "My old ice axe is stuck somewhere on the canyon wall. Bring it back.",
 		"type": "fetch", "item": &"ice_axe",
+		"place": "Abandoned Camp",
 		"reward_money": 250, "reward_items": {&"rope": 1},
 	},
 	&"pack_mule": {
@@ -79,6 +88,7 @@ const QUESTS := {
 		"giver": &"mags",
 		"text": "Carry out loot worth 300 Bolts or more in a single run.",
 		"type": "extract", "min_value": 300,
+		"place": "Extraction Tower",
 		"reward_money": 200,
 		"requires": &"first_send",
 	},
@@ -87,6 +97,7 @@ const QUESTS := {
 		"giver": &"mags",
 		"text": "Send a black diamond route (V5 or harder). The Extraction Tower is V6.",
 		"type": "send", "area": "", "min_difficulty": 5,
+		"place": "Extraction Tower",
 		"reward_money": 400,
 		"requires": &"first_send",
 	},
@@ -95,6 +106,7 @@ const QUESTS := {
 		"giver": &"mags",
 		"text": "Send a V7. Only the strongest in camp have done it.",
 		"type": "send", "area": "", "min_difficulty": 7,
+		"place": "Extraction Tower",
 		"reward_money": 800, "reward_items": {&"chalk": 5},
 		"requires": &"black_diamond",
 	},

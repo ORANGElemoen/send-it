@@ -33,8 +33,18 @@ func rebuild() -> void:
 		child.queue_free()
 	rng.seed = seed_value
 	_build_stage()
+	_dress_ground()
 	if not Engine.is_editor_hint():
 		MapKit.limit_range(self, DRAW_RANGE)
+
+
+## Loose pebbles and dry grass over the flattened pad, so the ground round a stage
+## isn't a bare plate. Uses its own random numbers, so it never moves a stage's props.
+func _dress_ground() -> void:
+	var dress := RandomNumberGenerator.new()
+	dress.seed = seed_value * 7919 + 13
+	MapKit.scatter(self, dress, MapKit.PEBBLES, int(radius * 2.5), Vector3.ZERO, 2.0, radius, 0.7, 1.6)
+	MapKit.scatter(self, dress, ["Grass_Wispy_Short", "Grass_Wispy_Tall"], int(radius * 1.5), Vector3.ZERO, 3.0, radius, 0.6, 1.1)
 
 
 ## Override: add the stage's rocks and props as children.

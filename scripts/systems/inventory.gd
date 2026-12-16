@@ -391,7 +391,11 @@ func move(from: int, slot_index: int, to: int) -> bool:
 func move_to_slot(from: int, slot_index: int, to: int, to_index: int) -> bool:
 	if slot_index < 0 or slot_index >= _slots[from].size() or _slots[from][slot_index].is_empty():
 		return false
-	if to != BELT or to_index < 0 or to_index >= BELT_SLOTS:
+	if to != BELT:
+		if to_index < 0 or to_index >= capacity(to):
+			return move(from, slot_index, to)
+		return _place(from, slot_index, to, to_index)
+	if to_index < 0 or to_index >= BELT_SLOTS:
 		return move(from, slot_index, to)
 	if from == BELT:
 		# Reordering the belt.
@@ -462,14 +466,7 @@ func split_stack(c: int, slot_index: int, count: int) -> bool:
 		return false
 	s.count = int(s.count) - count
 	var piece := {"id": s.id, "count": count}
-	if c == BELT:
-		var free := _slots[c].find({})
-		if free < 0:
-			s.count = int(s.count) + count
-			return false
-		_slots[c][free] = piece
-	else:
-		_slots[c].append(piece)
+	_put_new_stack(c, piece)
 	_changed()
 	return true
 
@@ -541,6 +538,47 @@ func quick_move(from: int, slot_index: int) -> int:
 	if to >= 0 and not move(from, slot_index, to):
 		return -1
 	return to
+
+
+## Drag onto a particular slot of the pack, pouch or stash: an empty slot takes the stack
+## right there, the same item merges, a different item swaps places with it.
+func _place(from: int, si: int, to: int, ti: int) -> bool:
+	if from == BELT and si == 0:
+		return false  # the ice axe stays on the belt
+	if not stash_reachable() and (from == STASH or to == STASH):
+		return false
+	if from == to and si == ti:
+		return false
+	var src: Dictionary = _slots[from][si]
+	var id: StringName = src.id
+	var cnt := int(src.count)
+	_ensure_size(to, ti + 1)
+	var tgt: Dictionary = _slots[to][ti]
+	if tgt.is_empty():
+		var n := mini(cnt, stack_limit(to, id))
+		if n <= 0:
+			_trim(to)
+			return false
+		_slots[to][ti] = {"id": id, "count": n}
+		_take_from(from, si, n)
+	elif tgt.id == id:
+		var n := mini(stack_limit(to, id) - int(tgt.count), cnt)
+		if n <= 0:
+			return false
+		tgt.count = int(tgt.count) + n
+		_take_from(from, si, n)
+	else:
+		# Swap: each stack must fit where it is going.
+		if stack_limit(to, id) < cnt or stack_limit(from, tgt.id) < int(tgt.count):
+			return false
+		_slots[from][si] = tgt.duplicate()
+		_slots[to][ti] = src.duplicate()
+	_trim(from)
+	_trim(to)
+	if from == BELT or to == BELT:
+		equipped_changed.emit(equipped_item())
+	_changed()
+	return true
 
 
 ## Takes a stack (or part of it) out of the inventory. It's gone from here;
@@ -712,7 +750,7 @@ func end_expedition() -> Dictionary:
 	summary["bolts"] = cash
 	Wallet.add_money(cash)
 	var left: Array = []
-	for s: Dictionary in _slots[PACK]:
+	for s: Dictionary in items_in(PACK):
 		var n := _add(STASH, s.id, int(s.count))
 		if n < int(s.count):
 			left.append({"id": s.id, "count": int(s.count) - n})
@@ -778,8 +816,12 @@ func load_profile() -> void:
 		unlocked[StringName(k)] = true
 	for c in 3:
 		for s: Dictionary in cfg.get_value("inventory", NAMES[c], []):
+			# Empty slots are kept so items stay where you put them.
 			if ItemDB.has(StringName(s.get("id", ""))):
 				_slots[c].append({"id": StringName(s.id), "count": maxi(1, int(s.get("count", 1)))})
+			else:
+				_slots[c].append({})
+		_trim(c)
 	var belt: Array = cfg.get_value("inventory", "belt", [])
 	for i in mini(belt.size(), BELT_SLOTS):
 		var b: Dictionary = belt[i]
@@ -874,12 +916,18 @@ func _add(c: int, item_id: StringName, count: int) -> int:
 			left -= put
 	while left > 0:
 		var put := mini(stack, left)
-		if c == BELT:
-			_slots[c][_slots[c].find({})] = {"id": item_id, "count": put}
-		else:
-			_slots[c].append({"id": item_id, "count": put})
+		_put_new_stack(c, {"id": item_id, "count": put})
 		left -= put
 	return n
+
+
+## Puts a new stack in the first empty slot of a container (or after the last item).
+func _put_new_stack(c: int, stack: Dictionary) -> void:
+	var free := _slots[c].find({})
+	if free >= 0:
+		_slots[c][free] = stack
+	else:
+		_slots[c].append(stack)
 
 
 func _remove(c: int, item_id: StringName, count: int) -> int:
@@ -905,10 +953,22 @@ func _take_from(c: int, i: int, count: int) -> int:
 
 
 func _clear_slot(c: int, i: int) -> void:
+	_slots[c][i] = {}
+	_trim(c)
+
+
+## Non-belt containers keep items where you put them: empty slots in the middle stay
+## empty. Only empty slots after the last item are dropped from the list.
+func _trim(c: int) -> void:
 	if c == BELT:
-		_slots[c][i] = {}
-	else:
-		_slots[c].remove_at(i)
+		return
+	while not _slots[c].is_empty() and _slots[c][-1].is_empty():
+		_slots[c].pop_back()
+
+
+func _ensure_size(c: int, n: int) -> void:
+	while _slots[c].size() < n:
+		_slots[c].append({})
 
 
 static func _empty_belt() -> Array:
