@@ -31,6 +31,10 @@ const RAMP_END_Z := -37.5
 ## Where you stand to throw and shoot, and the dummy.
 const RANGE_Z := -44.0
 const DUMMY_POS := Vector3(0, 0, -55.0)
+## Rocks to pick up (walk over them) and the flare pistol, at the range.
+const ROCK_SPOTS: Array[Vector3] = [Vector3(-3.2, 0, RANGE_Z + 1.6), Vector3(-2.2, 0, RANGE_Z + 2.4),
+	Vector3(1.9, 0, RANGE_Z + 2.4), Vector3(2.5, 0, RANGE_Z + 1.6)]
+const FLARE_PISTOL_SPOT := Vector3(3.6, 0, RANGE_Z + 0.5)
 const VAN_POS := Vector3(0, 0, -68.0)
 
 const TIMBER := Color("a8714a")
@@ -170,15 +174,14 @@ func _practice_wall() -> void:
 		MapKit.prop(self, MapKit.ROCKS[rng.randi() % 3], Vector3(x, WALL_HEIGHT - 0.3, WALL_BACK_Z + 1.4), rng.randf_range(0, TAU), Vector3.ONE * rng.randf_range(0.9, 1.3), "hull")
 
 
-## The range: a weapon rack and table where you stand, a training dummy on a
+## The range: a weapon rack and table where you stand (the rocks and the flare
+## pistol to pick up lie on the floor between them), a training dummy on a
 ## sand patch at the far end, with a backstop of crates and barrels.
 func _weapons_range() -> void:
 	# Your end: rack with spare axes, table with rocks and the flare box.
 	_asset(PROPS + "WeaponStand.gltf", Vector3(-5.0, 0, RANGE_Z + 1.0), PI * 0.5, Vector3.ONE, "box")
 	_asset(PROPS + "Pickaxe_Bronze.gltf", Vector3(-5.0, 0.55, RANGE_Z + 1.6), PI * 0.5, Vector3.ONE * 0.9).rotation.z = 0.25
 	_asset(PROPS + "Table_Large.gltf", Vector3(5.0, 0, RANGE_Z + 1.0), PI * 0.5, Vector3.ONE * 0.8, "box")
-	for i in 5:
-		MapKit.prop(self, "Pebble_Round_%d" % (1 + i % 3), Vector3(5.0 + rng.randf_range(-0.25, 0.25), 0.66, RANGE_Z + 0.4 + i * 0.28), rng.randf_range(0, TAU), Vector3.ONE * 0.45)
 	_asset(DUNGEON + "box_small_decorated.glb", Vector3(5.0, 0.66, RANGE_Z + 2.0), 0.2, Vector3.ONE * 0.4)
 	# A line of stones on the floor: stand here.
 	for i in 7:

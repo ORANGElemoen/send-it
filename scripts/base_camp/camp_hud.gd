@@ -5,7 +5,7 @@ extends CanvasLayer
 
 const HINT := "WASD move   Shift sprint   Space jump   Mouse look   E talk   I inventory\n" \
 	+ "Climb the Camp Boulder behind the fire, or talk to Dusty at the van to ride to the canyon\n" \
-	+ "R restart camp   Esc menu"
+	+ "/ restart camp   Esc menu"
 
 var _money: Label
 var _quests: Label

@@ -32,7 +32,7 @@ func _ready() -> void:
 	var outer := VBoxContainer.new()
 	_panel.add_child(outer)
 	var title := Label.new()
-	title.text = "Tuning (F1 to close)"
+	title.text = "Tuning (F1, ` or Tab to close)"
 	title.add_theme_font_size_override("font_size", 18)
 	outer.add_child(title)
 

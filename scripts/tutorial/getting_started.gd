@@ -31,7 +31,9 @@ var _settings: Node
 var _fade: ColorRect
 var _sprint_t := 0.0
 var _jumped := false
-var _equip_changes := 0
+var _belt_used := false
+var _rock_thrown := false
+var _last_rocks := 0
 var _opened_pack := false
 var _skip_t := 0.0
 
@@ -44,7 +46,10 @@ func _ready() -> void:
 	# nothing here can cost you your pack.
 	Expedition.attach(self, player, climber, false)
 	player.jumped.connect(func() -> void: _jumped = true)
-	get_node(^"/root/Inventory").connect(&"equipped_changed", func(_id: StringName) -> void: _equip_changes += 1)
+	# Slot keys: a consumable is used on the spot, anything holdable is taken in hand.
+	var inventory := get_node(^"/root/Inventory")
+	inventory.connect(&"equipped_changed", func(_id: StringName) -> void: _belt_used = true)
+	inventory.connect(&"item_used", func(_id: StringName) -> void: _belt_used = true)
 	_fade = ColorRect.new()
 	_fade.color = Color(0.08, 0.06, 0.1, 1.0)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -73,9 +78,11 @@ func _process(delta: float) -> void:
 	var near_van := _near_van()
 	hud.set_prompt("%s  Ride to Base Camp" % _key(&"interact") if near_van and not player.climbing else "")
 	# Hold to skip.
-	var holding := InputMap.has_action(&"skip_tutorial") and Input.is_action_pressed(&"skip_tutorial")
+	# The action, or the Enter keys themselves in case it was rebound away.
+	var holding := (InputMap.has_action(&"skip_tutorial") and Input.is_action_pressed(&"skip_tutorial")) \
+		or Input.is_physical_key_pressed(KEY_ENTER) or Input.is_physical_key_pressed(KEY_KP_ENTER)
 	_skip_t = _skip_t + delta if holding else 0.0
-	hud.set_skip(clampf(_skip_t / SKIP_HOLD_SEC, 0.0, 1.0), _key(&"skip_tutorial"))
+	hud.set_skip(clampf(_skip_t / SKIP_HOLD_SEC, 0.0, 1.0), _key(&"skip_tutorial"), _key(&"tutorial_next"))
 	if _skip_t >= SKIP_HOLD_SEC:
 		skip()
 
@@ -83,7 +90,14 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if leaving:
 		return
-	if event.is_action_pressed(&"interact") and _near_van() and not player.climbing:
+	# Any belt key or wheel turn counts: chalk and bandages can refuse to be used
+	# when you don't need them (grip and health full), but you tried the belt.
+	for action: StringName in [&"hotbar_1", &"hotbar_2", &"hotbar_3", &"hotbar_4", &"hotbar_5", &"hotbar_next", &"hotbar_prev"]:
+		if event.is_action_pressed(action):
+			_belt_used = true
+	if event.is_action_pressed(&"tutorial_next"):
+		skip_step()
+	elif event.is_action_pressed(&"interact") and _near_van() and not player.climbing:
 		ride_to_base_camp()
 	elif event.is_action_pressed(&"restart"):
 		get_tree().reload_current_scene()
@@ -113,6 +127,14 @@ func skip() -> void:
 	ride_to_base_camp()
 
 
+## N: give up on this step and show the next one (the van is the last).
+func skip_step() -> void:
+	if leaving or step >= Step.VAN:
+		return
+	hud.flash("Skipped", UiStyle.CREAM)
+	_advance_to(step + 1)
+
+
 func step_count() -> int:
 	return Step.size()
 
@@ -125,6 +147,11 @@ func _track(delta: float) -> void:
 		_sprint_t += delta
 	if InventoryScreen.any_open:
 		_opened_pack = true
+	# A rock leaving your hand counts as throwing it, hit or miss.
+	var rocks := combat_world.player_combat.rocks
+	if rocks < _last_rocks:
+		_rock_thrown = true
+	_last_rocks = rocks
 
 
 func _done(s: int) -> bool:
@@ -141,11 +168,11 @@ func _done(s: int) -> bool:
 		Step.TOP_OUT:
 			return not player.climbing and player.is_on_floor() and pos.y > TrailheadBuilder.WALL_HEIGHT - 0.3
 		Step.BELT:
-			return _equip_changes > 0
+			return _belt_used
 		Step.AXE:
 			return dummy.hits.get(Combat.AXE, 0) > 0
 		Step.ROCK:
-			return dummy.hits.get(Combat.ROCK, 0) > 0
+			return _rock_thrown or dummy.hits.get(Combat.ROCK, 0) > 0
 		Step.FLARE:
 			return dummy.hits.get(Combat.GUN, 0) > 0
 		Step.PACK:
@@ -170,7 +197,7 @@ func _advance_to(s: int) -> void:
 	step = mini(s, Step.VAN)
 	# Each step counts its own presses from now on.
 	_jumped = false
-	_equip_changes = 0
+	_belt_used = false
 	_opened_pack = false
 	_sprint_t = 0.0
 	get_tree().create_timer(0.45).timeout.connect(_show_step)
@@ -203,19 +230,21 @@ func _step_info(s: int) -> Array:
 				+ "the coloured holds let it recover. %s + a direction leaps, %s lets go.") % [_wasd(), _key(&"jump"), _key(&"crouch")],
 				PackedStringArray([_key(&"move_forward"), _key(&"jump"), _key(&"crouch")])]
 		Step.BELT:
-			return ["Your belt", "Walk down the ramp to the range. The belt at the bottom holds your tools: "
-				+ "press 1 to 5 or roll the mouse wheel to pick one.",
-				PackedStringArray(["1", "2", "3", "4", "5", "Wheel"])]
+			return ["Your belt", ("Walk down the ramp to the range. The belt at the bottom holds your tools. Slot %s is always your ice axe. "
+				+ "%s uses the chalk and %s the bandage on the spot. The mouse wheel switches between tools you can hold.") % [
+					_key(&"hotbar_1"), _key(&"hotbar_2"), _key(&"hotbar_3")],
+				PackedStringArray([_key(&"hotbar_1"), _key(&"hotbar_2"), _key(&"hotbar_3"), "Wheel"])]
 		Step.AXE:
-			return ["Ice axe", "Walk up to the training dummy and press %s to swing. On a wall, a hit drains the other climber's grip." % _key(&"axe_swing"),
-				PackedStringArray([_key(&"axe_swing")])]
+			return ["Ice axe", "Walk up to the training dummy and click to swing your ice axe (%s works too). On a wall, a hit drains the other climber's grip." % _key(&"axe_swing"),
+				_caps([&"attack", &"axe_swing"] as Array[StringName])]
 		Step.ROCK:
-			return ["Throw a rock", ("Back off to the line of stones and press %s. Rocks fly at whoever is in front of you. "
-				+ "You pick up more just walking on the ground.") % _key(&"throw_rock"),
+			return ["Throw a rock", ("Rocks aren't in your kit, you find them. Walk over the glowing rocks on the floor to pick them up, "
+				+ "then press %s to throw one at the dummy. You can throw while climbing too.") % _key(&"throw_rock"),
 				PackedStringArray(_keys(&"throw_rock"))]
 		Step.FLARE:
-			return ["Flare pistol", "Press %s to fire. You can only aim it with both feet planted, on the ground or a ledge." % _key(&"fire_gun"),
-				PackedStringArray([_key(&"fire_gun")])]
+			return ["Flare pistol", ("Walk over the glowing flare pistol to pick it up, then press its belt number. "
+				+ "Hold %s to aim and click to fire. You need both feet planted to aim.") % _key(&"aim"),
+				_caps([&"aim", &"attack"] as Array[StringName])]
 		Step.PACK:
 			return ["Your pack", ("Press %s to open your inventory: pack, chalk pouch and belt. "
 				+ "%s chalks your hands, %s patches you up.") % [_key(&"inventory"), _key(&"quick_chalk"), _key(&"quick_heal")],
@@ -243,6 +272,14 @@ func _keys(action: StringName) -> Array[String]:
 		if ev is InputEventKey or ev is InputEventMouseButton:
 			var text: String = _settings.call(&"event_text", ev) if _settings != null else ev.as_text()
 			out.append(text)
+	return out
+
+
+## Keycaps for the first binding of each action.
+func _caps(actions: Array[StringName]) -> PackedStringArray:
+	var out := PackedStringArray()
+	for a in actions:
+		out.append(_key(a))
 	return out
 
 

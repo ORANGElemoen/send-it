@@ -3,7 +3,7 @@ extends RefCounted
 ## One call to hook money, inventory, health and stamina into a scene with a player:
 ##   Expedition.attach(self, player, climber)
 ## Starts an expedition, binds Vitals, adds the vitals HUD and the inventory screen.
-## The HUD handles going down (pack lost, "you went down" panel; R to go again).
+## The HUD handles going down (pack lost, "you went down" panel; / to go again).
 
 
 static func attach(scene: Node, player: Player, climber: Climber, start := true) -> VitalsHud:

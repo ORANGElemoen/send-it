@@ -80,9 +80,10 @@ func finish() -> void:
 	_keys.visible = false
 
 
-## 0..1 while the skip key is held.
-func set_skip(ratio: float, key: String) -> void:
-	_skip.text = "Hold %s to skip the tutorial" % key
+## 0..1 while the skip key is held. Both ways out are always on the card:
+## a key to skip this step, and a hold to skip everything.
+func set_skip(ratio: float, key: String, next_key: String) -> void:
+	_skip.text = "%s  skip this step     Hold %s  skip the tutorial" % [next_key, key]
 	_skip_bar.value = ratio
 	_skip_bar.visible = ratio > 0.0
 
