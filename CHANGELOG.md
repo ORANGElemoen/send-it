@@ -1,5 +1,8 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: remove the mint-green cacti
+- Orange: the Kenney cacti looked bad. Removed from `Forest.DESERT` and deleted from `assets/nature/kenney_nature_kit/`. Dry plants, logs and stumps stay.
+
 ## 16 Dec 2026: free slot placement (pack, pouch, stash)
 - Items stay in the slot you put them in: drag onto an empty slot to place it there, onto a different item to swap places, onto the same item to merge stacks. Nothing slides up to fill gaps. New items take the first empty slot. Positions are saved (`Inventory._place`, `_trim`; empty slots are kept in the profile). A swap that doesn't fit (a heavy item into the pouch) is refused and nothing moves.
 - Test: `inventory_test` "free slots".

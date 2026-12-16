@@ -25,7 +25,7 @@ const PINES: Array[String] = ["Pine_1", "Pine_2", "Pine_3", "Pine_4"]
 const BROADLEAF: Array[String] = ["CommonTree_1", "CommonTree_2", "CommonTree_3", "CommonTree_4"]
 const UNDERGROWTH: Array[String] = ["Fern_1", "Grass_Common_Tall", "Grass_Common_Short", "Bush_Common_Flowers", "Mushroom_Common", "Flower_3_Group", "Flower_4_Group"]
 
-const DESERT: Array[String] = ["cactus_short", "cactus_tall", "plant_flatShort", "log", "stump_old", "plant_flatShort"]
+const DESERT: Array[String] = ["plant_flatShort", "log", "stump_old", "plant_flatShort"]
 const DESERT_SPACING := 14.0
 const DESERT_CHANCE := 0.5
 const KENNEY := "res://assets/nature/kenney_nature_kit/"
