@@ -112,9 +112,7 @@ func _run() -> void:
 	_check(got_table == table_total and inv.count_in(inv.PACK, &"bolts") == before_bolts + table_total, "Sell pays what the table showed")
 	_check(inv.count_in(inv.PACK, &"old_watch") == 0 and inv.count_in(inv.PACK, &"energy_bar") == bars_before - 1 and screen.staged.is_empty(), "the table sold, the rest stays in the pack")
 	var bolts_slot := -1
-	for i in inv.slots(inv.PACK).size():
-		if inv.slots(inv.PACK)[i].id == &"bolts":
-			bolts_slot = i
+	bolts_slot = _slot_of(inv, &"bolts")
 	_check(screen.stage(bolts_slot) == 0, "traders won't buy back their own Bolts")
 	screen.clear_table()
 	loose = inv.count_in(inv.PACK, &"bolts")
@@ -124,7 +122,7 @@ func _run() -> void:
 	_check(tucked > 0 and inv.count_in(inv.POUCH, &"bolts") == tucked, "tucking moves Bolts to the pouch")
 	var kept: int = inv.count_in(inv.POUCH, &"bolts")
 	inv.add_loot("Old watch", 0.3, 140)
-	screen.sell(inv.items_in(inv.PACK).size() - 1)
+	screen.sell(_slot_of(inv, &"old_watch"))
 	var exposed: int = inv.count_in(inv.PACK, &"bolts")
 	_check(exposed > 0, "fresh cash sits in the pack")
 	var lost: Array = inv.lose_pack(Vector3(3, 0, 3))
@@ -136,7 +134,8 @@ func _run() -> void:
 	inv.begin_expedition()
 	inv.add_loot("Geode", 3.0, 220)
 	screen.trader = rook
-	var got = screen.sell(0)
+	var got = screen.sell(_slot_of(inv, &"geode"))
+	_check(got > 0, "sold the geode to Rook")
 	var before: int = inv.get_money()
 	inv.end_expedition()
 	_check(inv.get_money() == before + got + kept, "extracting pays out the pack cash and the pouch cash (+%d)" % (got + kept))
@@ -179,3 +178,11 @@ func _check(cond: bool, what: String) -> void:
 
 func _any_open() -> bool:
 	return bool((load("res://scripts/systems/inventory_screen.gd") as GDScript).get("any_open"))
+
+
+func _slot_of(inv: Node, id: StringName) -> int:
+	var slots: Array = inv.slots(inv.PACK)
+	for i in slots.size():
+		if not slots[i].is_empty() and slots[i].id == id:
+			return i
+	return -1
