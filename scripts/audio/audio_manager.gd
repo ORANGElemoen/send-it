@@ -643,9 +643,9 @@ func _update_mix(dt: float) -> void:
 		wind_db += clampf(_player.global_position.y / 30.0, 0.0, 1.0) * 10.0
 	_set_bed(_wind, outdoors, wind_db, dt)
 	var camp_gain := -80.0
-	if _player != null:
+	if _player != null and _player.is_inside_tree():
 		for c in _camp_nodes:
-			if is_instance_valid(c):
+			if is_instance_valid(c) and c.is_inside_tree():
 				var d := c.global_position.distance_to(_player.global_position)
 				if d < CAMP_RANGE:
 					camp_gain = maxf(camp_gain, lerpf(-4.0, -30.0, d / CAMP_RANGE))
