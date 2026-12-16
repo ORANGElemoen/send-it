@@ -713,7 +713,7 @@ func use_seconds(item_id: StringName) -> float:
 	match str(ItemDB.info(item_id).get("use", "")):
 		"grip", "grip_big", "grip_full":
 			return tuning.use_time_chalk
-		"stamina", "stamina_small", "stamina_big":
+		"stamina", "stamina_small", "stamina_big", "stamina_ration":
 			return tuning.use_time_food
 		"heal_small":
 			return tuning.use_time_bandage

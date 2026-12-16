@@ -19,7 +19,7 @@ const STOCKS: Dictionary[StringName, Array] = {
 		[&"first_aid", 120], [&"rope", 120], [&"pitons", 60],
 		# Learning bench gear (tent thread); shown once ItemDB knows the item.
 		[&"liquid_chalk", 70], [&"trail_mix", 45], [&"steel_axe", 260],
-		[&"chalk_bucket", 150], [&"titanium_axe", 600],
+		[&"chalk_bucket", 150], [&"summit_ration", 110], [&"titanium_axe", 600],
 		# Backpack tiers (bought once) and shoes (wear one pair).
 		[&"alpine_pack", 450], [&"big_pack", 900],
 		[&"rental_shoes", 90], [&"trail_runners", 90],

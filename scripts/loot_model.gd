@@ -71,6 +71,7 @@ static func build(id: StringName) -> Node3D:
 			&"headlamp": _headlamp(body)
 			&"liquid_chalk": _liquid_chalk(body)
 			&"trail_mix": _trail_mix(body)
+			&"summit_ration": _summit_ration(body)
 			&"chalk_bucket": _chalk_bucket(body)
 			&"big_pack": _big_pack(body)
 			&"alpine_pack": _alpine_pack(body)
@@ -328,6 +329,15 @@ static func _trail_mix(p: Node3D) -> void:
 			fposmod(sin(i * 78.233) * 437.58, 1.0) * 0.13 - 0.1, 0.04)
 		var r := 0.015 + fposmod(sin(i * 3.7) * 91.3, 1.0) * 0.01
 		_sphere(p, r, at, bits[i % bits.size()], Vector3(1.3, 0.8, 0.6))
+
+
+static func _summit_ration(p: Node3D) -> void:
+	# A tin ration: red-banded can with a gold pull-lid and a little steam mark.
+	_cyl(p, 0.1, 0.2, Vector3.ZERO, Color("c9cdd3"))
+	_cyl(p, 0.102, 0.08, Vector3(0, 0.0, 0), RED)  # label band
+	_cyl(p, 0.104, 0.018, Vector3(0, 0.1, 0), Color("f2c14e"))  # lid rim
+	_torus(p, 0.035, 0.05, Vector3(0, 0.118, 0), DARK, Vector3(90, 0, 0))  # pull ring
+	_cyl(p, 0.06, 0.01, Vector3(0, -0.05, 0), WHITE)
 
 
 static func _chalk_bucket(p: Node3D) -> void:

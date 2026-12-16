@@ -162,6 +162,19 @@ with pop-ups, has a target dummy to practise on, and ends with a van to Base Cam
   finished or skipped it (hold Enter; N skips one step) goes to Base Camp. Saved in `user://progress.cfg`.
   Base Camp's pause menu has Replay Tutorial.
 
+## 6c-1. Save slots and New Run [Built]
+- Main menu: **Continue** (or Start on a first play), **New Run**, **Load Run**, Settings, Quit.
+  Load Run lists every saved run with its name, date and time, and a summary (Bolts, quests done).
+  Load or Delete (Delete asks "Sure?" once). New Run autosaves the run you were on, then starts a
+  clean one (tutorial first) in a new slot, so nothing is lost.
+- Esc menu: **Save Run** lets you name the run (the date and time are stamped on it) and saves over the
+  current slot, or **Save as new**. **Main Menu** autosaves and goes back to the menu.
+- The game autosaves into the current slot on exit (Quit, window close), every 3 minutes, and when
+  leaving to the main menu. Your old single save moved into a slot called "Previous run".
+- A slot is a copy of profile, quests, learning, map and tutorial progress in `user://saves/<id>/`.
+  Settings, audio and best-time records are shared by every run. Code: `scripts/systems/save_slots.gd`
+  (autoload `Saves`). Test: `tests/save_slots_test.gd`.
+
 ## 6c. Pause menu and settings [Built]
 - **Esc** pauses the game and frees the mouse: Resume, Settings, Return to Base Camp (from
   the canyon; leaving before you extract costs the pack, same as B), Quit Game. Esc closes an
