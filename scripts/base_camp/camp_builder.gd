@@ -18,10 +18,11 @@ const TRUCK_SCALE := 1.9
 ## The model's origin is where its tyres touch the ground, so it needs no lift. (It
 ## used to be raised 0.3 m, which left the Shuttle floating over the road.)
 const TRUCK_LIFT := 0.0
-## Where the logo goes on the truck's bed sides (the big flat panels), in the truck's own metres: how far out
-## the door skin is, how high and how far along.
-const TRUCK_LOGO_SIZE := 0.5
-const TRUCK_LOGO_POS := Vector3(0.75 * TRUCK_SCALE + 0.05, 1.68, -1.6)
+## Where the logo goes on the truck's cab doors, in the truck's own metres (measured with
+## rays against the model): the flat door skin is 1.14 m out from the centre line, the
+## door is about 1.5 m up, and the cab sits around the middle of the truck.
+const TRUCK_LOGO_SIZE := 0.7
+const TRUCK_LOGO_POS := Vector3(1.14, 1.4, -0.1)
 const ROCKS: Array[String] = ["Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3"]
 
 ## Where things are. base_camp.gd reads these too.
@@ -316,7 +317,7 @@ func _van_and_road() -> void:
 		(wall.get_meta("body") as Node).add_to_group(Climber.NO_CLIMB)
 
 
-## The VERTEX logo on both sides of the Shuttle's bed, like a company vehicle. A pivot sits at
+## The VERTEX logo on both cab doors of the Shuttle, like a company vehicle. A pivot sits at
 ## the truck's origin and turns with it, so the positions are in the truck's own metres.
 func _truck_logos(at: Vector3) -> void:
 	var pivot := Node3D.new()
