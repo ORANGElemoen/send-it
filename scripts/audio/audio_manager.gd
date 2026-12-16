@@ -311,27 +311,33 @@ func _connect_globals() -> void:
 
 
 func _connect_services() -> void:
-	Vitals.damaged.connect(func(_a: float, _s: String) -> void:
+	# By path, not by autoload name: this script must compile even before the
+	# editor has registered the autoload names (e.g. right after a pull).
+	var vitals := get_node(^"/root/Vitals")
+	var inventory := get_node(^"/root/Inventory")
+	var wallet := get_node(^"/root/Wallet")
+	var quests := get_node(^"/root/Quests")
+	vitals.damaged.connect(func(_a: float, _s: String) -> void:
 		if _player != null:
 			play_sfx(&"combat_player_hit", 0.0, 0.2))
-	Vitals.downed.connect(_on_downed)
-	Vitals.exhausted_changed.connect(func(on: bool) -> void:
+	vitals.downed.connect(_on_downed)
+	vitals.exhausted_changed.connect(func(on: bool) -> void:
 		if on and _player != null:
 			play_sfx(&"climbing_rope_tension", 0.0, 1.0))
-	Inventory.equipped_changed.connect(func(_id: StringName) -> void:
+	inventory.equipped_changed.connect(func(_id: StringName) -> void:
 		if _player != null:
 			play_sfx(&"inventory_equip_gear", -4.0, 0.15))
-	Inventory.item_added.connect(func(_id: StringName, _n: int) -> void:
+	inventory.item_added.connect(func(_id: StringName, _n: int) -> void:
 		_queue_pickup(false))
-	Inventory.item_used.connect(func(id: StringName) -> void:
+	inventory.item_used.connect(func(id: StringName) -> void:
 		if id == &"chalk":
 			play_sfx(&"climbing_chalk_apply", 0.0, 0.3))
-	Inventory.expedition_ended.connect(_on_expedition_ended)
-	Wallet.money_changed.connect(func(_t: int) -> void:
+	inventory.expedition_ended.connect(_on_expedition_ended)
+	wallet.money_changed.connect(func(_t: int) -> void:
 		if _wallet_ready:
 			play_sfx(&"ui_ting_coins", -4.0, 0.2))
 	_wallet_ready = true
-	Quests.route_sent.connect(func(_r: String, _d: int) -> void:
+	quests.route_sent.connect(func(_r: String, _d: int) -> void:
 		play_sfx(&"extraction_route_complete", -2.0, 0.5))
 
 
