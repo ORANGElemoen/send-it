@@ -55,11 +55,7 @@ func _build_stage() -> void:
 		var p := Vector3(rng.randf_range(-w + 1.0, w - 1.0), 0, -LENGTH + 1.5 + rng.randf_range(0.0, 3.0))
 		MapKit.prop(self, "Rock_Medium_%d" % (1 + i % 3), p, rng.randf() * TAU,
 			Vector3.ONE * rng.randf_range(1.0, 1.9), "hull")
-	# The dirt road: out of the tunnel and across the levelled ground.
-	var road_len := LENGTH + ROAD_OUT
-	var road := MapKit.box(self, Vector3(ROAD_WIDTH, 0.04, road_len), Vector3(0, 0.02, ROAD_OUT * 0.5 - LENGTH * 0.5),
-		Color("b98a63"), 0.0, false)
-	(road.material_override as StandardMaterial3D).roughness = 1.0
+	_road()
 	# Lanterns along the roof so it reads as a lit road tunnel, not a cave.
 	for z in [-4.0, -12.0, -20.0]:
 		for sx: float in [-1.0, 1.0]:
@@ -78,7 +74,7 @@ func _shuttle() -> void:
 	if packed != null:
 		var pivot := Node3D.new()
 		pivot.name = "Shuttle"
-		pivot.position = Vector3(1.9, 0, 4.5)
+		pivot.position = Vector3(1.9, ground_y(1.9, 4.5), 4.5)
 		pivot.scale = Vector3.ONE * TRUCK_SCALE
 		add_child(pivot)
 		pivot.add_child(packed.instantiate())
@@ -101,10 +97,59 @@ func _shuttle() -> void:
 	driver.name = "Driver"
 	driver.driver_name = driver_name
 	driver.tone = driver_tone
-	driver.position = Vector3(-1.3, 0, 4.0)
+	driver.position = Vector3(-1.3, ground_y(-1.3, 4.0), 4.0)
 	add_child(driver)
 	driver.build()
 	driver.rotation.y = 0.5
+
+
+## The dirt road as a ribbon that follows the ground, from inside the tunnel out along the
+## ramp the terrain was graded to (WorldTerrain._grade_road), so it always meets the ground.
+func _road() -> void:
+	var terrain := get_parent() as WorldTerrain
+	var verts := PackedVector3Array()
+	var idx := PackedInt32Array()
+	var z := -LENGTH
+	var rows := 0
+	while z <= WorldTerrain.ROAD_RAMP + 4.0:
+		for sx: float in [-1.0, 1.0]:
+			var y := 0.04
+			if terrain != null and z > 1.0:
+				var wp := to_global(Vector3(sx * ROAD_WIDTH * 0.5, 0, z))
+				y = terrain.height_at(wp.x, wp.z) - global_position.y + 0.05
+			verts.append(Vector3(sx * ROAD_WIDTH * 0.5, y, z))
+		if rows > 0:
+			var i := rows * 2
+			idx.append_array([i - 2, i, i - 1, i - 1, i, i + 1])
+		rows += 1
+		z += 2.0
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	var normals := PackedVector3Array()
+	normals.resize(verts.size())
+	normals.fill(Vector3.UP)
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var mi := MeshInstance3D.new()
+	mi.name = "Road"
+	mi.mesh = mesh
+	var mat := MapKit.flat(Color("b98a63"))
+	mat.roughness = 1.0
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = mat
+	add_child(mi)
+
+
+## Local height of the ground at a local x,z (the terrain, or the tunnel floor if flat).
+func ground_y(x: float, z: float) -> float:
+	var terrain := get_parent() as WorldTerrain
+	if terrain == null or z < 1.0:
+		return 0.0
+	var wp := to_global(Vector3(x, 0, z))
+	return terrain.height_at(wp.x, wp.z) - global_position.y
 
 
 func _slab(size: Vector3, pos: Vector3) -> void:

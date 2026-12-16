@@ -8,8 +8,11 @@
 ## 16 Dec 2026: summit ration (tier 3 food, second wind)
 - New tier 3 food `summit_ration` (Juniper, 110 Bolts, blueprint needs Trail mix): refills stamina fully, adds 40 bonus stamina and a 30 s **second wind**: passive stamina regen (4/s, also on the wall; a pale blue "SECOND WIND 30s" chip shows). Tuning: `summit_ration_bonus_stamina`, `second_wind_regen_per_sec`, `second_wind_seconds`. Model in `loot_model.gd`, icon rendered. Test: `tests/boost_test.gd`.
 
+## 16 Dec 2026: Shuttle on all four sides, trucks on the ground
+- Orange: Marlo's truck floated high above the ground (the tunnel mouth sat on a shelf over a cliff). `WorldTerrain._grade_road` now grades a 70 m ramp from each road tunnel down to the valley, `RoadTunnel` lays the dirt road as a ribbon that follows it, and the truck and driver stand on the terrain height. Trees keep clear of the road. New tunnels north (Nia) and south (Dax): a shuttle on all four sides. Test checks truck, driver and a walkable ramp.
+
 ## 16 Dec 2026: Canyon Shuttle road tunnels (paid early exit)
-- Two new tunnels in the ridge that look like road tunnels, not caves: a dirt road runs out of the mouth, the yellow Canyon Shuttle (with the VERTEX logo) is parked there, and a driver (Marlo west, Juno east) stands beside it. Press E to hear the fare, hold E to pay `shuttle_fare` (120 Bolts) and ride back to Base Camp with your pack. Not an extraction: no quest or record credit. Bolts come out of pack, belt and pouch first, then the wallet.
+- Four tunnels in the ridge that look like road tunnels, not caves: a dirt road runs out of the mouth, the yellow Canyon Shuttle (with the VERTEX logo) is parked there, and a driver (Marlo west, Juno east) stands beside it. Press E to hear the fare, hold E to pay `shuttle_fare` (120 Bolts) and ride back to Base Camp with your pack. Not an extraction: no quest or record credit. Bolts come out of pack, belt and pouch first, then the wallet.
 - New: `RoadTunnel`, `ShuttleDriver` (`scripts/map/`), `WorldTerrain.shuttles`, tuning group "Canyon Shuttle", `tests/shuttle_test.gd`, `tools/shuttle_shots.gd`.
 
 ## 16 Dec 2026: better chalk and food tiers stack on top
