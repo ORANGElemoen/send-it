@@ -167,3 +167,9 @@ rocks cost health only on the ground (on a wall they drain grip); a long fall to
 vanishes (`Combat.set_dead` removes it from every hit test) and leaves a `RivalBag`: E opens it in the
 inventory panel, hold E takes everything. It comes back at the foot of its route after `rival_respawn_sec`
 once you are away.
+
+## Holster (Z) and what's in your hands
+Z puts everything away (no belt slot selected, empty hands; any 1-5 key brings something back).
+It is a rebindable action `holster`. What you hold changes grip drain on the wall: empty hands 1.0,
+ice axe `axe_hand_drain_mult` (0.85, a small bonus), a gun `gun_hand_drain_mult` (1.6). Climber reads it as
+`hand_drain_mult`; PlayerCombat sets it whenever the hand item changes.

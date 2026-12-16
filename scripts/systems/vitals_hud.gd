@@ -418,7 +418,7 @@ class HudView extends Control:
 			var sr := Rect2(r.position.x + 10 + i * (s + gap), r.position.y + 10, s, s)
 			_slot(sr, i, belt[i], pc)
 		# Name and how to use what's in hand, just above the bar.
-		var held: Dictionary = belt[Inventory.selected]
+		var held: Dictionary = belt[Inventory.selected] if Inventory.selected >= 0 else {}
 		if not held.is_empty():
 			var info := ItemDB.info(held.id)
 			var line := ItemDB.display_name(held.id)

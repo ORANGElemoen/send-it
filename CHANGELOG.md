@@ -1,5 +1,8 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: Z holsters, hands affect climbing
+- New action `holster` (Z, rebindable): empty hands, `Inventory.selected = -1`. Grip drain on a wall: axe x0.85, empty x1, gun x1.6 (tuning `axe_hand_drain_mult`, `gun_hand_drain_mult`).
+
 ## 16 Dec 2026: remove the mint-green cacti
 - Orange: the Kenney cacti looked bad. Removed from `Forest.DESERT` and deleted from `assets/nature/kenney_nature_kit/`. Dry plants, logs and stumps stay.
 
