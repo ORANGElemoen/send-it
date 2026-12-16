@@ -1,24 +1,18 @@
 class_name ItemPickup
 extends Node3D
-## An item lying on the ground after someone dropped it. Walk over it to take it
-## (it goes in your pack on an expedition, your stash at Base Camp). Whoever dropped
-## it has to step away first, so it doesn't jump straight back. AI rivals or other
-## players can call take() too.
+## An item lying on the ground after someone dropped it. Press E on it to take it
+## (it goes in your pack on an expedition, your stash at Base Camp); walking over it
+## does nothing. AI rivals or other players can call take() too. See Interactor.
 
 const GROUP := &"item_pickups"
-## How close you walk to pick it up, and how far the dropper must step away first.
-const RADIUS := 0.9
-const AWAY := 1.6
 
 var item_id := StringName()
 var count := 1
-## Ignored until it has walked AWAY metres from the pickup.
+## Who dropped it (kept for AI rivals; walking over it no longer matters).
 var dropped_by: Node3D
 
 var _model: Node3D
 var _t := 0.0
-var _players: Array[Node3D] = []
-var _scan := 0.0
 
 
 static func spawn(parent: Node, id: StringName, n: int, at: Vector3, by: Node3D = null) -> ItemPickup:
@@ -33,6 +27,7 @@ static func spawn(parent: Node, id: StringName, n: int, at: Vector3, by: Node3D 
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	add_to_group(&"interactables")
 	_model = LootModel.build(item_id)
 	_model.position.y = LootModel.SIZE * 0.6
 	add_child(_model)
@@ -56,19 +51,21 @@ func _process(delta: float) -> void:
 	_t += delta
 	_model.rotation.y += delta * 0.8
 	_model.position.y = LootModel.SIZE * 0.6 + sin(_t * 2.0) * 0.03
-	_scan -= delta
-	if _scan <= 0.0:
-		_scan = 0.5
-		_players.clear()
-		for n in get_tree().root.find_children("*", "Player", true, false):
-			if not bool(n.get("is_bot")):
-				_players.append(n as Node3D)
-	if is_instance_valid(dropped_by) and dropped_by.global_position.distance_to(global_position) > AWAY:
-		dropped_by = null
-	for p in _players:
-		if is_instance_valid(p) and p != dropped_by and p.global_position.distance_to(global_position) < RADIUS:
-			take()
-			return
+
+
+func interact_prompt() -> String:
+	return "Pick up %s%s" % [ItemDB.display_name(item_id), "  x%d" % count if count > 1 else ""]
+
+
+func interact_tap(_who: Node3D, _screen: Node) -> void:
+	var got := take()
+	var inv := get_node_or_null(^"/root/Inventory")
+	if inv == null:
+		return
+	if got > 0:
+		inv.use_feedback.emit("Picked up %s%s" % [ItemDB.display_name(item_id), "  x%d" % got if got > 1 else ""], true)
+	else:
+		inv.use_feedback.emit("No room for %s" % ItemDB.display_name(item_id).to_lower(), false)
 
 
 ## Puts it into the player's inventory. Returns how many were taken (the rest stays).

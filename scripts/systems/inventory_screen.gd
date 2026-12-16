@@ -8,6 +8,8 @@ extends CanvasLayer
 ## Also handles the hotbar keys (1-5, mouse wheel) and quick use (Q chalk, H heal).
 
 const SLOT := 74.0
+## Slot "container id" for the open backpack/chest panel (not an Inventory container).
+const EXT := 9
 const TITLES: Array[String] = ["PACK", "CHALK POUCH", "STASH", "BELT  (hotbar, keys 1-5)"]
 const HEAD_ICONS: Array[String] = ["ui_backpack", "ui_pouch", "ui_stash", "climbing_axe"]
 
@@ -33,6 +35,16 @@ var _selected := Vector2i(-1, -1)  # (container, slot)
 var _hold: UseHold
 var _menu: Control  # the left-click item menu (and its click catcher), or null
 var _loading := false  # a right-click move is "loading"
+# An open backpack/chest: its stacks ({id, count}) are shown instead of the stash.
+var _ext: Array = []
+var _ext_open := false
+var _ext_title := ""
+var _ext_changed := Callable()  # called after stacks leave it
+var _ext_take_all := Callable()
+var _stash_box: VBoxContainer
+var _ext_box: VBoxContainer
+var _ext_head: Label
+var _ext_grid: GridContainer
 
 
 func _ready() -> void:
@@ -52,6 +64,12 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"inventory"):
 		toggle()
+		get_viewport().set_input_as_handled()
+		return
+	if is_open and _ext_open and event.is_action_pressed(&"interact"):
+		# Hold E in the backpack panel to take everything.
+		if not _hold.active:
+			_hold.begin_custom("Taking everything", 1.0, &"interact", _take_all_ext, 0.2)
 		get_viewport().set_input_as_handled()
 		return
 	if is_open and event.is_action_pressed(&"free_mouse"):
@@ -126,6 +144,8 @@ func toggle() -> void:
 	_close_menu()
 	_hold.cancel()
 	is_open = not is_open
+	if not is_open:
+		_ext_open = false
 	any_open = is_open
 	_root.visible = is_open
 	_catcher.visible = is_open
@@ -197,7 +217,35 @@ func _build() -> void:
 	right.add_theme_constant_override("separation", 8)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cols.add_child(right)
-	_section(right, Inventory.STASH, 5, true)
+	_stash_box = VBoxContainer.new()
+	_stash_box.add_theme_constant_override("separation", 8)
+	right.add_child(_stash_box)
+	_section(_stash_box, Inventory.STASH, 5, true)
+	_ext_box = VBoxContainer.new()
+	_ext_box.add_theme_constant_override("separation", 8)
+	_ext_box.visible = false
+	right.add_child(_ext_box)
+	var ehead := HBoxContainer.new()
+	ehead.add_theme_constant_override("separation", 8)
+	_ext_box.add_child(ehead)
+	ehead.add_child(_icon("ui_backpack", 26))
+	_ext_head = _label("", 13, UiStyle.MUTED)
+	_ext_head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ehead.add_child(_ext_head)
+	var take_all := Button.new()
+	take_all.text = "Take all  (hold E)"
+	take_all.focus_mode = Control.FOCUS_NONE
+	take_all.pressed.connect(_take_all_ext)
+	ehead.add_child(take_all)
+	_ext_grid = GridContainer.new()
+	_ext_grid.columns = 5
+	_ext_grid.add_theme_constant_override("h_separation", 6)
+	_ext_grid.add_theme_constant_override("v_separation", 6)
+	var esc := ScrollContainer.new()
+	esc.custom_minimum_size = Vector2((SLOT + 6) * 5 + 14, (SLOT + 6) * 4.6)
+	esc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	esc.add_child(_ext_grid)
+	_ext_box.add_child(esc)
 
 	# Detail bar.
 	var detail := PanelContainer.new()
@@ -259,6 +307,15 @@ func _refresh() -> void:
 		_status.text = "Stash is in your tent's chest"
 	else:
 		_status.text = "At your tent: pack for the next run"
+	_stash_box.visible = not _ext_open
+	_ext_box.visible = _ext_open
+	if _ext_open:
+		_ext_head.text = "%s   %d stack%s" % [_ext_title, _ext.size(), "" if _ext.size() == 1 else "s"]
+		for child in _ext_grid.get_children():
+			child.queue_free()
+		for i in maxi(_ext.size(), 15):
+			var s: Dictionary = _ext[i] if i < _ext.size() else {}
+			_ext_grid.add_child(_ext_slot(i, s))
 	for c in 4:
 		_heads[c].text = TITLES[c] + "   " + _head_info(c)
 		for child in _grids[c].get_children():
@@ -302,6 +359,8 @@ func _slot(c: int, i: int, s: Dictionary, locked: bool) -> Control:
 ## Can the item being dragged go into container c?
 func _can_take(data: Dictionary, c: int) -> bool:
 	var from := int(data.get("area", -1))
+	if from == EXT:
+		return _ext_open and c != Inventory.STASH and Inventory.room_for(c, StringName(data.id)) > 0
 	if from < 0 or from > Inventory.BELT:
 		return false
 	if from == c:
@@ -313,6 +372,9 @@ func _can_take(data: Dictionary, c: int) -> bool:
 
 func _on_slot_drop(data: Dictionary, onto: SlotButton) -> void:
 	_selected = Vector2i(-1, -1)
+	if int(data.area) == EXT:
+		take_ext(int(data.index), -1, onto.area)
+		return
 	Inventory.move_to_slot(int(data.area), int(data.index), onto.area, onto.index)
 	_refresh()
 
@@ -344,6 +406,155 @@ func _find_player() -> Node3D:
 func _pick(c: int, i: int) -> void:
 	_selected = Vector2i(c, i)
 	_refresh()
+
+
+# --- Backpack / chest panel -----------------------------------------------------------
+
+## Opens a container's stacks next to your pack and belt (a death-bag backpack, later
+## chests). `stacks` is edited in place as things are taken; on_change runs after each
+## take so the owner can save and remove itself when empty; take_all is its "everything".
+func open_container(title: String, stacks: Array, on_change: Callable, take_all := Callable()) -> void:
+	_ext = stacks
+	_ext_title = title
+	_ext_changed = on_change
+	_ext_take_all = take_all
+	_ext_open = true
+	if not is_open:
+		toggle()
+	_ext_open = true
+	_selected = Vector2i(-1, -1)
+	_refresh()
+
+
+func _ext_slot(i: int, s: Dictionary) -> Control:
+	var b := SlotButton.make(EXT, i, s, {})
+	if s.is_empty():
+		return b
+	b.pressed.connect(_open_ext_menu.bind(i, b))
+	b.right_clicked.connect(quick_take_ext.bind(i, b))
+	return b
+
+
+## Takes `count` (-1 = the whole stack) of stack i into your carried gear: into container
+## `to` if given, otherwise where it belongs (weapons to the belt, the rest to the pack).
+## Returns how many were taken.
+func take_ext(i: int, count := -1, to := -1) -> int:
+	if not _ext_open or i < 0 or i >= _ext.size() or to == Inventory.STASH:
+		return 0
+	var s: Dictionary = _ext[i]
+	var n := int(s.count) if count < 0 else mini(count, int(s.count))
+	var got := Inventory.receive(s.id, n) if to < 0 else Inventory.add_to(to, s.id, n)
+	if got <= 0:
+		_on_use_feedback("No room for %s" % ItemDB.display_name(s.id).to_lower(), false)
+		return 0
+	s.count = int(s.count) - got
+	if int(s.count) <= 0:
+		_ext.remove_at(i)
+	if _ext_changed.is_valid():
+		_ext_changed.call()
+	if _ext.is_empty():
+		_ext_open = false
+		if is_open:
+			toggle()
+		return got
+	_refresh()
+	return got
+
+
+## Right-click on a backpack item: short load bar, then it moves to your pack or belt.
+func quick_take_ext(i: int, tile: SlotButton = null) -> void:
+	if _loading or not _ext_open or i >= _ext.size():
+		return
+	_close_menu()
+	var id: StringName = _ext[i].id
+	_loading = true
+	var secs := Inventory.tuning.quick_move_seconds
+	if tile != null and is_instance_valid(tile) and secs > 0.0 and DisplayServer.get_name() != "headless":
+		var t := 0.0
+		while t < secs and is_instance_valid(tile):
+			tile.set_load(t / secs)
+			await get_tree().process_frame
+			t += get_process_delta_time()
+	_loading = false
+	if _ext_open and i < _ext.size() and _ext[i].id == id:
+		var got := take_ext(i)
+		if got > 0:
+			_on_use_feedback("Took %s" % ItemDB.display_name(id), true)
+
+
+func _take_all_ext() -> void:
+	if _ext_take_all.is_valid():
+		_ext_take_all.call()
+	if _ext.is_empty() and is_open:
+		_ext_open = false
+		toggle()
+	else:
+		_refresh()
+
+
+func _open_ext_menu(i: int, tile: Control = null) -> void:
+	_close_menu()
+	if i >= _ext.size():
+		return
+	var catcher := Control.new()
+	catcher.set_anchors_preset(Control.PRESET_FULL_RECT)
+	catcher.mouse_filter = Control.MOUSE_FILTER_STOP
+	catcher.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed:
+			_close_menu())
+	add_child(catcher)
+	_menu = catcher
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UiStyle.panel(Color(0.1, 0.085, 0.16, 0.99), 12, Color(1, 0.95, 0.88, 0.25)))
+	catcher.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	panel.add_child(box)
+	_fill_ext_menu(box, i, false)
+	var at := get_viewport().get_mouse_position()
+	if tile != null:
+		at = tile.get_global_rect().position + Vector2(tile.size.x + 4, 0)
+	panel.position = at
+	panel.resized.connect(func() -> void:
+		var vp := get_viewport().get_visible_rect().size
+		panel.position = Vector2(minf(panel.position.x, vp.x - panel.size.x - 8), minf(panel.position.y, vp.y - panel.size.y - 8)))
+
+
+func _fill_ext_menu(box: VBoxContainer, i: int, splitting: bool) -> void:
+	for ch in box.get_children():
+		box.remove_child(ch)
+		ch.queue_free()
+	var s: Dictionary = _ext[i]
+	var count := int(s.count)
+	box.add_child(_label("%s%s" % [ItemDB.display_name(s.id), "  x%d" % count if count > 1 else ""], 14, UiStyle.CREAM))
+	if not splitting:
+		_menu_button(box, "Take", func() -> void:
+			_close_menu()
+			take_ext(i))
+		for to: int in [Inventory.BELT, Inventory.POUCH, Inventory.PACK]:
+			var ok := Inventory.room_for(to, s.id) > 0
+			_menu_button(box, "To %s" % Inventory.NAMES[to], func() -> void:
+				_close_menu()
+				take_ext(i, -1, to), not ok)
+		_menu_button(box, "Take some…", func() -> void: _fill_ext_menu(box, i, true), count < 2)
+		return
+	var amount := maxi(1, count / 2)
+	var num := _label("Take %d of %d" % [amount, count], 13, UiStyle.MUTED)
+	box.add_child(num)
+	var slider := HSlider.new()
+	slider.min_value = 1
+	slider.max_value = count
+	slider.step = 1
+	slider.value = amount
+	slider.custom_minimum_size = Vector2(190, 22)
+	slider.focus_mode = Control.FOCUS_NONE
+	box.add_child(slider)
+	slider.value_changed.connect(func(v: float) -> void:
+		amount = int(v)
+		num.text = "Take %d of %d" % [amount, count])
+	_menu_button(box, "Take these", func() -> void:
+		_close_menu()
+		take_ext(i, amount))
 
 
 # --- Right-click quick move -----------------------------------------------------------

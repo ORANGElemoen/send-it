@@ -54,7 +54,7 @@ func _run() -> void:
 	var bag := DeathBag.spawn_saved(parent)
 	_check(bag != null and bag.items.size() >= 2, "the saved bag appears in the world")
 	var left := bag.take()
-	_check(left == 0 and inv.count_in(inv.PACK, &"lost_camera") == 1 and inv.count_in(inv.PACK, &"old_watch") == 1, "walking onto it gives the items back")
+	_check(left == 0 and inv.count_in(inv.PACK, &"lost_camera") == 1 and inv.count_in(inv.PACK, &"old_watch") == 1, "taking it all gives the items back")
 	_check(inv.death_bag.is_empty(), "a recovered bag is forgotten")
 	await process_frame
 	_check(not is_instance_valid(bag) or bag.is_queued_for_deletion(), "an empty bag disappears")
@@ -128,7 +128,20 @@ func _in_game(inv: Node) -> void:
 	p2.teleport((bag2[0] as Node3D).global_position + Vector3(0, 0.2, 0))
 	for i in 90:
 		await physics_frame
-	_check(inv.count_in(inv.PACK, &"geode") == 1, "walking onto the bag gives the geode back")
+	_check(inv.count_in(inv.PACK, &"geode") == 0, "walking onto the bag does nothing")
+	var it: Node = again.get_node_or_null("Interactor")
+	if it == null:
+		for n in again.get_children():
+			if n.has_method(&"press") and n.has_method(&"release"):
+				it = n
+	_check(it != null, "the canyon has an Interactor")
+	Input.action_press(&"interact")
+	it.call(&"press")
+	for i in 150:
+		await physics_frame
+	Input.action_release(&"interact")
+	it.call(&"release")
+	_check(inv.count_in(inv.PACK, &"geode") == 1, "holding E on the bag takes everything")
 	again.queue_free()
 	await physics_frame
 

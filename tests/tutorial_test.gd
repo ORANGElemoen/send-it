@@ -90,13 +90,15 @@ func _run() -> void:
 	_check(_gs.step == steps["ROCK"], "axe hit moves on to rocks")
 	await _frames(int(Engine.physics_ticks_per_second * 1.2))  # hit cooldown
 
-	# Rocks and the pistol are on the range floor: walk over them.
+	# Rocks and the pistol are on the range floor: press E on them.
 	_check(_gs.combat_world.pickups.size() == TrailheadBuilder.ROCK_SPOTS.size() + 1, "the range has rocks and a flare pistol to pick up")
 	for spot in TrailheadBuilder.ROCK_SPOTS:
 		player.teleport(spot + Vector3(0, 0.05, 0))
 		player.velocity = Vector3.ZERO
 		await _frames(8)
-	_check(pc.rocks == TrailheadBuilder.ROCK_SPOTS.size(), "walking over the rocks picks them up (%d)" % pc.rocks)
+		_tap_nearest(player)
+		await _frames(2)
+	_check(pc.rocks == TrailheadBuilder.ROCK_SPOTS.size(), "pressing E on the rocks picks them up (%d)" % pc.rocks)
 	player.teleport(Vector3(0, 0.05, TrailheadBuilder.RANGE_Z - 0.5))
 	player.velocity = Vector3.ZERO
 	await _frames(20)
@@ -109,7 +111,10 @@ func _run() -> void:
 	player.teleport(TrailheadBuilder.FLARE_PISTOL_SPOT + Vector3(0, 0.05, 0))
 	player.velocity = Vector3.ZERO
 	await _frames(8)
-	_check(inv.has_item(&"flare_pistol") and inv.has_item(&"flares"), "walking over the pistol picks it up with flares")
+	_check(not inv.has_item(&"flare_pistol"), "walking over the pistol does nothing")
+	_tap_nearest(player)
+	await _frames(2)
+	_check(inv.has_item(&"flare_pistol") and inv.has_item(&"flares"), "pressing E on the pistol picks it up with flares")
 	player.teleport(Vector3(0, 0.05, TrailheadBuilder.RANGE_Z - 0.5))
 	player.velocity = Vector3.ZERO
 	inv.select_slot(3)  # the pistol lands in the first free belt slot
@@ -198,6 +203,8 @@ func _run() -> void:
 	var p2: Player = _gs.player
 	p2.teleport(TrailheadBuilder.ROCK_SPOTS[0] + Vector3(0, 0.05, 0))
 	await _frames(10)
+	_tap_nearest(p2)
+	await _frames(2)
 	_check(pc2.rocks > 0, "rocks are picked up in a replayed tutorial")
 	_gs._rock_thrown = false
 	_check(pc2.throw_rock() != null, "threw a rock at nothing")
@@ -251,3 +258,17 @@ func _until(cond: Callable, max_frames: int) -> void:
 		if cond.call():
 			return
 		await physics_frame
+
+
+## Presses E on the closest interactable (what the Interactor does for a player).
+func _tap_nearest(who: Node3D) -> void:
+	var best: Node = null
+	var best_d := 2.0
+	for n in get_nodes_in_group(&"interactables"):
+		if n is Node3D and n.is_visible_in_tree() and n.has_method(&"interact_tap"):
+			var d: float = (n as Node3D).global_position.distance_to(who.global_position)
+			if d < best_d:
+				best_d = d
+				best = n
+	if best != null:
+		best.call(&"interact_tap", who, null)

@@ -16,7 +16,10 @@ static func attach(scene: Node, player: Player, climber: Climber, start := true)
 	hud.player = player
 	hud.climber = climber
 	scene.add_child(hud)
-	scene.add_child(InventoryScreen.new())
+	var bag := InventoryScreen.new()
+	bag.player = player
+	scene.add_child(bag)
+	Interactor.attach(scene, player, bag)
 	# The world map (M), in scenes with the 1 km world.
 	var terrain := scene.find_children("*", "WorldTerrain", true, false)
 	if not terrain.is_empty():

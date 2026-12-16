@@ -15,6 +15,11 @@ var slot := -1
 var duration := 0.0
 var elapsed := 0.0
 var active := false
+## For begin_custom: what to show and do instead of using an inventory slot.
+var custom_title := ""
+var _on_done := Callable()
+## The bar only appears after this many seconds, so a quick tap shows no flicker.
+var show_after := 0.0
 
 
 func _ready() -> void:
@@ -52,6 +57,26 @@ func begin(c: int, i: int, held_action: StringName = StringName()) -> bool:
 	return true
 
 
+## A hold that isn't "use an item": a title, a time and what to do when it fills
+## (taking everything from a backpack, say). Letting go of `held_action` cancels.
+func begin_custom(title: String, seconds: float, held_action: StringName, on_done: Callable, bar_delay := 0.0) -> bool:
+	if active:
+		return false
+	custom_title = title
+	item_id = StringName()
+	container = -1
+	slot = -1
+	action = held_action
+	duration = maxf(seconds, 0.05)
+	elapsed = 0.0
+	show_after = bar_delay
+	_on_done = on_done
+	active = true
+	set_process(true)
+	queue_redraw()
+	return true
+
+
 func cancel() -> void:
 	if not active:
 		return
@@ -63,6 +88,17 @@ func cancel() -> void:
 ## Advances the bar. _process calls this; tests call it directly.
 func tick(delta: float) -> void:
 	if not active:
+		return
+	if custom_title != "":
+		elapsed += delta
+		if elapsed >= duration:
+			var done := _on_done
+			_stop()
+			if done.is_valid():
+				done.call()
+			finished.emit(&"")
+			return
+		queue_redraw()
 		return
 	# The item must still be where it was.
 	var list := Inventory.slots(container)
@@ -97,6 +133,9 @@ func _process(delta: float) -> void:
 
 func _stop() -> void:
 	active = false
+	custom_title = ""
+	show_after = 0.0
+	_on_done = Callable()
 	action = StringName()
 	elapsed = 0.0
 	set_process(false)
@@ -104,14 +143,14 @@ func _stop() -> void:
 
 
 func _draw() -> void:
-	if not active:
+	if not active or elapsed < show_after:
 		return
 	var vp := get_viewport_rect().size
 	var w := 280.0
 	var h := 14.0
 	var at := Vector2(vp.x * 0.5 - w * 0.5, vp.y * 0.62)
 	var font := ThemeDB.fallback_font
-	var title := "Using %s" % ItemDB.display_name(item_id)
+	var title := custom_title if custom_title != "" else "Using %s" % ItemDB.display_name(item_id)
 	draw_string(font, at + Vector2(0, -12), title, HORIZONTAL_ALIGNMENT_CENTER, w, 18, UiStyle.CREAM)
 	draw_rect(Rect2(at - Vector2(3, 3), Vector2(w + 6, h + 6)), Color(0, 0, 0, 0.55))
 	draw_rect(Rect2(at, Vector2(w * progress(), h)), UiStyle.ORANGE)

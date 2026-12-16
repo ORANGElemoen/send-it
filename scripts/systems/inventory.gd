@@ -467,6 +467,34 @@ func quick_target(from: int, slot_index: int) -> int:
 	return -1
 
 
+## Takes items from the world (a backpack, a pickup) into what you carry: weapons and tools
+## to the belt first, everything else to the pack (then the belt if the pack is full).
+## Never the stash. Returns how many were taken.
+func receive(item_id: StringName, count: int) -> int:
+	if not ItemDB.has(item_id) or count <= 0:
+		return 0
+	var order: Array = [BELT, PACK] if beltable(item_id) else [PACK, BELT]
+	var left := count
+	for c: int in order:
+		if left > 0:
+			left -= _add_carried(c, item_id, left)
+	var taken := count - left
+	if taken > 0:
+		item_added.emit(item_id, taken)
+		_changed()
+	return taken
+
+
+func _add_carried(c: int, item_id: StringName, count: int) -> int:
+	# Don't push loot onto the belt just because the pack is full: only tools and quick items.
+	if c == BELT and not (beltable(item_id) or ItemDB.kind(item_id) == ItemDB.Kind.CONSUMABLE):
+		return 0
+	var n := _add(c, item_id, count)
+	if n > 0 and c == BELT:
+		equipped_changed.emit(equipped_item())
+	return n
+
+
 ## Right-click: sends the whole stack where quick_target says. Returns the container, or -1.
 func quick_move(from: int, slot_index: int) -> int:
 	var to := quick_target(from, slot_index)
