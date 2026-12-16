@@ -62,6 +62,7 @@ var _camp_nodes: Array[Node3D] = []
 
 var _pool: Array[AudioStreamPlayer] = []
 var _cache: Dictionary = {}
+var _gulp_wav: AudioStreamWAV
 var _last_played: Dictionary = {}
 var _last_variant: Dictionary = {}
 
@@ -203,6 +204,37 @@ func play_sfx(id: StringName, volume_db := 0.0, min_gap := 0.05, pitch_jitter :=
 	p.play()
 
 
+## A ready-made stream on the SFX bus, for the sounds that have no file.
+func _play_stream(stream: AudioStream, volume_db := 0.0, pitch := 1.0) -> void:
+	var p := _free_player()
+	p.stream = stream
+	p.volume_db = volume_db
+	p.pitch_scale = pitch
+	p.play()
+
+
+## Three swallows, synthesized: each a short tone that bends upwards.
+func _gulp() -> AudioStreamWAV:
+	if _gulp_wav != null:
+		return _gulp_wav
+	var rate := 22050
+	var data := PackedByteArray()
+	data.resize(int(rate * 0.75) * 2)
+	for n in 3:
+		var phase := 0.0
+		var length := int(rate * 0.11)
+		for i in length:
+			var t := float(i) / length
+			phase += TAU * lerpf(180.0, 520.0, t * t) / rate
+			var v := sin(phase) * sin(PI * t) * 0.6
+			data.encode_s16((int(rate * 0.24) * n + i) * 2, int(v * 32767.0))
+	_gulp_wav = AudioStreamWAV.new()
+	_gulp_wav.format = AudioStreamWAV.FORMAT_16_BITS
+	_gulp_wav.mix_rate = rate
+	_gulp_wav.data = data
+	return _gulp_wav
+
+
 func play_sfx_at(id: StringName, where: Vector3, volume_db := 0.0) -> void:
 	var s := _load_one(id)
 	if s == null or not is_inside_tree():
@@ -337,7 +369,18 @@ func _connect_services() -> void:
 		if id == &"chalk":
 			play_sfx(&"climbing_chalk_apply", 0.0, 0.3)
 		elif id == &"bandage" or id == &"first_aid":
-			play_sfx(&"item_velcro", 0.0, 0.3))
+			play_sfx(&"item_velcro", 0.0, 0.3)
+		elif id == &"water":
+			_play_stream(_gulp(), -6.0)
+		elif id == &"energy_bar":
+			_play_stream(CombatSfx.stream(&"crunch"), -12.0, 1.5))
+	inventory.use_feedback.connect(func(_text: String, ok: bool) -> void:
+		if not ok:
+			play_sfx(&"ui_deny", -8.0, 0.3))
+	quests.quest_changed.connect(func(id: StringName) -> void:
+		var s: int = quests.state(id)
+		if s == quests.State.DONE:
+			play_sfx(&"extraction_route_complete", -4.0, 0.5))
 	get_node(^"/root/Learning").learned.connect(func(_id: StringName) -> void:
 		play_sfx(&"page_turn", 0.0, 0.3))
 	inventory.expedition_ended.connect(_on_expedition_ended)
@@ -366,6 +409,10 @@ func _on_node_added(node: Node) -> void:
 	elif node is Node3D and node.get_script() != null \
 			and String(node.get_script().resource_path).ends_with("camp_builder.gd"):
 		_add_campfire.call_deferred(node)
+	elif node is DialogueBox:
+		node.visibility_changed.connect(func() -> void:
+			if node.visible:
+				play_sfx(&"ui_accept", -12.0, 0.3))
 	elif node is BaseButton:
 		# Every menu, shop and pause button clicks, so new screens need no hook.
 		node.pressed.connect(func() -> void: play_sfx(&"ui_click", -6.0, 0.05))

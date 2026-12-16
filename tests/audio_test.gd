@@ -30,6 +30,10 @@ func _run() -> void:
 	_check(absf(audio.get_volume(&"Music") - 0.4) < 0.01, "music volume sets")
 	audio.set_volume(&"Music", 0.7)
 	audio.play_sfx(&"loot_pickup_common")
+	var inv: Node = root.get_node("Inventory")
+	for item: StringName in [&"water", &"energy_bar", &"bandage"]:
+		inv.item_used.emit(item)
+	inv.use_feedback.emit("no", false)
 	audio.play_music(&"menu")
 	_check(audio.current_music() == &"menu", "menu music starts")
 	audio.set_music_override(&"climb")
