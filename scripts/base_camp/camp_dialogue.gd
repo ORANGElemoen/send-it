@@ -94,6 +94,14 @@ static func act(action: String, quests: Node) -> String:
 	return ""
 
 
+## True if an action's result line says it didn't work (for the "no" sound).
+static func is_failure(result: String) -> bool:
+	for start in ["Not enough", "You don't", "You can't", "You've already"]:
+		if result.begins_with(start):
+			return true
+	return false
+
+
 # --- Old Mags: retired guide, runs the route board (quests) ---------------------
 
 static func _mags(id: String) -> Dictionary:

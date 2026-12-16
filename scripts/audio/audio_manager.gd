@@ -89,6 +89,9 @@ var _beacon_done := false
 var _pending_pickup := -1
 var _tick := 0.0
 var _wallet_ready := false
+var _voice_at := -9.0
+var _quest_seen: Dictionary = {}
+var _dice_gen := 0
 
 
 func _ready() -> void:
@@ -430,6 +433,11 @@ func _connect_services() -> void:
 			play_sfx(&"inventory_equip_gear", -4.0, 0.15))
 	inventory.item_added.connect(func(_id: StringName, _n: int) -> void:
 		_queue_pickup(false))
+	inventory.item_dropped.connect(func(_id: StringName, _n: int) -> void:
+		play_sfx(&"inventory_close", 0.0, 0.2))
+	inventory.pack_dropped.connect(func(_items: Array, where: Vector3) -> void:
+		play_sfx_at(&"jump_land_sand", where, 0.0)
+		play_sfx_at(&"inventory_backpack_open", where, -2.0))
 	inventory.item_used.connect(func(id: StringName) -> void:
 		if id == &"chalk":
 			play_sfx(&"climbing_chalk_apply", 0.0, 0.3)
@@ -445,7 +453,17 @@ func _connect_services() -> void:
 	quests.quest_changed.connect(func(id: StringName) -> void:
 		var s: int = quests.state(id)
 		if s == quests.State.DONE:
-			play_sfx(&"extraction_route_complete", -4.0, 0.5))
+			play_sfx(&"extraction_route_complete", -4.0, 0.5)
+		else:
+			# quest_changed also fires for progress ticks: chime only on a new state.
+			var before: int = int(_quest_seen.get(id, -1))
+			_quest_seen[id] = s
+			if s == before:
+				return
+			if s == quests.State.ACTIVE and before != quests.State.READY:
+				_play_stream(UiSfx.stream(&"quest_accept"), -6.0)
+			elif s == quests.State.READY:
+				_play_stream(UiSfx.stream(&"quest_ready"), -5.0))
 	quests.quest_abandoned.connect(func(_id: StringName) -> void:
 		play_sfx(&"ui_deny", -2.0, 0.2))
 	get_node(^"/root/Learning").learned.connect(func(_id: StringName) -> void:
@@ -481,6 +499,9 @@ func _on_node_added(node: Node) -> void:
 		node.visibility_changed.connect(func() -> void:
 			if node.visible:
 				play_sfx(&"ui_accept", -12.0, 0.3))
+		node.spoke.connect(func(npc_id: StringName) -> void:
+			npc_voice(npc_id))
+		node.acted.connect(_on_dialogue_acted)
 	elif node is BaseButton:
 		# Every menu, shop and pause button clicks, so new screens need no hook.
 		node.pressed.connect(func() -> void: play_sfx(&"ui_click", -6.0, 0.05))
@@ -515,8 +536,40 @@ func _hook_climber(c: Climber) -> void:
 	c.grabbed.connect(func(_limb: int, _h: Hold) -> void:
 		play_sfx(&"climbing_hand_grip_rock", 0.0, 0.12))
 	c.slipped.connect(func() -> void: play_sfx(&"climbing_slip_rock", 0.0, 0.3))
+	# Climber plays its own piton place/recover/catch sounds; only failures were silent.
+	c.piton_failed.connect(func(_reason: String) -> void: play_sfx(&"ui_deny", -6.0, 0.3))
 	c.loot_picked.connect(func(_n: String, _w: float, value: int) -> void:
 		_queue_pickup(value >= RARE_VALUE))
+
+
+## A murmur for someone who just spoke (also used by world traders and campers).
+func npc_voice(npc_id: StringName) -> void:
+	if _voice_ready():
+		_play_stream(UiSfx.voice(npc_id), -12.0)
+
+
+## Rate limit for NPC murmurs, so fast clicking through a menu stays calm.
+func _voice_ready() -> bool:
+	var now := Time.get_ticks_msec() * 0.001
+	if now - _voice_at < 0.25:
+		return false
+	_voice_at = now
+	return true
+
+
+## Ray's dice, and the "no" sound when a trade or hand-in fails.
+func _on_dialogue_acted(action: String, result: String) -> void:
+	if action.begins_with("bet:") and not result.begins_with("You can't"):
+		_play_stream(UiSfx.stream(&"dice"), -4.0)
+		var outcome := &"win" if " win " in result else (&"" if "tie" in result else &"lose")
+		_dice_gen += 1
+		var gen := _dice_gen
+		if outcome != &"":
+			get_tree().create_timer(0.7).timeout.connect(func() -> void:
+				if gen == _dice_gen:
+					_play_stream(UiSfx.stream(outcome), -6.0))
+	elif CampDialogue.is_failure(result):
+		play_sfx(&"ui_deny", -4.0, 0.2)
 
 
 func _on_landed(fall_m: float, hard: bool) -> void:

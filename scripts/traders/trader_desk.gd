@@ -55,6 +55,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func talk_to(t: WorldTrader) -> void:
 	t.face(player.global_position)
+	var audio := get_node_or_null(^"/root/Audio")
+	if audio != null:
+		audio.call(&"npc_voice", t.npc.npc_id if t.npc != null else &"trader")
 	if t.is_trader():
 		player.input_enabled = false
 		player.velocity = Vector3.ZERO
