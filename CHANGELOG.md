@@ -125,3 +125,4 @@ Earlier history is in git (`git log`) and in the PR list of ORANGElemoen/send-it
 - Terrain LOD: chunks without cave holes draw a half-resolution mesh beyond 300 m (about a quarter of the triangles); collision unchanged.
 - Loading into the world: the world is built in slices behind the loading screen; the bar shows real progress (first quarter reading the scene, rest the build) and the screen waits until the world is ready. Longest single freeze went from about 5 s to about 1.3 s on a slow CPU.
 - Forest is built in slices behind the loading screen too: longest build slice 930 ms to about 320 ms here. The first frame (instantiating the scene, Canyon and MapStages _ready, about 1.4 s here) is still one block.
+- Start wall (Canyon) and map stages also build a frame at a time behind the loading screen (first-frame block 1.4 s to 0.8 s here); the loading screen waits for main.gd to finish wiring.

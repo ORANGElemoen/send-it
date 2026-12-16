@@ -23,9 +23,28 @@ const DRAW_RANGE := 260.0
 var rng := RandomNumberGenerator.new()
 
 
+## True while the stage waits its turn to build (only behind a loading screen).
+var building := false
+signal built
+
+
 func _ready() -> void:
 	add_to_group("map_stages")
+	var loading := get_node_or_null(^"/root/Loading")
+	if loading != null and bool(loading.get("active")) and not Engine.is_editor_hint():
+		# One stage per frame, so the first frame after the switch isn't one big block.
+		building = true
+		_build_later()
+	else:
+		rebuild()
+
+
+func _build_later() -> void:
+	for i in 1 + get_index() % 6:
+		await get_tree().process_frame
 	rebuild()
+	building = false
+	built.emit()
 
 
 func rebuild() -> void:
