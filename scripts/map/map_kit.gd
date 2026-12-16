@@ -105,6 +105,8 @@ static func prop(parent: Node3D, model: String, pos: Vector3, rot_y: float, scl:
 	node.rotation.y = rot_y
 	node.scale = scl
 	parent.add_child(node)
+	if model.begins_with("Rock_"):
+		stone_up(node)
 	if collide != "" and not Engine.is_editor_hint():
 		var body := StaticBody3D.new()
 		var shape := CollisionShape3D.new()
@@ -122,6 +124,16 @@ static func prop(parent: Node3D, model: String, pos: Vector3, rot_y: float, scl:
 		body.rotation.y = rot_y
 		parent.add_child(body)
 	return node
+
+
+## Boulders from the MegaKit are bright yellow; give them the same dusty stone as the cliffs.
+static func boulder_material() -> StandardMaterial3D:
+	return rock_material(Color("e6d2bd"))
+
+
+static func stone_up(node: Node) -> void:
+	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		mi.material_override = boulder_material()
 
 
 ## Convex shape around a model with the scale baked in.

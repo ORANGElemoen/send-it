@@ -1,5 +1,8 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: boulders match the cliffs (art pass 5)
+- MegaKit `Rock_*` boulders were bright yellow. `MapKit.stone_up` / `boulder_material` give them the dusty stone rock material in stages, the canyon and the forest's boulder batches. Combat test (all stage wall climbs) passes.
+
 ## 16 Dec 2026: camp props and dustier rock (art pass 4)
 - Abandoned Camp uses the Saraskau camping models (`MapKit.camp_prop`, tents with collision, cauldron, chairs, sleeping bags, packs, a sign). The old box tents stay as a fallback if the model is missing.
 - All rock (cliffs, stage walls, terrain slopes) now uses `assets/terrain/rock_dusty.png`, the desert rock texture desaturated, so it reads as stone instead of orange paint.
