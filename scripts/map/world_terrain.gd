@@ -70,8 +70,16 @@ const CAVES: Array = [
 	[-380.0, -300.0, -1.0, 0.0],
 	[380.0, -520.0, 1.0, 0.0],
 	[90.0, -720.0, 0.0, -1.0],
+	# Road tunnels with a Canyon Shuttle (RoadTunnel): the entries after the caves.
+	[-420.0, -620.0, -1.0, 0.0],
+	[430.0, -250.0, 1.0, 0.0],
 ]
 const CAVE_NAMES: Array[String] = ["Echo Cave", "Ember Grotto", "Deep Hollow"]
+## The drivers at the road tunnels, in the order of the CAVES entries after the caves.
+const SHUTTLE_DRIVERS: Array[Dictionary] = [
+	{"name": "Marlo", "tone": Color("2f7f86")},
+	{"name": "Juno", "tone": Color("e4572e")},
+]
 ## Physics layer that also marks the edge of the world.
 const EDGE_LAYER := 2
 
@@ -91,6 +99,8 @@ var holes := PackedByteArray()
 var cave_mouths: Array = []
 var forest: Forest
 var caves: Array[Cave] = []
+## The road tunnels with a Canyon Shuttle (RoadTunnel).
+var shuttles: Array[RoadTunnel] = []
 ## Forgotten packs, bivvies, drones... each one a loot spot.
 var lost_gear: LostGear
 ## Traders and resting climbers (WorldTraders).
@@ -555,7 +565,21 @@ func _build_chunk(cx: int, cz: int, mat: Material) -> void:
 
 func _build_caves() -> void:
 	caves.clear()
+	shuttles.clear()
 	for i in cave_mouths.size():
+		if i >= CAVE_NAMES.size():
+			var tunnel := RoadTunnel.new()
+			var def := SHUTTLE_DRIVERS[(i - CAVE_NAMES.size()) % SHUTTLE_DRIVERS.size()]
+			tunnel.name = "ShuttleTunnel%d" % (i - CAVE_NAMES.size() + 1)
+			tunnel.driver_name = def.name
+			tunnel.driver_tone = def.tone
+			tunnel.seed_value = seed_value + i
+			var m: Vector3 = cave_mouths[i][0]
+			var d: Vector3 = cave_mouths[i][1]
+			tunnel.transform = Transform3D(Basis.looking_at(d, Vector3.UP), m)
+			add_child(tunnel)
+			shuttles.append(tunnel)
+			continue
 		var cave := Cave.new()
 		cave.name = "Cave%d" % (i + 1)
 		cave.cave_name = CAVE_NAMES[i]

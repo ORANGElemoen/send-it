@@ -1,5 +1,9 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: Canyon Shuttle road tunnels (paid early exit)
+- Two new tunnels in the ridge that look like road tunnels, not caves: a dirt road runs out of the mouth, the yellow Canyon Shuttle (with the VERTEX logo) is parked there, and a driver (Marlo west, Juno east) stands beside it. Press E to hear the fare, hold E to pay `shuttle_fare` (120 Bolts) and ride back to Base Camp with your pack. Not an extraction: no quest or record credit. Bolts come out of pack, belt and pouch first, then the wallet.
+- New: `RoadTunnel`, `ShuttleDriver` (`scripts/map/`), `WorldTerrain.shuttles`, tuning group "Canyon Shuttle", `tests/shuttle_test.gd`, `tools/shuttle_shots.gd`.
+
 ## 16 Dec 2026: real models for lost-gear spots (art pass 7)
 - The red blocky pack, the tarp-and-fire-ring bivvy and the stove in `LostGear` are now Kenney Nature Kit models (tents, stone fire ring, log, fire pit, pot, log stack, stone cairn) plus the Saraskau backpack. Orange picked these from screenshots. Drone, rope and crash pad are still primitives. New tools: `tools/lost_gear_sheet.gd`, `tools/model_sheet.gd` for approval screenshots.
 ## 16 Dec 2026: a loading picture for every destination
