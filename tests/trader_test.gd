@@ -1,0 +1,150 @@
+extends SceneTree
+## Headless test for roaming traders: they stand across the open map, buy loot for
+## Loose Bolts that sit in the pack (lost on death) and can be tucked in the pouch.
+## Run: godot --headless --path . --script res://tests/trader_test.gd
+
+var _failures: PackedStringArray = []
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var inv: Node = root.get_node("Inventory")
+	inv.profile_path = "user://test_profile.cfg"
+	inv.reset_profile()
+	inv.death_bag = {}
+	root.get_node("MapData").set("path", "user://test_map.cfg")
+	var tuning: Tuning = inv.tuning
+
+	var scene: Node = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	root.add_child(scene)
+	current_scene = scene
+	for i in 5:
+		await process_frame
+
+	# The people on the map.
+	var people := get_nodes_in_group(WorldTrader.GROUP)
+	var traders: Array[WorldTrader] = []
+	for n in people:
+		if (n as WorldTrader).is_trader():
+			traders.append(n)
+	_check(traders.size() == WorldTraders.TRADERS.size(), "all %d traders are on the map (%d)" % [WorldTraders.TRADERS.size(), traders.size()])
+	_check(people.size() == WorldTraders.TRADERS.size() + WorldTraders.CAMPERS.size(), "plus the resting climbers (%d people)" % people.size())
+	var terrain := scene.get_node("Terrain") as WorldTerrain
+	var zones := {}
+	for t in traders:
+		var p := t.global_position
+		zones[int(t.def.zone)] = true
+		_check(absf(p.y - terrain.height_at(p.x, p.z)) < 0.5, "%s stands on the ground" % t.display_name())
+		_check(terrain.level_at(p.x, p.z) == int(t.def.zone), "%s is in their part of the map" % t.display_name())
+	_check(zones.size() == 4, "there is a trader in the valley and on every level up to High Camp")
+	for a in traders:
+		for b in traders:
+			if a != b:
+				_check(a.global_position.distance_to(b.global_position) >= tuning.trader_spacing - 1.0, "%s and %s are spread out" % [a.display_name(), b.display_name()])
+	_check(scene.get_node_or_null("TraderDesk") != null, "the scene has a trader desk")
+
+	# Prices: more higher up, extra for what they collect.
+	var rook := _trader(traders, "rook")
+	var hollis := _trader(traders, "hollis")
+	_check(rook.pay_rate(&"rope", tuning) > rook.pay_rate(&"lost_camera", tuning), "a trader pays extra for what they collect")
+	_check(hollis.pay_rate(&"geode", tuning) > rook.pay_rate(&"geode", tuning), "the high trader pays more")
+	_check(hollis.offer(&"geode", tuning) < ItemDB.value(&"geode"), "no trader pays full price")
+	_check(rook.offer(&"climbing_axe", tuning) == 0, "your own axe is worth nothing to them")
+
+	# Selling.
+	inv.begin_expedition()
+	var money: int = inv.get_money()
+	inv.add_loot("Geode", 3.0, 220)
+	inv.add_loot("Lost camera", 4.0, 120)
+	inv.add_to(inv.PACK, &"chalk", 2)
+	var screen = scene.get_node("TraderDesk").screen
+	screen.open(hollis)
+	_check(screen.is_open and _any_open(), "trading opens the screen")
+	var offers = screen.offers()
+	_check(offers.size() >= 3 and offers.all(func(o: Dictionary) -> bool: return o.id != &"bolts"), "the screen lists what is in the pack")
+	var geode_slot := -1
+	for o in offers:
+		if o.id == &"geode":
+			geode_slot = o.slot
+	var want := hollis.offer(&"geode", tuning)
+	var paid = screen.sell(geode_slot)
+	_check(paid == want and paid > 0, "selling pays the offer (%d)" % paid)
+	_check(inv.count_in(inv.PACK, &"bolts") == paid, "the cash is Loose Bolts in the pack")
+	_check(inv.get_money() == money, "the wallet doesn't change until you extract")
+	_check(inv.count_in(inv.PACK, &"geode") == 0, "the geode is gone")
+	var chalk_slot := -1
+	for o in screen.offers():
+		if o.id == &"chalk":
+			chalk_slot = o.slot
+	var one = screen.sell(chalk_slot, 1)
+	_check(one > 0 and inv.count_in(inv.PACK, &"chalk") == 1, "sell one of a stack")
+	_check(not screen.offers().is_empty(), "there is still more to sell")
+	var all = screen.sell_everything()
+	_check(all > 0 and screen.offers().is_empty(), "sell everything empties the list")
+	var loose: int = inv.count_in(inv.PACK, &"bolts")
+	_check(loose == paid + one + all, "all the cash is in the pack (%d)" % loose)
+	_check(inv.sell_to_trader(0, 1, 0) == 0, "an offer of nothing sells nothing")
+
+	# Risk: go down with cash in the pack and it is gone; tucked in the pouch it is safe.
+	var tucked = screen.tuck()
+	_check(tucked > 0 and inv.count_in(inv.POUCH, &"bolts") == tucked, "tucking moves Bolts to the pouch")
+	var kept: int = inv.count_in(inv.POUCH, &"bolts")
+	inv.add_loot("Old watch", 0.3, 140)
+	screen.sell(inv.items_in(inv.PACK).size() - 1)
+	var exposed: int = inv.count_in(inv.PACK, &"bolts")
+	_check(exposed > 0, "fresh cash sits in the pack")
+	var lost: Array = inv.lose_pack(Vector3(3, 0, 3))
+	_check(lost.any(func(s: Dictionary) -> bool: return s.id == &"bolts" and int(s.count) == exposed), "going down drops the cash with the pack")
+	_check(inv.count_in(inv.POUCH, &"bolts") == kept, "the pouch cash survives going down")
+	_check(inv.death_bag.items.any(func(s: Dictionary) -> bool: return s.id == &"bolts"), "the dead pack, cash included, can be looted at the bag")
+
+	# Extracting turns cash into wallet money.
+	inv.begin_expedition()
+	inv.add_loot("Geode", 3.0, 220)
+	screen.trader = rook
+	var got = screen.sell(0)
+	var before: int = inv.get_money()
+	inv.end_expedition()
+	_check(inv.get_money() == before + got + kept, "extracting pays out the pack cash and the pouch cash (+%d)" % (got + kept))
+
+	# A full pack can't take the cash: nothing is sold.
+	inv.begin_expedition()
+	inv.reset_profile()
+	inv.begin_expedition()
+	for i in inv.capacity(inv.PACK):
+		inv.add_to(inv.PACK, &"ice_axe", 1)
+	var full: int = inv.used_slots(inv.PACK)
+	_check(inv.sell_to_trader(0, 1, 5) > 0 or full == inv.used_slots(inv.PACK), "selling from a full pack either works or changes nothing")
+
+	# Campers give tips.
+	var tess := _trader(people, "tess")
+	_check(tess != null and not tess.is_trader() and tess.line() != tess.line(), "campers have more than one tip")
+
+	screen.close()
+	_check(not screen.is_open and not _any_open(), "closing the screen frees the mouse")
+	if _failures.is_empty():
+		print("TRADER TEST PASSED")
+		quit(0)
+	else:
+		for f in _failures:
+			printerr("FAIL: ", f)
+		quit(1)
+
+
+func _trader(list: Array, id: String) -> WorldTrader:
+	for n in list:
+		if str((n as WorldTrader).def.id) == id:
+			return n
+	return null
+
+
+func _check(cond: bool, what: String) -> void:
+	if not cond:
+		_failures.append(what)
+
+
+func _any_open() -> bool:
+	return bool((load("res://scripts/systems/inventory_screen.gd") as GDScript).get("any_open"))

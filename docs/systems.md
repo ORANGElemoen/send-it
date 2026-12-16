@@ -98,6 +98,26 @@ Meters and containers keep their flat SVGs.
   `stamina_caps_grip` in tuning, off by default.
 - At 0 stamina you can't sprint or jump until it's back above 20%.
 
+## Roaming traders [Built]
+Five traders and four resting climbers stand in camps across the open map (`scripts/traders/`):
+Rook and Wren in the valley, Big Bram on the Lower Shelf, Sable on the Middle Terraces and Old
+Hollis at High Camp. Walk up and press E.
+- **Selling:** a trader buys things from your **pack** (not the belt, pouch or stash) at a share of
+  their value: `trader_pay_rate` 60%, plus 5% / 10% / 15% for each level up, plus `trader_specialty_bonus`
+  (20%) for what they collect (Rook and Sable gear, Wren and Hollis valuables, Bram food and medicine).
+  Base Camp still pays full value, so a trader is a price for not carrying it home.
+- **Payment is Loose Bolts in your pack.** The wallet doesn't change until you extract. If you go
+  down first, the cash drops with the pack in the death bag, where anyone can loot it. The chalk
+  pouch is always safe, so the screen has a "Tuck Bolts in pouch" button (2 slots, 2000 Bolts each).
+- The world keeps running while you trade (no pause), so a rival can still hit you at the counter.
+  Going down closes the screen.
+- Campers (Tess, Finn, Ida, Otto) don't trade; E gives a tip.
+- Placement is seeded: each person takes flat free ground in their zone, `trader_spacing` m apart.
+- Tuning: "Roaming traders" group. Code: `WorldTraders` (placement), `WorldTrader` (person, prices),
+  `TraderDesk` (E prompt), `TraderScreen` (sell window), `Inventory.sell_to_trader`, `secure_bolts`.
+- Not done yet: traders on the world map (M), buying from traders on the map, rival
+  looting of the bag, traders that move between camps.
+
 ## How the meters talk to each other
 ```
 pack weight --> grip drain (+4%/kg)   --> slip --> fall --> health damage

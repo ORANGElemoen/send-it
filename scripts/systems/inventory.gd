@@ -203,6 +203,46 @@ func sell_slot(c: int, slot_index: int, count: int = -1, price_each: int = -1) -
 	return each * n
 
 
+## Sells a stack (or part of one) from your pack to a trader out on the map, who
+## pays in Loose Bolts that go into the PACK. Cash on you is lost with the pack if
+## you go down; put it in the chalk pouch (secure_bolts) to keep it. `each` is the
+## price per item. Returns the Bolts paid, 0 if nothing was sold (not sellable, or
+## the pack has no room for the cash).
+func sell_to_trader(slot_index: int, count: int, each: int) -> int:
+	if slot_index < 0 or slot_index >= _slots[PACK].size() or _slots[PACK][slot_index].is_empty() or each <= 0:
+		return 0
+	var id: StringName = _slots[PACK][slot_index].id
+	if id == &"bolts" or id == AXE:
+		return 0
+	var n := mini(count, int(_slots[PACK][slot_index].count))
+	if n <= 0:
+		return 0
+	var pay := each * n
+	var took := _take_from(PACK, slot_index, n)
+	if _add(PACK, &"bolts", pay) < pay:
+		# No room for the cash: put the goods back as they were.
+		_remove(PACK, &"bolts", pay)
+		_add(PACK, id, took)
+		return 0
+	_changed()
+	return pay
+
+
+## Moves the Loose Bolts in your pack into the chalk pouch, as many as fit.
+## Returns how many moved.
+func secure_bolts() -> int:
+	var moved := 0
+	var want := count_in(PACK, &"bolts")
+	var room := room_for(POUCH, &"bolts")
+	var n := mini(want, room)
+	if n <= 0:
+		return 0
+	moved = _remove(PACK, &"bolts", n)
+	_add(POUCH, &"bolts", moved)
+	_changed()
+	return moved
+
+
 ## Buys into the stash (or pack on an expedition). False if you can't afford it or there's no room.
 func buy_item(item_id: StringName, count: int = 1, price_each: int = -1) -> bool:
 	var cost := (ItemDB.value(item_id) if price_each < 0 else price_each) * count

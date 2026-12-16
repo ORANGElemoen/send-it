@@ -1,5 +1,11 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: roaming traders on the open map
+- Five traders and four resting climbers now stand in camps across the 1 km map (valley, Lower Shelf, Middle Terraces, High Camp). E talks: traders open a sell window, campers give tips. Prompt line on the HUD (`Hud.world_prompt`).
+- Traders buy from your pack for Loose Bolts at 60% of value (+5/10/15% per level up, +20% for what they collect). The cash lands **in the pack**, so going down drops it with everything else; the new "Tuck Bolts in pouch" button (`Inventory.secure_bolts`) moves it to the safe chalk pouch. Extracting pays out pack cash and pouch cash to the wallet.
+- New `Inventory.sell_to_trader`, `scripts/traders/` (`WorldTraders`, `WorldTrader`, `TraderDesk`, `TraderScreen`), "Roaming traders" tuning group, `CampNpc.tag_range`. New `tests/trader_test.gd`.
+- See docs/systems.md, "Roaming traders".
+
 ## 16 Dec 2026: loading screens between scenes
 - New autoload `Loading` (`scripts/ui/loading_screen.gd`, class `LoadingScreen`). `LoadingScreen.go_to(get_tree(), path)` loads the next scene on a background thread (`ResourceLoader.load_threaded_request`) behind artwork, the VERTEX logo, a progress bar and a rotating tip. It stays up at least `loading_min_seconds` (new "Loading screen" tuning group, 1.6 s) so the tip can be read, then fades out once the new scene has built.
 - Used for menu Start, the van to the canyon (Orange's `Loading Screen_Basecamp_to_World.png`), B in the canyon (the extraction picture `Loading Screen_Extraction.png` after a successful extraction, a random one if you leave early), tutorial to Base Camp, pause-menu ride back and Replay Tutorial. Tent doors use a short hop (0.4 s).

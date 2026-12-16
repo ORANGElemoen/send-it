@@ -306,6 +306,17 @@ extends Resource
 @export_range(0.1, 8, 0.1) var use_time_bandage: float = 2.0
 @export_range(0.1, 12, 0.1) var use_time_first_aid: float = 4.0
 
+@export_group("Roaming traders")
+## What a trader out on the map pays for your things, as a share of their value
+## (Base Camp pays all of it). Each trader adds or takes away a bit of this.
+@export_range(0.1, 1.0, 0.05) var trader_pay_rate: float = 0.6
+## Extra share a trader pays for the kind of thing they collect.
+@export_range(0.0, 0.5, 0.05) var trader_specialty_bonus: float = 0.2
+## How close you stand to talk to a trader, in metres.
+@export_range(1.0, 8.0, 0.1) var trader_talk_radius: float = 3.2
+## Traders never stand closer than this to each other (metres).
+@export_range(40, 400, 10) var trader_spacing: float = 110.0
+
 @export_group("Tent and learning")
 ## Price of your own tent at Juniper's (its chest is your stash).
 @export_range(0, 5000, 10) var tent_price: int = 500

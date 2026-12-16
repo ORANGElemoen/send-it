@@ -91,6 +91,8 @@ var forest: Forest
 var caves: Array[Cave] = []
 ## Forgotten packs, bivvies, drones... each one a loot spot.
 var lost_gear: LostGear
+## Traders and resting climbers (WorldTraders).
+var traders: WorldTraders
 
 var _noise := FastNoiseLite.new()
 var _detail := FastNoiseLite.new()
@@ -202,6 +204,11 @@ func build() -> void:
 	add_child(lost_gear)
 	if not Engine.is_editor_hint():
 		lost_gear.build(self, forest)
+	traders = WorldTraders.new()
+	traders.name = "Traders"
+	add_child(traders)
+	if not Engine.is_editor_hint():
+		traders.build(self, forest, lost_gear)
 	_built = true
 	var ground := get_node_or_null(ground_path) as Node3D
 	if ground != null:
