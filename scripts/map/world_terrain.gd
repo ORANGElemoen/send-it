@@ -571,5 +571,5 @@ func _terrain_material() -> Material:
 	mat.shader = load("res://assets/terrain/terrain.gdshader") as Shader
 	mat.set_shader_parameter("ground_tex", load("res://assets/terrain/arid_red_earth/red_earth_01_1024.jpg"))
 	mat.set_shader_parameter("ground_nrm", load("res://assets/terrain/arid_red_earth/red_earth_01_1024_n.jpg"))
-	mat.set_shader_parameter("rock_tex", load(MapKit.KIT + "Rocks_Desert_Diffuse.png"))
+	mat.set_shader_parameter("rock_tex", load(MapKit.DUSTY_ROCK))
 	return mat

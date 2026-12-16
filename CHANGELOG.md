@@ -1,5 +1,9 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: camp props and dustier rock (art pass 4)
+- Abandoned Camp uses the Saraskau camping models (`MapKit.camp_prop`, tents with collision, cauldron, chairs, sleeping bags, packs, a sign). The old box tents stay as a fallback if the model is missing.
+- All rock (cliffs, stage walls, terrain slopes) now uses `assets/terrain/rock_dusty.png`, the desert rock texture desaturated, so it reads as stone instead of orange paint.
+
 ## 16 Dec 2026: rock relief on cliffs and stage walls (art pass 3)
 - `MapKit.add_rock_relief(mat)` builds a normal map once from the desert rock texture (`Image.bump_map_to_normal_map`) and adds it to the canyon wall and every stage block, so rock catches the sun. `MapKit.rock_material` also pulls tints towards dusty sandstone so walls are less neon.
 

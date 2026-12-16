@@ -30,7 +30,19 @@ func _build_stage() -> void:
 	var tents := [Vector3(-5.0, 0, -3.0), Vector3(0.0, 0, -6.0), Vector3(5.5, 0, -3.5), Vector3(-6.5, 0, 3.0)]
 	for i in tents.size():
 		var p: Vector3 = tents[i]
-		MapKit.tent(self, p, atan2(-p.x, -p.z), MapKit.CANVAS[i % MapKit.CANVAS.size()])
+		var yaw := atan2(-p.x, -p.z)
+		if MapKit.camp_prop(self, "tent", p, yaw, 0.9, true) == null:
+			MapKit.tent(self, p, yaw, MapKit.CANVAS[i % MapKit.CANVAS.size()])
+	# Camp dressing: a cauldron over the fire, chairs, sleeping bags and packs left behind.
+	MapKit.camp_prop(self, "Cauldron", Vector3(0, 0, 0), 0.0, 0.5)
+	for i in 3:
+		var a := TAU * i / 3.0 + 1.2
+		MapKit.camp_prop(self, "chair", Vector3(sin(a), 0, cos(a)) * 2.6, a + PI, 0.9)
+	MapKit.camp_prop(self, "sleeping_bag", Vector3(-3.4, 0, -1.0), 0.5, 0.6)
+	MapKit.camp_prop(self, "sleeping_bag", Vector3(3.0, 0, -1.6), -0.4, 0.6)
+	MapKit.camp_prop(self, "backpack", Vector3(-4.2, 0, 0.6), 0.8, 0.45)
+	MapKit.camp_prop(self, "backpack", Vector3(2.2, 0, -4.4), -0.3, 0.45)
+	MapKit.camp_prop(self, "sign", Vector3(-1.5, 0, 10.0), 0.3, 0.8)
 
 	# Crate stacks: each step is a jump (0.5 m) up to the lookout deck.
 	var crates := [Vector3(4.0, 0.25, 3.0), Vector3(5.3, 0.5, 3.6), Vector3(6.6, 0.75, 4.2)]
