@@ -446,6 +446,8 @@ func _connect_services() -> void:
 		var s: int = quests.state(id)
 		if s == quests.State.DONE:
 			play_sfx(&"extraction_route_complete", -4.0, 0.5))
+	quests.quest_abandoned.connect(func(_id: StringName) -> void:
+		play_sfx(&"ui_deny", -2.0, 0.2))
 	get_node(^"/root/Learning").learned.connect(func(_id: StringName) -> void:
 		play_sfx(&"page_turn", 0.0, 0.3))
 	inventory.expedition_ended.connect(_on_expedition_ended)

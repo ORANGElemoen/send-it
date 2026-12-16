@@ -107,6 +107,33 @@ func _run() -> void:
 		and EconomyLink.has_item(&"rope") and EconomyLink.money() == money + 250, "Lost Axe hands in the axe for $250 and a rope")
 	box.close()
 
+	# Abandoning a quest (from the tracker): it goes back to Mags to be taken again.
+	_quests.call("_set_state", &"pack_mule", _quests.State.AVAILABLE)
+	_quests.accept(&"pack_mule")
+	_check(_quests.state(&"pack_mule") == _quests.State.ACTIVE, "Pack Mule is active before abandoning")
+	var heard := [0]
+	_quests.quest_abandoned.connect(func(_id: StringName) -> void: heard[0] += 1)
+	_check(_quests.abandon(&"pack_mule") and heard[0] == 1, "abandoning an active quest works and says so")
+	_check(_quests.state(&"pack_mule") == _quests.State.AVAILABLE and not _quests.abandon(&"pack_mule"), "an abandoned quest is available again, once")
+	var texts: Array = []
+	for c: Dictionary in CampDialogue._quest_menu(&"mags", "", "back")["choices"]:
+		texts.append(c["text"])
+	_check(texts.has("Take: Pack Mule"), "Mags offers an abandoned quest again")
+
+	# The tracker minimises and expands, and K cycles through quests.
+	# (loaded at run time: naming the class would compile it before the autoloads exist)
+	var tracker_script: GDScript = load("res://scripts/ui/quest_tracker.gd")
+	var tracker: Control = tracker_script.new()
+	_camp.add_child(tracker)
+	_check(not tracker_script.minimised, "the quest list starts expanded")
+	tracker.toggle()
+	_check(tracker_script.minimised, "Caps Lock minimises the quest list")
+	tracker.next_quest()
+	_check(not tracker_script.minimised, "next quest opens a minimised list")
+	tracker.toggle()
+	tracker.toggle()
+	tracker.queue_free()
+
 	# Lucky Ray: a bet always ends in one of three outcomes.
 	var ray := _npc(&"ray")
 	await _walk_to(ray)
