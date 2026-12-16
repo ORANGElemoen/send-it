@@ -124,6 +124,7 @@ func _run() -> void:
 	var ground_hits := 0
 	for i in 3:
 		_rival.grip = 100.0
+		_bot.health = 100.0
 		if _combat.hit(_rival, Combat.PISTOL, _player.global_position + Vector3.UP):
 			ground_hits += 1
 		await _frames(6)
@@ -182,6 +183,7 @@ func _run() -> void:
 	await _aim_camera_at(main, Combat.body_pos(_rival))
 	_check(_pc.aiming and _pc._crosshair.aim, "right click aims: the crosshair shows")
 	_rival.grip = 100.0
+	_bot.health = 100.0
 	_pc.use_equipped()
 	_check(marks.size() == 2, "the flare hit shows a hit marker too")
 	_check(_rival.grip < 70.0, "aim on a rival and left click: the flare hits and drains grip (%.0f)" % _rival.grip)
@@ -191,6 +193,7 @@ func _run() -> void:
 	_check(not _pc._crosshair.aim, "let go of right click: the crosshair goes")
 	await _frames(150)
 	_rival.grip = 100.0
+	_bot.health = 100.0
 	inv.select_slot(0)
 	_look_at_rival(main)
 	await _frames(3)
@@ -230,6 +233,7 @@ func _run() -> void:
 	_put(_bot.body.global_position * Vector3(1, 0, 1) + Vector3(0, 0.05, 4.0))
 	await _frames(240)
 	_rival.grip = 100.0
+	_bot.health = 100.0
 	inv.select_slot(pistol_slot)
 	_check(_pc.equipped == &"pistol" and _pc.wielder.holding == &"pistol" and _pc.wielder.guns[&"pistol"].visible and not _pc.wielder.guns[&"rifle"].visible,
 		"the pistol is in your hand, the rifle isn't")
@@ -247,6 +251,7 @@ func _run() -> void:
 	var step := int(Engine.physics_ticks_per_second * (_combat.tuning.pistol_cooldown_sec + 0.05))
 	await _frames(step)
 	_rival.grip = 100.0
+	_bot.health = 100.0
 	var shots_hit := 0
 	for i in 3:
 		var before := _rival.grip
@@ -255,6 +260,7 @@ func _run() -> void:
 			shots_hit += 1
 		await _frames(step)
 		_rival.grip = 100.0
+		_bot.health = 100.0
 	_check(shots_hit == 3, "3 pistol shots in a row all register (%d of 3)" % shots_hit)
 	var legs := Combat.body_pos(_rival) + Vector3.DOWN * 0.55
 	await _aim_camera_at(main, legs)
@@ -263,6 +269,7 @@ func _run() -> void:
 	_check(_rival.grip < before_legs and not _pc.last_shot_head, "a shot at the legs hits and isn't a headshot (%.0f)" % _rival.grip)
 	await _frames(step)
 	_rival.grip = 100.0
+	_bot.health = 100.0
 	await _aim_camera_at(main, Combat.body_pos(_rival) + Vector3.UP * 0.5)
 	var heads := _pc.headshots
 	_pc.fire_gun()
@@ -272,6 +279,7 @@ func _run() -> void:
 	_pc.set_aiming(false, true)
 	await _frames(150)
 	_rival.grip = 100.0
+	_bot.health = 100.0
 	inv.select_slot(rifle_slot)
 	_check(_pc.wielder.holding == &"rifle" and _pc.wielder.guns[&"rifle"].visible, "the rifle is in your hand")
 	_pc.set_aiming(true, true)
@@ -290,6 +298,7 @@ func _run() -> void:
 	_pc.fire_gun()
 	_check(_pc.mag_of(&"rifle") == rifle_rounds - 4, "the rifle's fire rate is limited (%d left)" % _pc.mag_of(&"rifle"))
 	_rival.grip = 100.0
+	_bot.health = 100.0
 	await _frames(150)
 
 	# Reloading: R moves rounds from the reserve into the mag, which takes a moment.
@@ -319,6 +328,7 @@ func _run() -> void:
 	# An empty mag reloads by itself.
 	inv.add_to(0, &"rifle_ammo", 40)
 	_rival.grip = 100.0
+	_bot.health = 100.0
 	_pc._mags[&"rifle"] = 1
 	await _frames(int(Engine.physics_ticks_per_second * 0.3))
 	_pc.fire_gun()
@@ -327,6 +337,7 @@ func _run() -> void:
 	await _frames(wait)
 	_check(not _pc.reloading and _pc.mag_of(&"rifle") == want, "the auto-reload finishes (%d)" % _pc.mag_of(&"rifle"))
 	_rival.grip = 100.0
+	_bot.health = 100.0
 	# Switching away cancels it.
 	_pc._mags[&"rifle"] = 3
 	_pc.reload()
@@ -361,6 +372,7 @@ func _run() -> void:
 	_check(not _pc.is_planted() and not _pc.fire_gun(), "no pistol while hanging on the wall")
 	var my_grip := _c.grip
 	_rival.grip = 100.0
+	_bot.health = 100.0
 	hits.clear()
 	_check(_pc.rocks == 0 and _pc.throw_rock() != null and _c.grip < my_grip, "on the wall you break a rock off (no pickup needed); it costs grip")
 	await _frames(120)
@@ -375,6 +387,7 @@ func _run() -> void:
 	_check([_c, Combat.ROCK] in hits and _c.grip < 80.0, "the rival's rock hits you")
 
 	_rival.grip = 100.0
+	_bot.health = 100.0
 	_check(_combat.hit(_rival, Combat.AXE, Combat.body_pos(_c)), "the axe hits a climber")
 	_check(not _combat.hit(_rival, Combat.AXE, Combat.body_pos(_c)), "no second hit straight away")
 	await _frames(150)

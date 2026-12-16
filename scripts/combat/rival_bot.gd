@@ -222,7 +222,8 @@ func _on_hit_landed(who: Climber, kind: StringName, _slipped: bool) -> void:
 
 func _on_landed(fall_m: float, _hard: bool) -> void:
 	var over := fall_m - combat.tuning.fall_damage_from_m
-	if over > 0.0 and not dead:
+	# Not before it has set off: it may drop in from where the world put it.
+	if over > 0.0 and started and not dead:
 		_hurt(over * combat.tuning.fall_damage_per_m)
 
 
