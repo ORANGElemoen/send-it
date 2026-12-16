@@ -1,5 +1,12 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: day-night cycle with night lighting
+- `DayNight` (`scripts/daynight/`, made by `Canyon` next to the sun) runs a 24 hour clock: `day_length_minutes` (20) real minutes per day, start hour 9. The sun arcs and warms at dawn and dusk, a cool moon light takes over, ambient light and fog go deep blue. The sky is `night_sky.gdshader`: the same hazy panorama by day, stars and a moon at night. The clock is static, so it carries over between scenes. Base Camp is not on the cycle yet.
+- `NightLight.tag(light)` marks any light as a night light (switched on at dusk, off at dawn, optional flicker, distance fade). Used by: lanterns on the Abandoned Camp tents, on the Red Spire and Extraction Tower rest ledges and in the Lookout Hut; the camp fire (stronger at night); every rival's headlamp (`NightLight.headlamp`, a bulb, beam and glow); the fireflies.
+- `Fireflies`: glowing specks (particles) drift near the ground around the camera at night, plus `firefly_lights` real lights that wander and blink. Off high on a wall.
+- A small clock in the corner (`show_clock`), key T jumps 3 hours (test). Underground still dims everything: it now tells DayNight how dark it is instead of writing to the environment itself.
+- Tuning group "Day and night" (F1 panel). Test: `tests/day_night_test.gd`.
+
 ## 16 Dec 2026: boulders match the cliffs (art pass 5)
 - MegaKit `Rock_*` boulders were bright yellow. `MapKit.stone_up` / `boulder_material` give them the dusty stone rock material in stages, the canyon and the forest's boulder batches. Combat test (all stage wall climbs) passes.
 ## 16 Dec 2026: killable rivals
