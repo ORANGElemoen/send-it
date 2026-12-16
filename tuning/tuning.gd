@@ -355,6 +355,11 @@ extends Resource
 ## Traders never stand closer than this to each other (metres).
 @export_range(40, 400, 10) var trader_spacing: float = 110.0
 
+@export_group("Canyon Shuttle")
+## Bolts the shuttle driver at a road tunnel charges to drive you back to Base Camp
+## early. Your pack stays yours, but it is not an extraction: no quest or record credit.
+@export_range(0, 1000, 10) var shuttle_fare: int = 120
+
 @export_group("Tent and learning")
 ## Price of your own tent at Juniper's (its chest is your stash).
 @export_range(0, 5000, 10) var tent_price: int = 500

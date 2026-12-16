@@ -51,7 +51,8 @@ const RETRY_KIT: Dictionary[StringName, int] = {&"chalk": 1, &"energy_bar": 1, &
 const STARTER_STASH: Dictionary[StringName, int] = {&"chalk": 3, &"energy_bar": 2, &"water": 1, &"first_aid": 1}
 
 var tuning: Tuning = preload("res://tuning/tuning.tres")
-var profile_path := DEFAULT_PROFILE
+const SavePaths := preload("res://scripts/save_paths.gd")
+var profile_path := SavePaths.resolve(DEFAULT_PROFILE)
 ## True between leaving Base Camp (or starting the test wall) and extracting or going down.
 var in_expedition := false
 ## The pack you dropped when you last went down: {items: [{id, count}], where: Vector3},

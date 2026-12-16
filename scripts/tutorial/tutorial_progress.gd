@@ -6,7 +6,8 @@ extends RefCounted
 
 const DEFAULT_PATH := "user://progress.cfg"
 ## Tests point this somewhere else so they never touch the real save.
-static var path := DEFAULT_PATH
+const SavePaths := preload("res://scripts/save_paths.gd")
+static var path := SavePaths.resolve(DEFAULT_PATH)
 
 
 static func is_done() -> bool:

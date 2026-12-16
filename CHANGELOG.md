@@ -3,6 +3,10 @@
 ## 16 Dec 2026: summit ration (tier 3 food, second wind)
 - New tier 3 food `summit_ration` (Juniper, 110 Bolts, blueprint needs Trail mix): refills stamina fully, adds 40 bonus stamina and a 30 s **second wind**: passive stamina regen (4/s, also on the wall; a pale blue "SECOND WIND 30s" chip shows). Tuning: `summit_ration_bonus_stamina`, `second_wind_regen_per_sec`, `second_wind_seconds`. Model in `loot_model.gd`, icon rendered. Test: `tests/boost_test.gd`.
 
+## 16 Dec 2026: Canyon Shuttle road tunnels (paid early exit)
+- Two new tunnels in the ridge that look like road tunnels, not caves: a dirt road runs out of the mouth, the yellow Canyon Shuttle (with the VERTEX logo) is parked there, and a driver (Marlo west, Juno east) stands beside it. Press E to hear the fare, hold E to pay `shuttle_fare` (120 Bolts) and ride back to Base Camp with your pack. Not an extraction: no quest or record credit. Bolts come out of pack, belt and pouch first, then the wallet.
+- New: `RoadTunnel`, `ShuttleDriver` (`scripts/map/`), `WorldTerrain.shuttles`, tuning group "Canyon Shuttle", `tests/shuttle_test.gd`, `tools/shuttle_shots.gd`.
+
 ## 16 Dec 2026: better chalk and food tiers stack on top
 - Liquid chalk refills grip and lays a spare full bar on top (2 bars); the chalk bucket lays three (4 bars). `Climber.grip_reserve` is spent first (`drain_grip()`, also used by hits and axe swings), the grip ring draws one outer ring per spare bar with an "x2/x3/x4" count. Usable at full grip until you are coated to that tier.
 - Trail mix refills stamina and adds up to 30 bonus stamina over your max (`Vitals.stamina_bonus`, spent first, cap 60): a pale blue "+30" and a thin bar on the stamina row.
@@ -164,3 +168,4 @@ Earlier history is in git (`git log`) and in the PR list of ORANGElemoen/send-it
 - Loading into the world: the world is built in slices behind the loading screen; the bar shows real progress (first quarter reading the scene, rest the build) and the screen waits until the world is ready. Longest single freeze went from about 5 s to about 1.3 s on a slow CPU.
 - Forest is built in slices behind the loading screen too: longest build slice 930 ms to about 320 ms here. The first frame (instantiating the scene, Canyon and MapStages _ready, about 1.4 s here) is still one block.
 - Start wall (Canyon) and map stages also build a frame at a time behind the loading screen (first-frame block 1.4 s to 0.8 s here); the loading screen waits for main.gd to finish wiring.
+- Tests can no longer touch real saves: SavePaths.resolve gives headless runs user://test_* copies of every save file (profile, settings, audio, map, records, learning, progress).

@@ -58,6 +58,7 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
 - `scripts/systems/`: money, inventory, health and stamina (autoloads `Wallet`, `Inventory`,
   `Vitals`; items in `item_db.gd`). Scenes hook in with `Expedition.attach(scene, player, climber)`.
   Design and API: `docs/systems.md`. Tests use their own profile file, never `user://profile.cfg`.
+  Every save path goes through `scripts/save_paths.gd` (`SavePaths.resolve`): headless runs (tests) get `user://test_*` copies of profile, settings, audio, map, records, learning and progress, so a test can never touch a real save. Any new save file must use it.
 - `scripts/ui/loading_screen.gd` (autoload `Loading`): scene changes go through `LoadingScreen.go_to(get_tree(), path)`, never `change_scene_to_file`. Art lives in `Vertex loading screens/`. Tests set `Loading.min_seconds = 0` and wait for `Loading.active` to go false.
 - `scripts/ui/`: pause menu and settings (autoloads `Settings`, `PauseMenu`; shared look in
   `MenuStyle`). Hint labels call `Settings.register_tip(label)` so the tips toggle hides them;
