@@ -4,6 +4,8 @@ extends Node
 ## waits at the foot of its route, races you up when you come near, and throws
 ## rocks down when you climb below it. Every throw is telegraphed with "ROCK!".
 ## Once it has topped out and you've gone far away, it goes back to the start.
+## Waiting rivals far from you sleep: walking physics and animation for a whole
+## map of them, 120 times a second, cost more than everything else together.
 
 signal summited
 signal threw_rock
@@ -27,6 +29,10 @@ var _start_timer := 0.0
 var _throw_timer := 0.0
 var _warn_timer := -1.0
 var _resting := false
+var _idle_time := 0.0
+
+## How far past the longest gun's range a rival has to be before it sleeps (m).
+const SLEEP_MARGIN := 10.0
 
 
 func setup(rival: Climber, player_climber: Climber, rules: Combat, route_foot: Vector3, route_out: Vector3, route_height: float) -> void:
@@ -42,6 +48,7 @@ func setup(rival: Climber, player_climber: Climber, rules: Combat, route_foot: V
 
 ## Back to the foot of the route, waiting for you.
 func reset() -> void:
+	_set_asleep(false)
 	if climber.active:
 		climber.let_go()
 	var side := Vector3.UP.cross(out)
@@ -60,6 +67,7 @@ func _physics_process(delta: float) -> void:
 		return
 	body.debug_move = Vector2.ZERO
 	var away := _flat_distance(target.player.global_position, foot)
+	_update_sleep(away, delta)
 	if not started:
 		if away > combat.tuning.rival_wake_range:
 			_start_timer = 0.0
@@ -79,6 +87,28 @@ func _physics_process(delta: float) -> void:
 	_update_throw(delta)
 	if _warn_timer < 0.0:
 		body.debug_move = _steer()
+
+
+func is_asleep() -> bool:
+	return body.process_mode == Node.PROCESS_MODE_DISABLED
+
+
+## Sleeps once it has stood still at the foot for a moment with you far away.
+func _update_sleep(away: float, delta: float) -> void:
+	var far := away > maxf(combat.tuning.rifle_range, combat.tuning.rival_wake_range) + SLEEP_MARGIN
+	if is_asleep():
+		if not far:
+			_set_asleep(false)
+		return
+	var idle := far and not started and not body.climbing and body.is_on_floor()
+	_idle_time = _idle_time + delta if idle else 0.0
+	if _idle_time > 0.5:
+		_set_asleep(true)
+
+
+func _set_asleep(asleep: bool) -> void:
+	_idle_time = 0.0
+	body.process_mode = Node.PROCESS_MODE_DISABLED if asleep else Node.PROCESS_MODE_INHERIT
 
 
 func _steer() -> Vector2:

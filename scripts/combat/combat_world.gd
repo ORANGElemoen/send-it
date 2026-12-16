@@ -70,9 +70,13 @@ func _scatter_pickups(player: Player) -> void:
 	var feet: Array[Array] = []
 	for node in get_tree().get_nodes_in_group("climb_faces"):
 		var face := node as ClimbFace
-		feet.append([face.global_position, face.global_basis.z.normalized()])
-	# The finds go to the lowest walls first, so guns are easy to reach.
-	feet.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as Vector3).y < (b[0] as Vector3).y)
+		feet.append([face.global_position, face.global_basis.z.normalized(), face.get_parent() is Cave])
+	# The finds go to the outdoor walls nearest the start first (dark caves last),
+	# so guns are easy to reach.
+	feet.sort_custom(func(a: Array, b: Array) -> bool:
+		if a[2] != b[2]:
+			return not a[2]
+		return (a[0] as Vector3).length() < (b[0] as Vector3).length())
 	feet.push_front([Vector3.ZERO, Vector3.BACK])
 	var finds: Array[Array] = [
 		[GunDB.FLARE_PISTOL], [GunDB.PISTOL, &"pistol_ammo"], [GunDB.FLARE_PISTOL],
