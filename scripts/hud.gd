@@ -22,7 +22,7 @@ var _prompt: Label
 var world_prompt := ""
 var _msg_tween: Tween
 var _crosshair: Label
-var _route: RouteCard
+var _route: ClimbWatch
 var _msg_box: PanelContainer
 var _dot: Dot
 var _win_title: Label
@@ -41,8 +41,8 @@ func _ready() -> void:
 	_grip_meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_grip_meter)
 
-	# Top-right route card: height, time, best (drawn by RouteCard).
-	_route = RouteCard.new()
+	# Top-right climbing watch: height, time, best, GPS, lamp, counters (ClimbWatch).
+	_route = ClimbWatch.new()
 	_route.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_route.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_route)
@@ -196,29 +196,6 @@ class GripMeter extends Control:
 			draw_arc(centre, rad, a, -PI * 0.5 + TAU, 32, Color(0.05, 0.04, 0.08, 0.7), 5.0, true)
 			draw_line(centre + Vector2.from_angle(a) * (rad - 6), centre + Vector2.from_angle(a) * (rad + 6), UiStyle.CREAM, 2.0, true)
 		draw_texture_rect(UiStyle.icon("ui_grip"), Rect2(centre - Vector2(13, 13), Vector2(26, 26)), false)
-
-
-class RouteCard extends Control:
-	## Top-right: height (big), run time and best time.
-	var height_m := 0.0
-	var time_s := 0.0
-	var best_s := 0.0
-
-	func _draw() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		var w := 236.0
-		var r := Rect2(size.x - 20.0 - w, 20.0, w, 92.0)
-		draw_style_box(UiStyle.panel(), r)
-		draw_texture_rect(UiStyle.icon("ui_height"), Rect2(r.position + Vector2(14, 12), Vector2(34, 34)), false)
-		var h := "%.1f" % height_m
-		UiStyle.text(self, r.position + Vector2(58, 44), h, 32)
-		UiStyle.text(self, r.position + Vector2(62 + UiStyle.text_width(h, 32), 44), "m", 16, UiStyle.MUTED)
-		draw_line(r.position + Vector2(14, 56), r.position + Vector2(w - 14, 56), UiStyle.LINE, 1.0)
-		draw_texture_rect(UiStyle.icon("ui_timer"), Rect2(r.position + Vector2(14, 62), Vector2(20, 20)), false)
-		UiStyle.text(self, r.position + Vector2(40, 79), Hud._fmt_time(time_s), 15)
-		draw_texture_rect(UiStyle.icon("ui_best"), Rect2(r.position + Vector2(124, 62), Vector2(20, 20)), false)
-		UiStyle.text(self, r.position + Vector2(150, 79), "--" if best_s <= 0.0 else Hud._fmt_time(best_s), 15,
-			UiStyle.STAMINA if best_s > 0.0 else UiStyle.MUTED)
 
 
 class Dot extends Control:

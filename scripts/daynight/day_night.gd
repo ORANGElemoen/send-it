@@ -70,12 +70,17 @@ func _ready() -> void:
 	add_child(flies)
 
 
+func _exit_tree() -> void:
+	ClimbWatch.clock_hours = -1.0  # no cycle in the next scene: hide the slot
+
+
 func _process(delta: float) -> void:
 	if tuning.day_cycle_enabled and tuning.day_length_minutes > 0.0:
 		hour = fposmod(hour + delta * 24.0 / (tuning.day_length_minutes * 60.0), 24.0)
 	if Input.is_action_just_pressed(&"time_skip"):
 		hour = fposmod(hour + 3.0, 24.0)
 	_apply(false)
+	ClimbWatch.clock_hours = hour  # the climbing watch shows the sun or moon and the time
 	_flicker(delta)
 	_clock.visible = tuning.show_clock
 	_clock.text = "%s  %s" % [clock_text(), _period.capitalize()]

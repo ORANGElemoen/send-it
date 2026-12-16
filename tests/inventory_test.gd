@@ -23,6 +23,16 @@ func _initialize() -> void:
 func _run() -> void:
 	inv = root.get_node("Inventory")
 	vitals = root.get_node("Vitals")
+	# Use test files and factory controls, so the result never depends on (or changes) the
+	# player's own saved learning progress or rebound keys.
+	var learning: Node = root.get_node_or_null("Learning")
+	if learning != null:
+		learning.save_path = "user://test_inventory_learning.cfg"
+		learning.reset()
+	var settings: Node = root.get_node_or_null("Settings")
+	if settings != null:
+		settings.save_path = "user://test_inventory_settings.cfg"
+		settings.reset_controls_silently()
 	inv.profile_path = "user://test_inventory_profile.cfg"
 	inv.reset_profile()
 	inv.clear_all()
@@ -462,21 +472,33 @@ func _press(action: StringName) -> void:
 	ev.action = action
 	ev.pressed = true
 	Input.parse_input_event(ev)
-	await physics_frame
-	await physics_frame
+	for i in 4:
+		await physics_frame
 	var up := InputEventAction.new()
 	up.action = action
 	up.pressed = false
 	Input.parse_input_event(up)
-	await physics_frame
+	for i in 3:
+		await physics_frame
 
 
 ## Esc closes the topmost thing only: with the inventory open it must not also pop the pause menu.
 func _test_escape(bag: Node) -> void:
 	print("escape handling")
 	var pause: Node = root.get_node("PauseMenu")
+	# Start from a clean slate whatever machine this runs on: no pause menu, no loading overlay.
+	var loading: Node = root.get_node_or_null("Loading")
+	if loading != null:
+		loading.min_seconds = 0.0
+		await _until(func() -> bool: return not bool(loading.get("active")), 600)
+	if pause.get("is_open"):
+		pause.call(&"close")
+	paused = false
+	await _frames(5)
+	if bag.get("is_open"):
+		bag.call(&"toggle")
 	bag.call(&"toggle")
-	await _frames(2)
+	await _frames(4)
 	_check(bag.get("is_open"), "inventory opens")
 	await _press(&"free_mouse")
 	_check(not bag.get("is_open"), "Esc closes the inventory")

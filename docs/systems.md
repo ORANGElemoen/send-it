@@ -103,9 +103,12 @@ Five traders and four resting climbers stand in camps across the open map (`scri
 Rook and Wren in the valley, Big Bram on the Lower Shelf, Sable on the Middle Terraces and Old
 Hollis at High Camp. Walk up and press E.
 - **Selling:** a trader buys things from your **pack** (not the belt, pouch or stash) at a share of
-  their value: `trader_pay_rate` 60%, plus 5% / 10% / 15% for each level up, plus `trader_specialty_bonus`
-  (20%) for what they collect (Rook and Sable gear, Wren and Hollis valuables, Bram food and medicine).
-  Base Camp still pays full value, so a trader is a price for not carrying it home.
+  their Base Camp value, and **more** than Base Camp: `trader_pay_rate` 115%, plus 5% / 10% / 15% for
+  each level up, plus `trader_specialty_bonus` (20%) for what they collect (Rook and Sable gear, Wren and
+  Hollis valuables, Bram food and medicine). The premium is the reward for the risk below.
+- **The window** is a titled panel ("WREN · Curio hunter") with your pack on the left and a "for sale"
+  table on the right. Click or drag a stack across (right click moves one), see the price on the tile
+  and the total next to what Base Camp would pay, then press Sell. Grids scroll; the panel never fills the screen.
 - **Payment is Loose Bolts in your pack.** The wallet doesn't change until you extract. If you go
   down first, the cash drops with the pack in the death bag, where anyone can loot it. The chalk
   pouch is always safe, so the screen has a "Tuck Bolts in pouch" button (2 slots, 2000 Bolts each).

@@ -337,9 +337,10 @@ extends Resource
 @export_range(0.1, 12, 0.1) var use_time_first_aid: float = 4.0
 
 @export_group("Roaming traders")
-## What a trader out on the map pays for your things, as a share of their value
-## (Base Camp pays all of it). Each trader adds or takes away a bit of this.
-@export_range(0.1, 1.0, 0.05) var trader_pay_rate: float = 0.6
+## What a trader out on the map pays for your things, as a share of what Base
+## Camp pays (1.0 = the same). Above 1: the reward for selling in the wild, where
+## the cash is in your pack and can be lost. Each trader adds a bit to this.
+@export_range(0.5, 2.0, 0.05) var trader_pay_rate: float = 1.15
 ## Extra share a trader pays for the kind of thing they collect.
 @export_range(0.0, 0.5, 0.05) var trader_specialty_bonus: float = 0.2
 ## How close you stand to talk to a trader, in metres.

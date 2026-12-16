@@ -3,7 +3,8 @@ extends Node
 ## The headlamp: L turns it on if you carry one (the "headlamp" item). It shines
 ## where the camera looks, from your head, and runs on batteries: each "battery"
 ## item gives tuning.battery_seconds of light and the next one goes in by itself
-## when the last runs flat. Underground (see Underground) it's the only light.
+## when the last runs flat. Underground (see Underground) it's the only light. Its status lives on the
+## climbing watch (ClimbWatch).
 ## Added by Expedition.attach.
 
 signal toggled(on: bool)
@@ -18,12 +19,12 @@ var on := false
 
 var _light: SpotLight3D
 var _bulb: OmniLight3D
-var _label: Label
 var _toast_t := 0.0
 var _toast := ""
 
 
 func _ready() -> void:
+	add_to_group(&"headlamp")
 	_light = SpotLight3D.new()
 	_light.name = "HeadlampBeam"
 	_light.top_level = true
@@ -39,22 +40,6 @@ func _ready() -> void:
 	_bulb.light_energy = 0.35
 	_bulb.visible = false
 	add_child(_bulb)
-	var layer := CanvasLayer.new()
-	layer.layer = 3
-	add_child(layer)
-	_label = Label.new()
-	_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_label.offset_right = -24
-	_label.offset_bottom = -124
-	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_label.add_theme_font_size_override("font_size", 15)
-	_label.add_theme_color_override("font_color", Color("fff3e0"))
-	_label.add_theme_color_override("font_outline_color", Color(0.2, 0.1, 0.05, 0.9))
-	_label.add_theme_constant_override("outline_size", 6)
-	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(_label)
 
 
 ## The Inventory autoload (reached by path so this script compiles in tests).
@@ -102,7 +87,6 @@ func _process(delta: float) -> void:
 	if on:
 		_aim()
 	_toast_t -= delta
-	_update_label()
 
 
 func _swap_battery() -> bool:
@@ -147,15 +131,6 @@ func _show_toast(text: String) -> void:
 	_toast_t = 2.5
 
 
-func _update_label() -> void:
-	if _toast_t > 0.0:
-		_label.text = _toast
-		_label.visible = true
-		return
-	_label.visible = has_lamp()
-	if not _label.visible:
-		return
-	var left := charge + batteries() * tuning.battery_seconds
-	var state := "ON" if on else "off (L)"
-	_label.text = "Headlamp %s  ·  %d:%02d of light  ·  %d spare %s" % [
-		state, int(left) / 60, int(left) % 60, batteries(), "battery" if batteries() == 1 else "batteries"]
+## The short message to show on the climbing watch ("Headlamp battery flat"), or "".
+func toast_text() -> String:
+	return _toast if _toast_t > 0.0 else ""

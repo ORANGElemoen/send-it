@@ -206,6 +206,11 @@ func _switch(packed: PackedScene) -> void:
 		terrain.connect(&"progress", func(f: float, _t: String) -> void:
 			_build_target = lerpf(LOAD_SHARE, 1.0, f))
 		await terrain.built
+		# Then the scene's own wiring (main.gd sets _wired when it is done).
+		var guard := 0
+		while scene != null and is_instance_valid(scene) and scene.get("_wired") == false and guard < 900:
+			guard += 1
+			await get_tree().process_frame
 		_build_target = 1.0
 		await get_tree().process_frame
 		await get_tree().process_frame

@@ -53,8 +53,21 @@ const PEBBLES: Array[String] = ["Pebble_Round_1", "Pebble_Round_2", "Pebble_Roun
 const ROCK := [Color("d9844a"), Color("cf6f45"), Color("e8946a"), Color("c25b3c"), Color("e5a07a")]
 
 
+## True while the start wall and its rocks wait to be built (only behind a loading screen).
+var building := false
+signal built
+
+
 func _ready() -> void:
-	_build()
+	var loading := get_node_or_null(^"/root/Loading")
+	if loading != null and bool(loading.get("active")) and not Engine.is_editor_hint():
+		building = true
+		await get_tree().process_frame
+		_build()
+		building = false
+		built.emit()
+	else:
+		_build()
 
 
 func _build() -> void:
