@@ -248,6 +248,7 @@ Stylized soft-shaded 3D (not realistic, not strictly low-poly). Sandstone orange
 peach, dusty pink; pastel blue, lavender and pale pink skies; vivid orange accents for gear, UI
 and route markers; golden-hour light. Compact stylized climbers with colourful backpacks.
 - [Built] Placeholder primitives in that palette; distant mesas; warm sky and haze.
+- [Built] Day-night cycle (16 Dec): 20 real minutes per day, starts at 9:00. Dusk brings a moon, stars, fog, lit camp lanterns and rest-ledge lamps, rival headlamps and fireflies near the ground. [Suggestion] later: let night be the soft raid timer, make rivals slower or more cautious in the dark.
 - [Built] Climber look: the UAL mannequin is dressed in code (helmet, goggles, pack with rope
   coil, harness, chalk bag) with three colour directions; Orange chose A "Canyon Scout" (teal, orange gear) for the
   player, B and C are kept as rival colours. F3 cycles them. Details and reasoning

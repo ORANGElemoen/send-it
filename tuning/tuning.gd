@@ -304,6 +304,28 @@ extends Resource
 ## How dark it gets underground: 0 pitch black, 1 as bright as outside.
 @export_range(0, 1, 0.01) var underground_light: float = 0.02
 
+@export_group("Day and night")
+## Turns the day-night cycle on. Off keeps the clock where it is.
+@export var day_cycle_enabled: bool = true
+## Real minutes for one whole day (a raid is about 15-20).
+@export_range(2, 60, 0.5) var day_length_minutes: float = 20.0
+## The hour a new game starts at: 6 sunrise, 12 noon, 18 sunset, 0 midnight.
+@export_range(0, 24, 0.5) var start_hour: float = 9.0
+## How bright the moon's light is.
+@export_range(0, 1, 0.01) var moonlight: float = 0.22
+## Ambient light at night (the daylight value is the canyon's own).
+@export_range(0, 1, 0.01) var night_ambient: float = 0.3
+## How much thicker the fog is at night.
+@export_range(1, 4, 0.1) var night_fog_boost: float = 1.5
+@export_range(0, 2, 0.05) var star_brightness: float = 1.0
+## Shows a plain time label under the stats panel. Off: the climbing watch shows the time
+## (DayNight.clock_text(), DayNight.period_name(), DayNight.night_amount(DayNight.hour)).
+@export var show_clock: bool = false
+## Fireflies: how many drift around you at night (0 turns them off).
+@export_range(0, 200, 1) var firefly_count: int = 90
+## How many of them really light up the ground around them.
+@export_range(0, 12, 1) var firefly_lights: int = 4
+
 @export_group("Inventory")
 @export_range(1, 40, 1) var pack_slots: int = 12
 ## Secure pouch: one small item per slot, never lost.

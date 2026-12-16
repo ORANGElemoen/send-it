@@ -133,6 +133,7 @@ func _add_rival(route: String, foot: Vector3, out: Vector3, height: float) -> Ri
 	body.debug_move = Vector2.ZERO
 	holder.add_child(body)
 	add_child(holder)
+	NightLight.headlamp(body)  # lit after dark
 	combat.register(climber)
 	var bot := RivalBot.new()
 	bot.name = "Bot"
