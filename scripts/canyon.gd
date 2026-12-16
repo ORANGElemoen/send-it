@@ -258,6 +258,8 @@ func _prop(model: String, pos: Vector3, rot_y: float, scl: Vector3, collide: Str
 	node.rotation.y = rot_y
 	node.scale = scl
 	add_child(node)
+	if model.begins_with("Rock_"):
+		MapKit.stone_up(node)
 	if collide != "" and not Engine.is_editor_hint():
 		var body := StaticBody3D.new()
 		var shape := CollisionShape3D.new()

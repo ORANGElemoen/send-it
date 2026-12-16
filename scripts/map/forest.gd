@@ -282,6 +282,7 @@ func _flush_rocks(key: Vector2i) -> void:
 			continue
 		var mmi := _multimesh(mesh, per[model])
 		mmi.name = "RockMM_%d_%d_%s" % [key.x, key.y, model]
+		mmi.material_override = MapKit.boulder_material()
 		mmi.visibility_range_end = ROCK_RANGE
 		mmi.visibility_range_end_margin = 10.0
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
