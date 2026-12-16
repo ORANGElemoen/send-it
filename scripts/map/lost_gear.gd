@@ -70,31 +70,41 @@ func _add_spot(pos: Vector3, band: int) -> void:
 	MapKit.loot_spot(root, Vector3(_rng.randf_range(0.7, 1.1), 0, _rng.randf_range(0.4, 0.8)), tier)
 
 
-## An old rucksack slumped against nothing, lid open.
+## A climber's stash: a small cairn of stacked stones with a pack leaned on it.
 func _pack(p: Node3D) -> void:
-	var col: Color = MapKit.CANVAS[_rng.randi() % MapKit.CANVAS.size()].darkened(0.35)
-	var body := _mesh(p, _box(Vector3(0.5, 0.65, 0.32)), Vector3(-0.4, 0.3, 0), col)
-	body.rotation = Vector3(0.0, 0.0, 0.5)
-	var lid := _mesh(p, _box(Vector3(0.52, 0.1, 0.36)), Vector3(-0.15, 0.55, 0.05), col.darkened(0.2))
-	lid.rotation = Vector3(0.3, 0.0, 0.9)
-	var mat := _mesh(p, _cyl(0.12, 0.7), Vector3(-0.5, 0.08, 0.35), Color("7a8a6a"))
-	mat.rotation = Vector3(0, 0.2, PI * 0.5)
+	_kenney(p, "stone_tallA", Vector3(-0.9, 0, 0), 0.0, 1.6)
+	_kenney(p, "stone_smallA", Vector3(-0.45, 0, 0.35), 1.0, 2.0)
+	_kenney(p, "stone_smallFlatA", Vector3(-1.3, 0, 0.3), 2.0, 2.2)
+	var pack := MapKit.camp_prop(p, "backpack", Vector3(-0.7, 0, 0.9), 0.9, 0.4)
+	if pack != null:
+		pack.rotation.z = -0.2
 
 
-## A collapsed one-person tent, poles poking out.
+## A small tent left up beside a cold stone fire ring and a log to sit on.
 func _bivvy(p: Node3D) -> void:
-	var col: Color = MapKit.CANVAS[_rng.randi() % MapKit.CANVAS.size()].lerp(Color("8a7a6a"), 0.5)
-	var prism := PrismMesh.new()
-	prism.size = Vector3(1.1, 0.45, 2.2)
-	var tent := _mesh(p, prism, Vector3(-0.6, 0.22, 0), col)
-	tent.rotation = Vector3(0.0, 0.0, 0.25)
-	for i in 2:
-		var pole := _mesh(p, _cyl(0.015, 1.4), Vector3(-0.2 + i * 0.3, 0.3, -0.6 + i * 1.1), Color("c8c8c0"), 0.6)
-		pole.rotation = Vector3(0.9, 0.0, 0.4 - i * 0.8)
-	_mesh(p, _cyl(0.4, 0.04), Vector3(0.9, 0.02, -0.9), Color("3a3532"))  # old fire ring
-	for i in 6:
-		var a := TAU * i / 6.0
-		_mesh(p, _box(Vector3(0.18, 0.12, 0.14)), Vector3(0.9 + sin(a) * 0.45, 0.06, -0.9 + cos(a) * 0.45), Color("8a8078"))
+	var name := "tent_smallOpen" if _rng.randf() < 0.5 else "tent_smallClosed"
+	_kenney(p, name, Vector3(-0.9, 0, 0), 0.0, 2.0)
+	_kenney(p, "campfire_stones", Vector3(0.7, 0, -0.3), 0.0, 2.0)
+	_kenney(p, "log", Vector3(1.2, 0, 0.5), 1.2, 2.2)
+
+
+## A camp fire pit with a pot and a pile of logs, left on flat ground.
+func _stove(p: Node3D) -> void:
+	_kenney(p, "campfire_logs", Vector3(-0.6, 0, 0), 0.0, 2.0)
+	_kenney(p, "pot_large", Vector3(-0.1, 0, 0.5), 0.5, 2.0)
+	_kenney(p, "log_stack", Vector3(0.6, 0, -0.5), 0.3, 1.8)
+
+
+## A Kenney Nature Kit model (CC0) standing on the ground at pos.
+func _kenney(parent: Node3D, model: String, pos: Vector3, rot_y: float, scl: float) -> void:
+	var packed := load("res://assets/nature/kenney_nature_kit/" + model + ".glb") as PackedScene
+	if packed == null:
+		return
+	var node := packed.instantiate() as Node3D
+	node.position = pos
+	node.rotation.y = rot_y
+	node.scale = Vector3.ONE * scl
+	parent.add_child(node)
 
 
 ## A camera drone that came down hard: body, four arms, a snapped rotor.
@@ -128,15 +138,6 @@ func _rope(p: Node3D) -> void:
 	biner.outer_radius = 0.05
 	var b := _mesh(p, biner, Vector3(-0.05, 0.03, 0.3), Color("c8c8c0"), 0.7)
 	b.rotation.x = PI * 0.5
-
-
-## A camp stove and a dented pot, left on a flat rock.
-func _stove(p: Node3D) -> void:
-	_mesh(p, _box(Vector3(0.9, 0.25, 0.7)), Vector3(-0.4, 0.12, 0), Color("9a8a7a"))
-	_mesh(p, _cyl(0.09, 0.18), Vector3(-0.55, 0.34, 0), Color("c03a2a"), 0.3)
-	_mesh(p, _cyl(0.12, 0.04), Vector3(-0.55, 0.45, 0), Color("4a4a4a"), 0.6)
-	var pot := _mesh(p, _cyl(0.13, 0.14), Vector3(-0.2, 0.32, 0.12), Color("b0b0a8"), 0.7)
-	pot.rotation.z = 0.15
 
 
 ## A crash pad someone left behind (it still works).
