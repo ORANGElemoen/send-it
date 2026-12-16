@@ -31,6 +31,7 @@ var _root: Control
 var _view: MapView
 var _side: VBoxContainer
 var _pins_list: VBoxContainer
+var _quests_list: VBoxContainer
 var _found_label: Label
 var _world_pins: WorldPins
 var _visit_t := 0.0
@@ -274,6 +275,11 @@ func _build() -> void:
 	_found_label = _label("", 14, UiStyle.MUTED)
 	_side.add_child(_found_label)
 	_side.add_child(HSeparator.new())
+	_side.add_child(_label("QUESTS", 15, QuestMarkers.GOLD))
+	_quests_list = VBoxContainer.new()
+	_quests_list.add_theme_constant_override("separation", 4)
+	_side.add_child(_quests_list)
+	_side.add_child(HSeparator.new())
 	_side.add_child(_label("YOUR PINS", 15, UiStyle.STAMINA))
 	_pins_list = VBoxContainer.new()
 	_pins_list.add_theme_constant_override("separation", 4)
@@ -303,6 +309,13 @@ func _refresh_side() -> void:
 		if data().is_visited(pl.name):
 			found += 1
 	_found_label.text = "Places found: %d / %d" % [found, total]
+	for c in _quests_list.get_children():
+		c.queue_free()
+	var marks := quest_marks()
+	if marks.is_empty():
+		_quests_list.add_child(_label("No quest spots right now.", 13, UiStyle.MUTED))
+	for qm in marks:
+		_quests_list.add_child(_label("?  %s    %d m" % [qm.title, roundi(ground_distance(qm.pos))], 15, QuestMarkers.GOLD.lightened(0.15)))
 	for c in _pins_list.get_children():
 		c.queue_free()
 	var md := data()
@@ -325,6 +338,23 @@ static func draw_pin(ci: CanvasItem, tip: Vector2, col: Color, s := 1.0) -> void
 	ci.draw_colored_polygon(PackedVector2Array([tip - Vector2(0, 2 * s), head + Vector2(-5 * s, 2 * s), head + Vector2(5 * s, 2 * s)]), col)
 	ci.draw_circle(head, 7 * s, col)
 	ci.draw_circle(head + Vector2(-2, -2) * s, 2.2 * s, Color(1, 1, 1, 0.55))
+
+
+## A quest marker: a gold disc with a "?" (centred on `at`).
+static func draw_quest_mark(ci: CanvasItem, at: Vector2, s := 1.0, alpha := 1.0) -> void:
+	ci.draw_circle(at, 12.0 * s, Color(INK, alpha))
+	ci.draw_circle(at, 10.0 * s, Color(QuestMarkers.GOLD, alpha))
+	ci.draw_arc(at, 7.5 * s, PI * 1.05, PI * 2.0, 10, Color(1, 1, 1, 0.35 * alpha), 1.5 * s, true)
+	UiStyle.text(ci, at + Vector2(-12, 6.5) * s, "?", int(18 * s), Color(INK, alpha), HORIZONTAL_ALIGNMENT_CENTER, 24.0 * s)
+
+
+## Your active quests with a place (QuestMarkers).
+func quest_marks() -> Array[Dictionary]:
+	var bag: Dictionary = {}
+	var inv := get_node_or_null(^"/root/Inventory")
+	if inv != null:
+		bag = inv.get(&"death_bag")
+	return QuestMarkers.list(stages, get_node_or_null(^"/root/Quests"), bag)
 
 
 ## Distance on the ground (x, z) from the player.
@@ -408,6 +438,7 @@ class MapView extends Control:
 		_draw_grid()
 		_draw_trails()
 		_draw_places()
+		_draw_quests()
 		_draw_pins()
 		_draw_player()
 		_draw_scale_bar()
@@ -480,6 +511,19 @@ class MapView extends Control:
 		draw_rect(Rect2(p - Vector2(w * 0.5, fs + 1), Vector2(w, fs + 7)), Color(WorldMapScreen.PAPER, 0.75))
 		draw_string(UiStyle.font(), p - Vector2(w * 0.5, 0), text, HORIZONTAL_ALIGNMENT_CENTER, w, fs, WorldMapScreen.INK)
 
+	func _draw_quests() -> void:
+		for qm in screen.quest_marks():
+			var at: Vector3 = qm.pos
+			var p := to_screen(at.x, at.z)
+			var rad: float = qm.radius
+			if rad > 0.0:
+				var r := rad * base_scale() * zoom
+				draw_circle(p, r, Color(QuestMarkers.GOLD, 0.14))
+				draw_arc(p, r, 0, TAU, 40, Color(QuestMarkers.GOLD, 0.9), 2.0, true)
+				draw_arc(p, r, 0, TAU, 40, Color(WorldMapScreen.INK, 0.5), 1.0, true)
+			WorldMapScreen.draw_quest_mark(self, p, 1.2)
+			_label_at(p + Vector2(0, 28), "%s  %d m" % [qm.title, roundi(screen.ground_distance(at))], 12)
+
 	func _draw_pins() -> void:
 		var md := screen.data()
 		for i in md.markers.size():
@@ -539,6 +583,19 @@ class WorldPins extends Control:
 		var cam := get_viewport().get_camera_3d()
 		if cam == null:
 			return
+		for qm in screen.quest_marks():
+			var qat: Vector3 = qm.pos
+			var qd := screen.ground_distance(qat)
+			var qlift := qat + Vector3.UP * 4.0
+			if qd < 12.0 or cam.is_position_behind(qlift):
+				continue
+			var qp := cam.unproject_position(qlift)
+			qp.y = maxf(qp.y, 150.0)
+			qp.x = clampf(qp.x, 30.0, size.x - 30.0)
+			WorldMapScreen.draw_quest_mark(self, qp - Vector2(0, 8), 1.2)
+			var qtxt := "%d m" % roundi(qd)
+			draw_string_outline(UiStyle.font(), qp + Vector2(-50, 20), qtxt, HORIZONTAL_ALIGNMENT_CENTER, 100, 15, 6, Color(0.25, 0.12, 0.07, 0.9))
+			draw_string(UiStyle.font(), qp + Vector2(-50, 20), qtxt, HORIZONTAL_ALIGNMENT_CENTER, 100, 15, QuestMarkers.GOLD.lightened(0.3))
 		var md := screen.data()
 		for i in md.markers.size():
 			var at: Vector3 = md.markers[i].pos

@@ -174,6 +174,8 @@ with pop-ups, has a target dummy to practise on, and ends with a van to Base Cam
 ## 6d. World map and pins [Built]
 - **M** opens a painted top-down map of the 1 km world (hill shading, contours, forest dots). Wheel zooms, drag pans, Space finds you. Rebindable in Settings > Controls ("World map").
 - **Fog of war:** stages, cliff routes, caves and trails only appear once you have been there at least once (saved in `user://map.cfg`, autoload `MapData`). The extraction summit is always marked, since it is the goal.
+- **Quest "?" markers (Red Dead style):** each active quest with a `place` in `quest_log.gd` shows a gold "?" on the map (with a search ring and distance), on the compass and floating in the world with its distance. Most sit a little off the place, inside the ring, since the quest happens "somewhere around" there; your dropped pack is exact. Ready quests lose their "?" (hand them in at Base Camp). No names float in the world. [Built]
+- **Quest tracker:** top-left in Base Camp, the tent and the canyon, drawn in the same dark panel and cream/orange text as the backpack: gold "?" badge, title, progress, short text; a teal tick and "Hand in to ..." when done. [Built]
 - **Pins:** click the map to drop one (up to 6, oldest goes first), right-click to remove. Pins show on the map, on the compass and floating in the world, each with its distance.
 - **Less clutter:** the compass only shows found places within 250 m (plus the extraction); the in-world stage marker shows only for the one place you face, and only if found. Names appear for the faced marker only.
 - Code: `scripts/map/world_map_screen.gd`, `map_memory.gd`; test `tests/world_map_test.gd`.
