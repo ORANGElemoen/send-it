@@ -34,9 +34,9 @@ Playtest by Orange for feel; add hold-type feedback if wanted; real-fall test. N
 ## Phase 4: loot, inventory, progression (Orange's requests, prioritised)
 | # | Task | Acceptance |
 |---|---|---|
-| P4-1 | **Right-click quick move**: stash to pack, pack to stash; guns and tools go straight to the belt; short load animation; same result as dragging | test: right-click moves items, guns land in belt |
-| P4-2 | **Left-click item menu**: To belt / To pouch / To pack / Split / Drop; split stacks into chosen sections | test: split 10 into 4 + 6 across sections |
-| P4-3 | **Hold-to-use consumables**: pressing a belt number selects; holding use shows a centre progress bar (bandage, medkit, etc.); releasing cancels | test: tap does not consume, hold completes, cancel keeps item |
+| P4-1 (done 16 Dec, awaiting Orange's play) | **Right-click quick move**: stash to pack, pack to stash; guns and tools go straight to the belt; short load animation; same result as dragging | test: right-click moves items, guns land in belt |
+| P4-2 (done 16 Dec, awaiting Orange's play) | **Left-click item menu**: To belt / To pouch / To pack / Split / Drop; split stacks into chosen sections | test: split 10 into 4 + 6 across sections |
+| P4-3 (done 16 Dec, awaiting Orange's play) | **Hold-to-use consumables**: pressing a belt number selects; holding use shows a centre progress bar (bandage, medkit, etc.); releasing cancels | test: tap does not consume, hold completes, cancel keeps item |
 | P4-4 | Profile safety: backup and versioned save, atomic write, guard `count` | corrupt file test |
 | P4-5 | Item icons for items still on shared SVGs | no `unknown.svg` in a full item list |
 
