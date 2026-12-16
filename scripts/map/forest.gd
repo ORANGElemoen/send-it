@@ -45,7 +45,20 @@ var _rocks := {}
 var rock_count := 0
 
 
-func build(terrain: WorldTerrain) -> void:
+## Slice counter, for yielding every few columns when built behind a loading screen.
+var _cols := 0
+var _creep := 0.0
+
+
+## Waits a frame (reporting progress) when `y`; p is how far through the forest we are.
+func _slice(y: bool, p: float) -> void:
+	if y:
+		# Creeps towards the end: we don't know the slice count up front.
+		_creep = minf(_creep + 0.01, 0.97)
+		await _terrain._step(true, lerpf(0.62, 0.85, maxf(p, _creep)), "Planting trees")
+
+
+func build(terrain: WorldTerrain, yielding: bool = false) -> void:
 	for child in get_children():
 		child.queue_free()
 	_terrain = terrain
@@ -58,11 +71,11 @@ func build(terrain: WorldTerrain) -> void:
 	_rocks.clear()
 	tree_count = 0
 	rock_count = 0
-	_place_rocks()
-	_place_trees()
-	_place_undergrowth()
-	_place_desert_plants()
-	_flush()
+	await _place_rocks(yielding)
+	await _place_trees(yielding)
+	await _place_undergrowth(yielding)
+	await _place_desert_plants(yielding)
+	await _flush(yielding)
 
 
 ## How thick the forest is here, 0..1.
@@ -83,7 +96,7 @@ func density_at(x: float, z: float) -> float:
 	return d
 
 
-func _place_trees() -> void:
+func _place_trees(y: bool = false) -> void:
 	var half := WorldTerrain.SIZE * 0.5 - 4.0
 	var x := WorldTerrain.CENTER.x - half
 	while x < WorldTerrain.CENTER.x + half:
@@ -96,6 +109,9 @@ func _place_trees() -> void:
 				_add_tree(px, pz)
 			z += SPACING
 		x += SPACING
+		_cols += 1
+		if y and _cols % 6 == 0:
+			await _slice(true, 0.0)
 
 
 func _add_tree(x: float, z: float) -> void:
@@ -117,7 +133,7 @@ func _add_tree(x: float, z: float) -> void:
 
 ## Boulders and small clusters of them all over the valley and the shelves, so
 ## there's cover to duck behind when crossing open ground.
-func _place_rocks() -> void:
+func _place_rocks(y: bool = false) -> void:
 	var half := WorldTerrain.SIZE * 0.5 - 10.0
 	var x := WorldTerrain.CENTER.x - half
 	while x < WorldTerrain.CENTER.x + half:
@@ -134,6 +150,9 @@ func _place_rocks() -> void:
 						_add_rock(qx, qz, 1.0 if i == 0 else 0.6)
 			z += ROCK_SPACING
 		x += ROCK_SPACING
+		_cols += 1
+		if y and _cols % 6 == 0:
+			await _slice(true, 0.0)
 
 
 func _add_rock(x: float, z: float, size: float) -> void:
@@ -145,9 +164,12 @@ func _add_rock(x: float, z: float, size: float) -> void:
 	rock_count += 1
 
 
-func _place_undergrowth() -> void:
+func _place_undergrowth(y: bool = false) -> void:
 	# Near trees only, so it reads as forest floor.
 	for key: Vector2i in _trunks:
+		_cols += 1
+		if y and _cols % 8 == 0:
+			await _slice(true, 0.0)
 		for t: Vector4 in _trunks[key]:
 			for k in 3:
 				var a := _rng.randf_range(0, TAU)
@@ -165,7 +187,7 @@ func _place_undergrowth() -> void:
 
 ## Cacti, dry plants and dead logs on the open valley floor, where the forest
 ## is thin, so the open ground isn't bare (Kenney Nature Kit, CC0).
-func _place_desert_plants() -> void:
+func _place_desert_plants(y: bool = false) -> void:
 	var half := WorldTerrain.SIZE * 0.5 - 8.0
 	var x := WorldTerrain.CENTER.x - half
 	while x < WorldTerrain.CENTER.x + half:
@@ -189,6 +211,9 @@ func _place_desert_plants() -> void:
 					_push(_detail, _chunk_key(qx, qz), "u:k_" + model, xf)
 			z += DESERT_SPACING
 		x += DESERT_SPACING
+		_cols += 1
+		if y and _cols % 6 == 0:
+			await _slice(true, 0.0)
 
 
 ## Not on trails, stages, cave mouths, the start clearing or the edge walls.
@@ -229,9 +254,12 @@ func _push(store: Dictionary, key: Vector2i, model: String, xf: Transform3D) -> 
 	(per[model] as Array).append(xf)
 
 
-func _flush() -> void:
+func _flush(y: bool = false) -> void:
 	var far_meshes := {"pine": _pine_standin(), "broadleaf": _broadleaf_standin()}
 	for key: Vector2i in _detail:
+		_cols += 1
+		if y and _cols % 3 == 0:
+			await _slice(true, 0.0)
 		var per: Dictionary = _detail[key]
 		for model: String in per:
 			var under := model.begins_with("u:")

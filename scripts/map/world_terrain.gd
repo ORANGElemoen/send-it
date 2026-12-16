@@ -223,7 +223,7 @@ func build(yielding: bool = false) -> void:
 	forest = Forest.new()
 	forest.name = "Forest"
 	add_child(forest)
-	forest.build(self)
+	await forest.build(self, yielding)
 	await _step(yielding, 0.85, "Hiding things in the rocks")
 	_build_caves()
 	lost_gear = LostGear.new()
