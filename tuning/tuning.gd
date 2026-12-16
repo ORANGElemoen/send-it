@@ -298,6 +298,13 @@ extends Resource
 @export_range(10, 200, 1) var stash_slots: int = 60
 ## Money a brand-new profile starts with.
 @export_range(0, 5000, 10) var starting_bolts: int = 250
+## Seconds a right-click move takes (the little load bar on the slot).
+@export_range(0, 1, 0.05) var quick_move_seconds: float = 0.25
+## Hold-to-use: seconds to hold the key before the item is used.
+@export_range(0.1, 3, 0.1) var use_time_chalk: float = 0.5
+@export_range(0.1, 5, 0.1) var use_time_food: float = 1.2
+@export_range(0.1, 8, 0.1) var use_time_bandage: float = 2.0
+@export_range(0.1, 12, 0.1) var use_time_first_aid: float = 4.0
 
 @export_group("Tent and learning")
 ## Price of your own tent at Juniper's (its chest is your stash).

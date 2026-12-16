@@ -30,6 +30,7 @@ func _run() -> void:
 	_test_drag_and_drop()
 	await _test_camp()
 	await _test_carry_over()
+	_test_quick_and_split()
 	if _failures.is_empty():
 		print("INVENTORY TEST PASSED")
 		quit(0)
@@ -76,6 +77,48 @@ func _test_drag_and_drop() -> void:
 	inv.add_item(&"ice_axe")
 	_check(not inv.move_to_slot(STASH, _slot_of(STASH, &"ice_axe"), POUCH, 1), "pouch refuses a heavy ice axe")
 	_check(inv.count_in(STASH, &"ice_axe") == 1, "refused item stays where it was")
+
+
+# --- Right-click quick move, split ---------------------------------------------------
+
+func _test_quick_and_split() -> void:
+	print("quick move and split")
+	var BELT: int = inv.BELT
+	var STASH: int = inv.STASH
+	var PACK: int = inv.PACK
+	inv.in_expedition = false
+	inv.stash_open = true
+	inv.reset_profile()
+	inv.clear_all()
+	inv.ensure_axe()
+	inv.add_item(&"pistol")
+	inv.add_item(&"geode")
+	inv.add_item(&"energy_bar", 5)
+	_check(inv.quick_target(STASH, _slot_of(STASH, &"pistol")) == BELT, "right-click on a gun in the stash targets the belt")
+	_check(inv.quick_target(STASH, _slot_of(STASH, &"geode")) == PACK, "right-click on loot in the stash targets the pack")
+	_check(inv.quick_move(STASH, _slot_of(STASH, &"pistol")) == BELT and inv.count_in(BELT, &"pistol") == 1, "the gun lands on the belt")
+	_check(inv.quick_move(STASH, _slot_of(STASH, &"geode")) == PACK and inv.count_in(PACK, &"geode") == 1, "the geode lands in the pack")
+	_check(inv.quick_move(PACK, _slot_of(PACK, &"geode")) == STASH, "right-click in the pack sends loot to the stash at camp")
+	_check(inv.quick_move(BELT, 0) == -1, "the ice axe can't be right-clicked off the belt")
+	_check(inv.quick_move(BELT, _slot_of(BELT, &"pistol")) == PACK, "a belt item goes to the pack")
+	# Split 5 energy bars into 2 + 3 across containers.
+	var es: int = _slot_of(STASH, &"energy_bar")
+	_check(inv.move_amount(STASH, es, PACK, 2) == 2, "split: 2 bars go to the pack")
+	_check(inv.count_in(STASH, &"energy_bar") == 3 and inv.count_in(PACK, &"energy_bar") == 2, "split: 3 stay in the stash")
+	_check(inv.split_stack(STASH, _slot_of(STASH, &"energy_bar"), 1), "split here makes a new stack")
+	var stacks := 0
+	for sl: Dictionary in inv.items_in(STASH):
+		if sl.id == &"energy_bar":
+			stacks += 1
+	_check(stacks == 2 and inv.count_in(STASH, &"energy_bar") == 3, "...two stacks, same total")
+	_check(inv.move_amount(STASH, _slot_of(STASH, &"energy_bar"), PACK, 0) == 0, "moving 0 does nothing")
+	_check(inv.drop_slot(PACK, _slot_of(PACK, &"energy_bar"), 1).get("count", 0) == 1 and inv.count_in(PACK, &"energy_bar") == 1, "drop one of two")
+	inv.stash_open = false
+	_check(inv.quick_target(STASH, 0) == -1 or inv.move_amount(STASH, 0, PACK, 1) == 0, "no moving out of a stash you can't reach")
+	inv.stash_open = true
+	inv.reset_profile()
+	inv.clear_all()
+	inv.ensure_axe()
 
 
 # --- Base Camp: drop/pick up, using items, the shop ---------------------------------
@@ -128,8 +171,21 @@ func _test_camp() -> void:
 	_check(inv.count_in(BELT, &"bandage") == 2, "...and isn't used up")
 	vitals.damage(40.0)
 	var hp: float = vitals.health
-	inv.select_slot(4)  # key 5
-	_check(vitals.health > hp and inv.count_in(BELT, &"bandage") == 1, "key 5 uses the bandage when hurt")
+	inv.select_slot(4)  # tapping key 5
+	_check(vitals.health == hp and inv.count_in(BELT, &"bandage") == 2, "tapping key 5 does not use the bandage")
+	_check(_last_feedback()[0] == "Hold 5 to use bandage", "...it says to hold")
+	var hold: Node = load("res://scripts/systems/use_hold.gd").new()
+	root.add_child(hold)
+	_check(hold.begin(BELT, 4, &"hotbar_5"), "holding key 5 starts the bar")
+	hold.tick(1.0)
+	_check(hold.active and vitals.health == hp, "half way through nothing is used yet")
+	hold.cancel()
+	_check(inv.count_in(BELT, &"bandage") == 2 and vitals.health == hp, "letting go cancels and keeps the bandage")
+	hold.begin(BELT, 4, &"hotbar_5")
+	hold.tick(1.0)
+	hold.tick(1.5)
+	_check(vitals.health > hp and inv.count_in(BELT, &"bandage") == 1, "holding long enough uses the bandage when hurt")
+	hold.queue_free()
 	_check(_last_feedback()[1] == true and str(_last_feedback()[0]).contains("+"), "...and says how much it healed")
 	inv.add_item(&"first_aid")
 	inv.move_to_slot(STASH, _slot_of(STASH, &"first_aid"), inv.PACK, 0)

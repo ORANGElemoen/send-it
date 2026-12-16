@@ -389,6 +389,92 @@ func move_to_slot(from: int, slot_index: int, to: int, to_index: int) -> bool:
 	return true
 
 
+## Moves only `count` of the stack in a slot to another container (the Split menu).
+## Returns how many moved (0 if none fit or the move isn't allowed).
+func move_amount(from: int, slot_index: int, to: int, count: int) -> int:
+	if from == to or count <= 0 or slot_index < 0 or slot_index >= _slots[from].size() or _slots[from][slot_index].is_empty():
+		return 0
+	if from == BELT and slot_index == 0:
+		return 0  # the ice axe stays on the belt
+	if not stash_reachable() and (from == STASH or to == STASH):
+		return 0
+	var id: StringName = _slots[from][slot_index].id
+	var n := mini(mini(count, int(_slots[from][slot_index].count)), room_for(to, id))
+	if n <= 0:
+		return 0
+	_add(to, id, n)
+	_take_from(from, slot_index, n)
+	if from == BELT or to == BELT:
+		equipped_changed.emit(equipped_item())
+	_changed()
+	return n
+
+
+## Splits `count` off a stack into a new slot in the same container. False if the
+## stack is too small or there's no free slot.
+func split_stack(c: int, slot_index: int, count: int) -> bool:
+	if slot_index < 0 or slot_index >= _slots[c].size() or _slots[c][slot_index].is_empty():
+		return false
+	if not stash_reachable() and c == STASH:
+		return false
+	var s: Dictionary = _slots[c][slot_index]
+	if count <= 0 or count >= int(s.count) or used_slots(c) >= capacity(c):
+		return false
+	s.count = int(s.count) - count
+	var piece := {"id": s.id, "count": count}
+	if c == BELT:
+		var free := _slots[c].find({})
+		if free < 0:
+			s.count = int(s.count) + count
+			return false
+		_slots[c][free] = piece
+	else:
+		_slots[c].append(piece)
+	_changed()
+	return true
+
+
+## Items that go in your hands from the belt: weapons and tools, not ammo or loot.
+static func beltable(item_id: StringName) -> bool:
+	var info := ItemDB.info(item_id)
+	return ItemDB.kind(item_id) == ItemDB.Kind.GEAR and (info.has("hint") or info.has("axe"))
+
+
+## Where a right-click sends this stack: a container in order of preference, or -1.
+## Weapons and tools go to the belt; the stash and pack swap with each other; on the
+## trail a pack stack that can't go on the belt goes to the stash if you're at camp.
+func quick_target(from: int, slot_index: int) -> int:
+	if slot_index < 0 or slot_index >= _slots[from].size() or _slots[from][slot_index].is_empty():
+		return -1
+	if from == BELT and slot_index == 0:
+		return -1
+	var id: StringName = _slots[from][slot_index].id
+	var order: Array = []
+	match from:
+		STASH:
+			order = [BELT, PACK] if beltable(id) else [PACK]
+		PACK:
+			order = [BELT, STASH, POUCH] if (beltable(id) or ItemDB.kind(id) == ItemDB.Kind.CONSUMABLE) else [STASH, POUCH]
+		POUCH:
+			order = [PACK, BELT]
+		BELT:
+			order = [PACK, STASH]
+	for to: int in order:
+		if not stash_reachable() and (to == STASH or from == STASH):
+			continue
+		if room_for(to, id) > 0:
+			return to
+	return -1
+
+
+## Right-click: sends the whole stack where quick_target says. Returns the container, or -1.
+func quick_move(from: int, slot_index: int) -> int:
+	var to := quick_target(from, slot_index)
+	if to >= 0 and not move(from, slot_index, to):
+		return -1
+	return to
+
+
 ## Takes a stack (or part of it) out of the inventory. It's gone from here;
 ## item_dropped asks the world to put it on the ground. Returns {id, count}.
 func drop_slot(c: int, slot_index: int, count: int = -1) -> Dictionary:
@@ -439,19 +525,44 @@ func equipped_item() -> StringName:
 	return StringName() if s.is_empty() else s.id
 
 
-## Keys 1-5. A consumable (chalk, bandage, food) is used at once and your hands
-## stay as they were; anything else is taken in hand.
+## Keys 1-5. Tapping a consumable (chalk, bandage, food) does not use it: hold the key
+## (see UseHold) so a stray tap never wastes a medkit. Anything else is taken in hand.
 func select_slot(i: int) -> void:
 	if i < 0 or i >= BELT_SLOTS:
 		return
 	var s: Dictionary = _slots[BELT][i]
 	if not s.is_empty() and ItemDB.kind(s.id) == ItemDB.Kind.CONSUMABLE:
-		use_slot(BELT, i)
+		if ItemDB.info(s.id).get("use", "") != "":
+			use_feedback.emit("Hold %d to use %s" % [i + 1, ItemDB.display_name(s.id).to_lower()], true)
 		return
 	if i != selected:
 		selected = i
 		equipped_changed.emit(equipped_item())
 		changed.emit()
+
+
+## Seconds it takes to use an item (the centre-screen bar), from the Inventory tuning group.
+func use_seconds(item_id: StringName) -> float:
+	match str(ItemDB.info(item_id).get("use", "")):
+		"grip", "grip_big", "grip_full":
+			return tuning.use_time_chalk
+		"stamina", "stamina_small", "stamina_big":
+			return tuning.use_time_food
+		"heal_small":
+			return tuning.use_time_bandage
+		"heal_big":
+			return tuning.use_time_first_aid
+	return 1.0
+
+
+## First slot on your body (belt, pouch, pack) holding this item, as Vector2i(container, slot),
+## or (-1, -1).
+func find_on_body(item_id: StringName) -> Vector2i:
+	for c in [BELT, POUCH, PACK]:
+		for i in _slots[c].size():
+			if not _slots[c][i].is_empty() and _slots[c][i].id == item_id:
+				return Vector2i(c, i)
+	return Vector2i(-1, -1)
 
 
 ## Mouse wheel: next or previous belt slot that holds something you can hold.

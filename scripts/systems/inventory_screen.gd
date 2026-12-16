@@ -30,15 +30,21 @@ var _detail_name: Label
 var _detail_text: Label
 var _buttons: HBoxContainer
 var _selected := Vector2i(-1, -1)  # (container, slot)
+var _hold: UseHold
+var _menu: Control  # the left-click item menu (and its click catcher), or null
+var _loading := false  # a right-click move is "loading"
 
 
 func _ready() -> void:
 	layer = 8
 	_build()
+	_hold = UseHold.new()
+	add_child(_hold)
 	_root.visible = false
 	_catcher.visible = false
 	any_open = false
 	Inventory.changed.connect(_refresh)
+	Inventory.changed.connect(_close_menu)  # the menu holds slot numbers: don't let them go stale
 	Inventory.item_dropped.connect(_on_item_dropped)
 	Inventory.use_feedback.connect(_on_use_feedback)
 
@@ -53,22 +59,44 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed(&"quick_chalk"):
-		Inventory.use_item(&"chalk")
+		_hold_item(&"chalk", &"quick_chalk")
 	elif event.is_action_pressed(&"quick_heal"):
 		var on_body := 0
 		for c: int in [Inventory.BELT, Inventory.POUCH, Inventory.PACK]:
 			on_body += Inventory.count_in(c, &"bandage")
-		Inventory.use_item(&"bandage" if on_body > 0 else &"first_aid")
+		_hold_item(&"bandage" if on_body > 0 else &"first_aid", &"quick_heal")
 	elif not is_open and event.is_action_pressed(&"hotbar_next"):
+		_hold.cancel()
 		Inventory.cycle_slot(1)
 	elif not is_open and event.is_action_pressed(&"hotbar_prev"):
+		_hold.cancel()
 		Inventory.cycle_slot(-1)
 	else:
 		for i in Inventory.BELT_SLOTS:
-			if event.is_action_pressed(StringName("hotbar_%d" % (i + 1))):
-				Inventory.select_slot(i)
+			var act := StringName("hotbar_%d" % (i + 1))
+			if event.is_action_pressed(act):
+				_hold.cancel()
+				var s: Dictionary = Inventory.slots(Inventory.BELT)[i]
+				if not s.is_empty() and ItemDB.kind(s.id) == ItemDB.Kind.CONSUMABLE \
+						and str(ItemDB.info(s.id).get("use", "")) != "":
+					# Consumables: holding the key uses it (begin says why if it can't).
+					_hold.begin(Inventory.BELT, i, act)
+				else:
+					Inventory.select_slot(i)
 				get_viewport().set_input_as_handled()
 				return
+	if _hold.active and event.is_action_released(_hold.action):
+		_hold.cancel()
+
+
+## Starts the hold bar for the first carried item of this id.
+func _hold_item(item_id: StringName, act: StringName) -> void:
+	var at := Inventory.find_on_body(item_id)
+	if at.x < 0:
+		Inventory.use_feedback.emit("No %s on you" % ItemDB.display_name(item_id).to_lower(), false)
+		return
+	_hold.cancel()
+	_hold.begin(at.x, at.y, act)
 
 
 ## Says what using an item did, or why it did nothing: in this window when it's open,
@@ -95,6 +123,8 @@ func _on_use_feedback(text: String, ok: bool) -> void:
 
 
 func toggle() -> void:
+	_close_menu()
+	_hold.cancel()
 	is_open = not is_open
 	any_open = is_open
 	_root.visible = is_open
@@ -264,7 +294,8 @@ func _slot(c: int, i: int, s: Dictionary, locked: bool) -> Control:
 	b.on_drop = _on_slot_drop
 	if s.is_empty():
 		return b
-	b.pressed.connect(_pick.bind(c, i))
+	b.pressed.connect(_open_menu.bind(c, i, b))
+	b.right_clicked.connect(quick_move_slot.bind(c, i, b))
 	return b
 
 
@@ -315,6 +346,186 @@ func _pick(c: int, i: int) -> void:
 	_refresh()
 
 
+# --- Right-click quick move -----------------------------------------------------------
+
+## Right-click: sends the stack where Inventory.quick_target says (stash <-> pack, weapons
+## to the belt) after a short load bar on the tile. The same result as dragging it there.
+## Awaitable; `tile` is the button to animate (optional).
+func quick_move_slot(c: int, i: int, tile: SlotButton = null) -> void:
+	if _loading:
+		return
+	_close_menu()
+	var to := Inventory.quick_target(c, i)
+	if to < 0:
+		_on_use_feedback(_why_stuck(c, i), false)
+		return
+	if not is_open:
+		return
+	var id: StringName = Inventory.slots(c)[i].id
+	var count: int = Inventory.slots(c)[i].count
+	_loading = true
+	var secs := Inventory.tuning.quick_move_seconds
+	if tile != null and is_instance_valid(tile) and secs > 0.0 and DisplayServer.get_name() != "headless":
+		var t := 0.0
+		while t < secs and is_instance_valid(tile):
+			tile.set_load(t / secs)
+			await get_tree().process_frame
+			t += get_process_delta_time()
+	_loading = false
+	# Still open and still the same stack? (Something may have moved while the bar ran.)
+	var list := Inventory.slots(c)
+	if not is_open or i >= list.size() or (list[i] as Dictionary).is_empty() \
+			or list[i].id != id or int(list[i].count) != count or Inventory.quick_target(c, i) != to:
+		_refresh()
+		return
+	_selected = Vector2i(-1, -1)
+	Inventory.quick_move(c, i)
+	_on_use_feedback("Moved to %s" % Inventory.NAMES[to], true)
+	_refresh()
+
+
+func _why_stuck(c: int, i: int) -> String:
+	var s: Dictionary = Inventory.slots(c)[i]
+	if c == Inventory.BELT and i == 0:
+		return "The ice axe stays on your belt"
+	if c == Inventory.STASH and not Inventory.stash_reachable():
+		return "The stash is in your tent's chest"
+	return "No room for %s" % ItemDB.display_name(s.id).to_lower()
+
+
+# --- Left-click item menu -------------------------------------------------------------
+
+func _close_menu() -> void:
+	if _menu != null and is_instance_valid(_menu):
+		_menu.queue_free()
+	_menu = null
+
+
+## Left-click: selects the item and opens a small menu next to it: Use, To belt / pouch /
+## pack / stash, Split and Drop. Split asks how many.
+func _open_menu(c: int, i: int, tile: Control = null) -> void:
+	_close_menu()
+	_pick(c, i)
+	var list := Inventory.slots(c)
+	if i >= list.size() or (list[i] as Dictionary).is_empty():
+		return
+	var s: Dictionary = list[i]
+	# Full-screen catcher: a click anywhere else closes the menu.
+	var catcher := Control.new()
+	catcher.set_anchors_preset(Control.PRESET_FULL_RECT)
+	catcher.mouse_filter = Control.MOUSE_FILTER_STOP
+	catcher.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed:
+			_close_menu())
+	add_child(catcher)
+	_menu = catcher
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UiStyle.panel(Color(0.1, 0.085, 0.16, 0.99), 12, Color(1, 0.95, 0.88, 0.25)))
+	catcher.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	panel.add_child(box)
+	_fill_menu(box, c, i, s, false)
+	var at := get_viewport().get_mouse_position()
+	if tile != null:
+		at = tile.get_global_rect().position + Vector2(tile.size.x + 4, 0)
+	panel.position = at
+	# Keep it on screen once it has a size.
+	panel.resized.connect(func() -> void:
+		var vp := get_viewport().get_visible_rect().size
+		panel.position = Vector2(minf(panel.position.x, vp.x - panel.size.x - 8), minf(panel.position.y, vp.y - panel.size.y - 8)))
+
+
+func _fill_menu(box: VBoxContainer, c: int, i: int, s: Dictionary, splitting: bool) -> void:
+	for ch in box.get_children():
+		box.remove_child(ch)
+		ch.queue_free()
+	var count := int(s.count)
+	var locked := not Inventory.stash_reachable() and c == Inventory.STASH
+	box.add_child(_label("%s%s" % [ItemDB.display_name(s.id), "  x%d" % count if count > 1 else ""], 14, UiStyle.CREAM))
+	if not splitting:
+		if str(ItemDB.info(s.id).get("use", "")) != "" and not locked:
+			_menu_button(box, "Use", func() -> void:
+				_close_menu()
+				Inventory.use_slot(c, i))
+		for to: int in [Inventory.BELT, Inventory.POUCH, Inventory.PACK, Inventory.STASH]:
+			if to == c:
+				continue
+			var ok := _can_send(c, i, s, to)
+			_menu_button(box, "To %s" % Inventory.NAMES[to], func() -> void:
+				_close_menu()
+				_move(c, i, to), not ok)
+		_menu_button(box, "Split…", func() -> void: _fill_menu(box, c, i, s, true), count < 2 or locked)
+		_menu_button(box, "Drop", func() -> void:
+			_close_menu()
+			drop_to_ground(c, i), locked or (c == Inventory.BELT and i == 0))
+		return
+	# Split: pick how many, then where they go.
+	var amount := maxi(1, count / 2)
+	var num := _label("Take %d of %d" % [amount, count], 13, UiStyle.MUTED)
+	box.add_child(num)
+	var slider := HSlider.new()
+	slider.min_value = 1
+	slider.max_value = count - 1
+	slider.step = 1
+	slider.value = amount
+	slider.custom_minimum_size = Vector2(190, 22)
+	slider.focus_mode = Control.FOCUS_NONE
+	box.add_child(slider)
+	slider.value_changed.connect(func(v: float) -> void:
+		amount = int(v)
+		num.text = "Take %d of %d" % [amount, count])
+	for to: int in [Inventory.BELT, Inventory.POUCH, Inventory.PACK, Inventory.STASH]:
+		if to == c:
+			continue
+		var ok := Inventory.room_for(to, s.id) > 0 and not (not Inventory.stash_reachable() and to == Inventory.STASH)
+		_menu_button(box, "To %s" % Inventory.NAMES[to], func() -> void:
+			_close_menu()
+			_selected = Vector2i(-1, -1)
+			Inventory.move_amount(c, i, to, amount)
+			_refresh(), not ok)
+	_menu_button(box, "Split here", func() -> void:
+		_close_menu()
+		_selected = Vector2i(-1, -1)
+		Inventory.split_stack(c, i, amount)
+		_refresh(), Inventory.used_slots(c) >= Inventory.capacity(c))
+	_menu_button(box, "Drop these", func() -> void:
+		_close_menu()
+		_selected = Vector2i(-1, -1)
+		Inventory.drop_slot(c, i, amount)
+		_refresh())
+
+
+func _can_send(c: int, i: int, s: Dictionary, to: int) -> bool:
+	if c == Inventory.BELT and i == 0:
+		return false
+	if not Inventory.stash_reachable() and (to == Inventory.STASH or c == Inventory.STASH):
+		return false
+	return Inventory.room_for(to, s.id) > 0
+
+
+func _menu_button(box: VBoxContainer, text: String, action: Callable, disabled := false) -> void:
+	var b := Button.new()
+	b.text = text
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.focus_mode = Control.FOCUS_NONE
+	b.disabled = disabled
+	b.custom_minimum_size = Vector2(190, 32)
+	b.add_theme_font_size_override("font_size", 14)
+	var st := UiStyle.panel(Color(1, 1, 1, 0.06), 8)
+	st.content_margin_left = 12
+	var hv := st.duplicate() as StyleBoxFlat
+	hv.bg_color = Color(UiStyle.ORANGE, 0.4)
+	var off := st.duplicate() as StyleBoxFlat
+	off.bg_color = Color(1, 1, 1, 0.015)
+	b.add_theme_stylebox_override("normal", st)
+	b.add_theme_stylebox_override("hover", hv)
+	b.add_theme_stylebox_override("pressed", hv)
+	b.add_theme_stylebox_override("disabled", off)
+	b.pressed.connect(action)
+	box.add_child(b)
+
+
 func _refresh_detail() -> void:
 	for child in _buttons.get_children():
 		child.queue_free()
@@ -323,7 +534,7 @@ func _refresh_detail() -> void:
 	if c < 0 or _selected.y >= list.size() or (list[_selected.y] as Dictionary).is_empty():
 		_detail_icon.texture = UiStyle.icon("ui_backpack")
 		_detail_name.text = "Click an item"
-		_detail_text.text = "Drag items between your belt, pack, pouch and stash. Drag one out of this window to drop it. " \
+		_detail_text.text = "Left-click an item for its menu (move, split, drop). Right-click sends it where it belongs. Drag works too. " \
 			+ "Going down loses your pack and belt; the chalk pouch is always safe."
 		return
 	var s: Dictionary = list[_selected.y]
