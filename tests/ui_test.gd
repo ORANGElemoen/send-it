@@ -22,6 +22,16 @@ func _run() -> void:
 	_check(&"jump" in acts and &"free_mouse" in acts, "Game's actions are listed (%d)" % acts.size())
 	_check(not acts.any(func(a: StringName) -> bool: return String(a).begins_with("ui_")), "Godot's ui_ actions are left out")
 	_check(settings.action_label(&"free_mouse") == "Pause menu", "free_mouse is called Pause menu")
+	var tuning_keys: Array[int] = []
+	for ev in InputMap.action_get_events(&"debug_panel"):
+		if ev is InputEventKey:
+			tuning_keys.append((ev as InputEventKey).physical_keycode)
+	_check(KEY_F1 in tuning_keys and KEY_QUOTELEFT in tuning_keys, "the tuning panel opens with F1 or ` (no Fn needed)")
+	var restart_keys: Array[int] = []
+	for ev in InputMap.action_get_events(&"restart"):
+		if ev is InputEventKey:
+			restart_keys.append((ev as InputEventKey).physical_keycode)
+	_check(KEY_SLASH in restart_keys and not KEY_R in restart_keys, "a new run is / and R is free for reload")
 	_check(settings.binding_text(&"jump") == "Space", "jump is Space (%s)" % settings.binding_text(&"jump"))
 
 	# Rebinding: put jump on J, then on G (which takes G off throw rock).
