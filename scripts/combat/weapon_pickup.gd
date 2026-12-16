@@ -79,7 +79,9 @@ func interact_tap(_who: Node3D, _screen: Node) -> void:
 		else:
 			queue_free()
 	else:
-		Inventory.use_feedback.emit("No room for %s" % interact_prompt().trim_prefix("Pick up ").to_lower(), false)
+		var inv := get_node_or_null(^"/root/Inventory")
+		if inv != null:
+			inv.use_feedback.emit("No room for %s" % interact_prompt().trim_prefix("Pick up ").to_lower(), false)
 
 
 ## Guns and ammo boxes bob and glow so you spot them; rocks just lie there.
