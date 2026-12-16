@@ -20,6 +20,7 @@ signal swung(hit: bool)
 signal fired(from: Vector3, to: Vector3, hit: bool)
 signal equipped_changed(item_id: StringName)
 signal picked_up(item_id: StringName, count: int)
+signal reloaded(gun: StringName)
 ## One of your hits landed: the crosshair shows a hit marker and it ticks.
 signal hit_marked(heavy: bool)
 
@@ -36,6 +37,12 @@ const SLOT_KEYS: Array[Key] = [KEY_1, KEY_2]
 const SLOT_ITEMS: Array[StringName] = [ICE_AXE, FLARE_PISTOL]
 ## Inventory containers you carry (Inventory.PACK, POUCH, BELT).
 const ON_BODY: Array[int] = [0, 1, 3]
+## A body as shots see it: a capsule from here below its centre to here above it.
+const BODY_BELOW := 0.75
+const BODY_ABOVE := 0.6
+## Above this height over the body centre a hit counts as a headshot.
+const HEAD_ABOVE := 0.3
+const RIFLE_ID := &"rifle"
 
 var combat: Combat
 var climber: Climber
@@ -69,6 +76,20 @@ var _throw_ready_at := 0.0
 var _axe_ready_at := 0.0
 var _gun_ready_at := 0.0
 var _hint_at := 0.0
+## How far the last shots tipped the camera up, still settling back.
+var _kick_pitch := 0.0
+## Rounds loaded in each gun's magazine (a gun not listed here has a full one).
+var _mags: Dictionary = {}
+## True while a reload is under way (you can't fire).
+var reloading := false
+var _reload_start := 0.0
+var _reload_end := 0.0
+var _auto_reload_at := -1.0
+var _mag_in_played := false
+## Headshots that landed (the tests read this).
+var headshots := 0
+## Whether the latest shot landed on a head.
+var last_shot_head := false
 var _flash: Callable
 var _strike_at := -1.0
 var _crosshair: Control
@@ -115,6 +136,96 @@ func _use_one(item_id: StringName) -> void:
 			return
 
 
+func _use_many(item_id: StringName, n: int) -> void:
+	for i in n:
+		_use_one(item_id)
+
+
+# --- Magazines ---------------------------------------------------------------
+# Each gun has a magazine (the left number on the hotbar) that you shoot from;
+# the rest of your ammo is the reserve (the right number). R moves rounds from
+# the reserve into the mag, which takes a moment.
+
+func mag_size(gun: StringName) -> int:
+	return int(combat.tuning.get(str(GunDB.SPECS[gun].mag)))
+
+
+func mag_of(gun: StringName) -> int:
+	return clampi(int(_mags.get(gun, mag_size(gun))), 0, mag_size(gun))
+
+
+func reserve_of(gun: StringName) -> int:
+	return _carried(GunDB.ammo_of(gun))
+
+
+## Starts a reload of the gun in your hand. Returns false if there is nothing
+## to do (full mag, no reserve, already reloading, no gun).
+func reload() -> bool:
+	if reloading or not GunDB.is_gun(equipped) or player.climbing:
+		return false
+	if mag_of(equipped) >= mag_size(equipped) or reserve_of(equipped) <= 0:
+		return false
+	var secs := float(combat.tuning.get(str(GunDB.SPECS[equipped].reload)))
+	reloading = true
+	_reload_start = combat.time
+	_reload_end = combat.time + secs
+	_mag_in_played = false
+	_auto_reload_at = -1.0
+	wielder.reload(secs)
+	CombatSfx.play(self, &"mag_out", _hand_pos(), -6.0)
+	return true
+
+
+func _finish_reload() -> void:
+	reloading = false
+	var gun := equipped
+	if GunDB.is_gun(gun):
+		var n := mini(mag_size(gun) - mag_of(gun), reserve_of(gun))
+		_use_many(GunDB.ammo_of(gun), n)
+		_mags[gun] = mag_of(gun) + n
+		reloaded.emit(gun)
+
+
+func _cancel_reload() -> void:
+	if reloading:
+		reloading = false
+		wielder.stop_reload()
+
+
+## 0..1 through the reload, or -1 when not reloading.
+func reload_progress() -> float:
+	if not reloading:
+		return -1.0
+	return clampf((combat.time - _reload_start) / maxf(_reload_end - _reload_start, 0.01), 0.0, 1.0)
+
+
+## What the hotbar shows for a count ("rocks", "ammo", "pistol_rounds",
+## "rifle_rounds"): rocks as have/max, guns as rounds in the mag / reserve.
+func hud_label(what: String) -> String:
+	var gun := _gun_for_hud(what)
+	if gun == &"":
+		return "%d/%d" % [rocks, int(combat.tuning.rocks_max)]
+	return "%d/%d" % [mag_of(gun), reserve_of(gun)]
+
+
+func hud_empty(what: String) -> bool:
+	var gun := _gun_for_hud(what)
+	if gun == &"":
+		return rocks <= 0
+	return mag_of(gun) + reserve_of(gun) <= 0
+
+
+func _gun_for_hud(what: String) -> StringName:
+	match what:
+		"ammo":
+			return FLARE_PISTOL
+		"pistol_rounds":
+			return GunDB.PISTOL
+		"rifle_rounds":
+			return GunDB.RIFLE
+	return &""
+
+
 ## Hotbar hook: put this item in your hand. Returns false (and leaves your
 ## hands empty) for things you can't hold as a weapon.
 func equip(item_id: StringName) -> bool:
@@ -127,6 +238,7 @@ func equip(item_id: StringName) -> bool:
 	if not known:
 		item_id = &""
 	if item_id != equipped:
+		_cancel_reload()
 		equipped = item_id
 		_apply_equipped()
 		equipped_changed.emit(item_id)
@@ -160,6 +272,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		throw_rock()
 	elif event.is_action_pressed(&"axe_swing"):
 		swing_axe()
+	elif event.is_action_pressed(&"reload"):
+		reload()
 	elif event is InputEventKey and event.pressed and not event.echo and not InputMap.has_action(&"hotbar_1"):
 		var slot := SLOT_KEYS.find((event as InputEventKey).physical_keycode)
 		if slot >= 0:
@@ -171,6 +285,18 @@ func _physics_process(_delta: float) -> void:
 	if aiming and GunDB.is_gun(equipped) and GunDB.SPECS[equipped].auto and not _forced_aim \
 			and Input.is_action_pressed(&"attack") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		fire_gun()
+	if reloading:
+		if player.climbing:
+			_cancel_reload()
+		else:
+			if not _mag_in_played and combat.time >= _reload_start + (_reload_end - _reload_start) * 0.75:
+				_mag_in_played = true
+				CombatSfx.play(self, &"mag_in", _hand_pos(), -5.0)
+			if combat.time >= _reload_end:
+				_finish_reload()
+	elif _auto_reload_at >= 0.0 and combat.time >= _auto_reload_at:
+		_auto_reload_at = -1.0
+		reload()
 	if _strike_at >= 0.0 and combat.time >= _strike_at:
 		_strike_at = -1.0
 		_strike()
@@ -179,6 +305,7 @@ func _physics_process(_delta: float) -> void:
 func _process(delta: float) -> void:
 	if player == null:
 		return
+	_settle_kick(delta)
 	var want := GunDB.is_gun(equipped) and is_planted() and player.input_enabled \
 		and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_action_pressed(&"aim")
 	set_aiming(want or (aiming and _forced_aim))
@@ -200,6 +327,11 @@ func _process(delta: float) -> void:
 		if aiming:
 			wielder.face(-cam.global_basis.z)
 	_crosshair.aim = aiming
+	if GunDB.is_gun(equipped):
+		_crosshair.set_ammo(mag_of(equipped), reserve_of(equipped))
+	else:
+		_crosshair.set_ammo(-1, 0)
+	_crosshair.reload = reload_progress()
 
 
 
@@ -297,6 +429,7 @@ func _pick_up_gun(inv: Node, gun: StringName, count: int) -> bool:
 	if int(inv.add_to(0, gun, 1)) <= 0:
 		_flash.call("No room for the %s" % _spec_name(gun).to_lower(), Color("f2c14e"))
 		return false
+	_mags.erase(gun)  # a fresh gun comes with a full magazine
 	var belted := _belt_it(inv, gun)
 	var ammo_id := GunDB.ammo_of(gun)
 	inv.add_to(0, ammo_id, mini(rounds, _ammo_cap(gun)))
@@ -322,21 +455,30 @@ func _belt_it(inv: Node, item_id: StringName) -> bool:
 
 ## Hitscan flare pistol, along the crosshair. Returns true if it hit a rival.
 func fire_gun() -> bool:
-	if not GunDB.is_gun(equipped) or combat.time < _gun_ready_at:
+	if not GunDB.is_gun(equipped) or combat.time < _gun_ready_at or reloading:
 		return false
 	var spec: Dictionary = GunDB.SPECS[equipped]
 	var ammo_id: StringName = spec.ammo
 	if not is_planted():
 		_flash.call("You need both feet down to aim: stand on a ledge or the ground", Color("f2c14e"))
 		return false
-	if _carried(ammo_id) <= 0:
+	if mag_of(equipped) <= 0:
 		_gun_ready_at = combat.time + 0.4
-		if combat.time >= _hint_at:
-			_hint_at = combat.time + 1.5
-			_flash.call("Out of %s" % str(ItemDB.info(ammo_id).get("name", ammo_id)).to_lower(), Color("f2c14e"))
-		CombatSfx.play(self, &"clink", _hand_pos(), -14.0, 1.8)
+		if reserve_of(equipped) > 0:
+			reload()  # empty mag: reload by itself
+		else:
+			if combat.time >= _hint_at:
+				_hint_at = combat.time + 1.5
+				_flash.call("Out of %s" % str(ItemDB.info(ammo_id).get("name", ammo_id)).to_lower(), Color("f2c14e"))
+			var audio := get_node_or_null(^"/root/Audio")
+			if audio != null and audio.has_method(&"gun_dry"):
+				audio.call(&"gun_dry", _hand_pos())
+			else:
+				CombatSfx.play(self, &"clink", _hand_pos(), -14.0, 1.8)
 		return false
-	_use_one(ammo_id)
+	_mags[equipped] = mag_of(equipped) - 1
+	if mag_of(equipped) <= 0 and reserve_of(equipped) > 0:
+		_auto_reload_at = combat.time + combat.tuning.auto_reload_delay
 	var tune: Tuning = combat.tuning
 	_gun_ready_at = combat.time + float(tune.get(str(spec.cooldown)))
 	var shot_range := float(tune.get(str(spec.range)))
@@ -352,39 +494,67 @@ func fire_gun() -> bool:
 	var wall := player.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1))
 	if not wall.is_empty():
 		to = wall["position"]
-	# The rival whose body is nearest the shot line, within reach of it.
+	# The rival nearest the shot line. A body is a capsule from the knees to the
+	# top of the head, so head, chest and leg shots all count.
 	var target: Climber = null
 	var best := tune.gun_hit_radius
+	var head_shot := false
+	var reach := from.distance_to(to) + 0.6
 	for c in combat.climbers():
 		if c == climber:
 			continue
-		var p := Combat.body_pos(c)
-		var along := (p - from).dot(dir)
-		if along <= 0.0 or along > from.distance_to(to) + 0.3:
-			continue
-		var off := p.distance_to(from + dir * along)
+		var centre := Combat.body_pos(c)
+		var pts := Geometry3D.get_closest_points_between_segments(from, from + dir * reach, centre + Vector3.DOWN * BODY_BELOW, centre + Vector3.UP * BODY_ABOVE)
+		var off := pts[0].distance_to(pts[1])
 		if off <= best:
 			best = off
 			target = c
+			to = pts[1]
+			head_shot = pts[1].y > centre.y + HEAD_ABOVE
 	var hit := false
+	last_shot_head = head_shot
 	if target != null:
-		to = Combat.body_pos(target)
-		hit = combat.hit(target, spec.kind, muzzle, climber)
-	CombatSfx.play(self, spec.sound, muzzle, -3.0)
+		hit = combat.hit(target, spec.kind, muzzle, climber, tune.headshot_mult if head_shot else 1.0)
+		if hit and head_shot:
+			headshots += 1
+	# Pistol and rifle shots are recorded by the Audio autoload (it hooks `fired`);
+	# only the flare pistol still uses the synthesized sound.
+	if equipped == GunDB.FLARE_PISTOL or get_node_or_null(^"/root/Audio") == null:
+		CombatSfx.play(self, spec.sound, muzzle, -3.0)
 	if feel != null:
 		feel.shake(tune.hit_shake * 0.3 * float(spec.kick))
-		feel.burst(muzzle, Color("ffb347"), 6)
+		feel.muzzle_flash(muzzle, dir, equipped == RIFLE_ID)
+		if target == null and not wall.is_empty():
+			feel.impact(to, wall["normal"])
+	wielder.recoil()
 	_kick_camera(tune.gun_kick * float(spec.kick))
 	fired.emit(muzzle, to, hit)
 	return hit
 
 
-## The camera jumps up a little with each shot.
+## The camera jumps up (and a hair sideways) with each shot, then settles back.
 func _kick_camera(amount: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	var rig := cam.get_parent() as CameraRig if cam != null else null
-	if rig != null:
-		rig.pitch = minf(rig.pitch + amount, rig.max_pitch)
+	if rig == null:
+		return
+	var up := minf(amount, rig.max_pitch - rig.pitch)
+	rig.pitch += up
+	_kick_pitch += up
+	rig.yaw += randf_range(-0.25, 0.25) * amount
+
+
+func _settle_kick(delta: float) -> void:
+	if _kick_pitch <= 0.0001:
+		_kick_pitch = 0.0
+		return
+	var cam := get_viewport().get_camera_3d()
+	var rig := cam.get_parent() as CameraRig if cam != null else null
+	if rig == null:
+		return
+	var back := _kick_pitch * (1.0 - exp(-combat.tuning.gun_recoil_recovery * delta))
+	rig.pitch -= back
+	_kick_pitch -= back
 
 
 ## From the camera through the middle of the screen (the crosshair). Uses the
@@ -467,6 +637,21 @@ class Crosshair:
 				queue_redraw()
 	var _marker := 0.0
 	var _heavy := false
+	## Rounds in the mag and in reserve for the gun in your hand (-1 = no gun).
+	var mag := -1
+	var reserve := 0
+	## 0..1 while reloading, -1 otherwise.
+	var reload := -1.0:
+		set(v):
+			if not is_equal_approx(v, reload):
+				reload = v
+				queue_redraw()
+
+	func set_ammo(m: int, r: int) -> void:
+		if m != mag or r != reserve:
+			mag = m
+			reserve = r
+			queue_redraw()
 
 	func show_marker(heavy: bool) -> void:
 		_marker = 0.22
@@ -478,6 +663,29 @@ class Crosshair:
 			_marker -= delta
 			queue_redraw()
 
+	## Rounds in the mag (left) and in reserve (right) under the crosshair, and a
+	## bar that fills while you reload.
+	func _draw_ammo(c: Vector2) -> void:
+		if mag < 0:
+			return
+		var font := ThemeDB.fallback_font
+		var low := mag <= 0
+		var col := Color("ff6b3d") if low else Color("fff3e0")
+		var y := c.y + 62.0
+		var left := str(mag)
+		var wl := font.get_string_size(left, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+		draw_string_outline(font, Vector2(c.x - 14.0 - wl, y), left, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 6, Color(0, 0, 0, 0.6))
+		draw_string(font, Vector2(c.x - 14.0 - wl, y), left, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, col)
+		var right := str(reserve)
+		draw_string_outline(font, Vector2(c.x + 14.0, y), right, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color(0, 0, 0, 0.6))
+		draw_string(font, Vector2(c.x + 14.0, y), right, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("fff3e0", 0.75))
+		draw_line(c + Vector2(0, y - c.y - 20.0), c + Vector2(0, y - c.y + 2.0), Color(1, 1, 1, 0.35), 2.0)
+		if reload >= 0.0:
+			var w := 110.0
+			var top := c + Vector2(-w * 0.5, 78.0)
+			draw_rect(Rect2(top - Vector2(2, 2), Vector2(w + 4, 10)), Color(0, 0, 0, 0.55))
+			draw_rect(Rect2(top, Vector2(w * reload, 6)), Color("f2c14e"))
+
 	func _draw() -> void:
 		var c := size * 0.5
 		if _marker > 0.0:
@@ -488,6 +696,7 @@ class Crosshair:
 				var n := d.normalized()
 				draw_line(c + n * (9.0 + grow), c + n * (19.0 + grow), Color(0, 0, 0, col.a * 0.5), 5.0, true)
 				draw_line(c + n * (9.0 + grow), c + n * (19.0 + grow), col, 3.0, true)
+		_draw_ammo(c)
 		if not aim:
 			return
 		var col := Color("fff3e0")

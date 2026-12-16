@@ -110,6 +110,25 @@ of the start wall, the Practice Slab and the Red Spire. None at the Extraction T
   muzzle sparks, a tracer, synthesized shot sounds and the usual hit marker. They only work from
   a planted stance (ground, ledges): on the wall you still have the axe and rocks (option B).
   The flare pistol is the same system with flares as ammo.
+- **Hit registration**: a bullet hits the climber whose body is nearest the crosshair line, where
+  the body is a capsule from the knees to the top of the head (`gun_hit_radius`), so head, chest
+  and legs all count. A head hit does `headshot_mult` times the damage (orange hit marker). Bullets
+  have only their own fire rate: they do **not** use the per-target `hit_cooldown_sec` that slow
+  hits (rocks, the axe) share. That cooldown used to swallow about two of every three shots.
+  The fall and landing grace periods still protect a climber who just fell.
+- **Gun feel**: muzzle flash (light, flame ball, sparks), the rig's own `Pistol_Shoot` clip kicks
+  the arms, the camera jumps up and a hair sideways with each shot and settles back
+  (`gun_kick`, `gun_recoil_recovery`), a fading tracer, dust, sparks, a ricochet whine and a
+  bullet hole that fades on rock, and shots with a crack, a thump and a canyon echo (synthesized).
+  No gun SFX/VFX packs on the Godot Asset Store are CC0/MIT and fit, so all of it is built in code.
+- **Magazines and reloading**: every gun has a magazine you shoot from (pistol 12, rifle 30, flare
+  gun 2: `*_mag_size`). The hotbar slot and a readout under the crosshair show **rounds in the
+  mag / rounds in reserve** (e.g. 30 | 120). **R** (rebindable, "Reload") moves reserve rounds
+  into the mag, taking `*_reload_sec` with the rig's reload clip, a mag-out and mag-in click and a
+  bar under the crosshair; you can't fire meanwhile, and switching guns or climbing cancels it. An
+  empty mag reloads by itself after `auto_reload_delay` (or when you pull the trigger); with no
+  reserve left it just clicks. Ammo pickups add to the reserve (up to `*_ammo_max`). A new gun
+  comes with a full mag. Restart-run moved to `/` so R is free.
 - **Finding guns**: guns and ammo boxes lie at the foot of the lowest walls (a light beam marks
   them), pistols and rifles in turn (`combat_world.gd` `_scatter_pickups`). The first pistol or
   rifle brings `*_ammo_per_pickup` rounds, more pickups and ammo boxes add rounds up to

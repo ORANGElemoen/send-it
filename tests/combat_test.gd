@@ -158,7 +158,8 @@ func _run() -> void:
 	_check(_pc.equipped == &"flare_pistol" and _pc.wielder.holding == AxeWielder.PISTOL and not _pc.wielder.axe.visible,
 		"picking its belt slot puts the flare pistol in your hand")
 	_pc.use_equipped()
-	_check(_pc.ammo == per * 2, "left click without aiming doesn't fire")
+	var flare_mag := int(_combat.tuning.flare_mag_size)
+	_check(_pc.mag_of(&"flare_pistol") == flare_mag, "left click without aiming doesn't fire")
 	_pc.set_aiming(true, true)
 	await _aim_camera_at(main, Combat.body_pos(_rival))
 	_check(_pc.aiming and _pc._crosshair.aim, "right click aims: the crosshair shows")
@@ -166,7 +167,7 @@ func _run() -> void:
 	_pc.use_equipped()
 	_check(marks.size() == 2, "the flare hit shows a hit marker too")
 	_check(_rival.grip < 70.0, "aim on a rival and left click: the flare hits and drains grip (%.0f)" % _rival.grip)
-	_check(_pc.ammo == per * 2 - 1, "a shot uses one flare (%d left)" % _pc.ammo)
+	_check(_pc.mag_of(&"flare_pistol") == flare_mag - 1 and _pc.ammo == per * 2, "a shot comes out of the flare gun's mag (%d in the mag, %d spare)" % [_pc.mag_of(&"flare_pistol"), _pc.ammo])
 	_pc.set_aiming(false, true)
 	await _frames(5)
 	_check(not _pc._crosshair.aim, "let go of right click: the crosshair goes")
@@ -204,7 +205,8 @@ func _run() -> void:
 	var pistol_slot := _belt_slot(inv, &"pistol")
 	var rifle_slot := _belt_slot(inv, &"rifle")
 	_check(pistol_slot > 0 and rifle_slot > 0 and pistol_slot != rifle_slot, "both guns sit on the belt (slots %d, %d)" % [pistol_slot + 1, rifle_slot + 1])
-	_check(_pc.hud_max("pistol_rounds") == int(_combat.tuning.pistol_ammo_max) and _pc.hud_max("rifle_rounds") == int(_combat.tuning.rifle_ammo_max), "the hotbar knows each gun's ammo limit")
+	_check(_pc.hud_label("pistol_rounds") == "%d/%d" % [int(_combat.tuning.pistol_mag_size), pistol_n * 3] and _pc.hud_label("rifle_rounds") == "%d/%d" % [int(_combat.tuning.rifle_mag_size), rifle_n],
+		"the hotbar shows rounds in the mag / reserve (%s, %s)" % [_pc.hud_label("pistol_rounds"), _pc.hud_label("rifle_rounds")])
 
 	# Aim and shoot a rival hanging on the wall from the ground.
 	_put(_bot.body.global_position * Vector3(1, 0, 1) + Vector3(0, 0.05, 4.0))
@@ -213,16 +215,42 @@ func _run() -> void:
 	inv.select_slot(pistol_slot)
 	_check(_pc.equipped == &"pistol" and _pc.wielder.holding == &"pistol" and _pc.wielder.guns[&"pistol"].visible and not _pc.wielder.guns[&"rifle"].visible,
 		"the pistol is in your hand, the rifle isn't")
-	var rounds := _pc.pistol_rounds
+	var rounds := _pc.mag_of(&"pistol")
 	_pc.use_equipped()
-	_check(_pc.pistol_rounds == rounds, "left click without aiming doesn't fire")
+	_check(_pc.mag_of(&"pistol") == rounds, "left click without aiming doesn't fire")
 	_pc.set_aiming(true, true)
 	await _aim_camera_at(main, Combat.body_pos(_rival))
 	var marks_before := marks.size()
 	_pc.use_equipped()
-	_check(_rival.grip < 100.0 - _combat.tuning.pistol_grip_damage + 1.0 and _pc.pistol_rounds == rounds - 1,
-		"the pistol hits for %d grip and uses a round (%.0f, %d left)" % [_combat.tuning.pistol_grip_damage, _rival.grip, _pc.pistol_rounds])
+	_check(_rival.grip < 100.0 - _combat.tuning.pistol_grip_damage + 1.0 and _pc.mag_of(&"pistol") == rounds - 1,
+		"the pistol hits for %d grip and uses a round from the mag (%.0f, %d left)" % [_combat.tuning.pistol_grip_damage, _rival.grip, _pc.mag_of(&"pistol")])
 	_check(marks.size() == marks_before + 1, "a gun hit shows the hit marker")
+	# Hit registration: every bullet counts, not one a second; head and legs count too.
+	var step := int(Engine.physics_ticks_per_second * (_combat.tuning.pistol_cooldown_sec + 0.05))
+	await _frames(step)
+	_rival.grip = 100.0
+	var shots_hit := 0
+	for i in 3:
+		var before := _rival.grip
+		_pc.fire_gun()
+		if _rival.grip < before:
+			shots_hit += 1
+		await _frames(step)
+		_rival.grip = 100.0
+	_check(shots_hit == 3, "3 pistol shots in a row all register (%d of 3)" % shots_hit)
+	var legs := Combat.body_pos(_rival) + Vector3.DOWN * 0.55
+	await _aim_camera_at(main, legs)
+	var before_legs := _rival.grip
+	_pc.fire_gun()
+	_check(_rival.grip < before_legs and not _pc.last_shot_head, "a shot at the legs hits and isn't a headshot (%.0f)" % _rival.grip)
+	await _frames(step)
+	_rival.grip = 100.0
+	await _aim_camera_at(main, Combat.body_pos(_rival) + Vector3.UP * 0.5)
+	var heads := _pc.headshots
+	_pc.fire_gun()
+	_check(_pc.last_shot_head and _pc.headshots == heads + 1, "a shot at the head is a headshot")
+	_check(absf((100.0 - _rival.grip) - _combat.tuning.pistol_grip_damage * _combat.tuning.headshot_mult) < 2.0, "a headshot does %.1fx damage (%.0f)" % [_combat.tuning.headshot_mult, 100.0 - _rival.grip])
+	await _aim_camera_at(main, Combat.body_pos(_rival))
 	_pc.set_aiming(false, true)
 	await _frames(150)
 	_rival.grip = 100.0
@@ -230,18 +258,68 @@ func _run() -> void:
 	_check(_pc.wielder.holding == &"rifle" and _pc.wielder.guns[&"rifle"].visible, "the rifle is in your hand")
 	_pc.set_aiming(true, true)
 	await _aim_camera_at(main, Combat.body_pos(_rival))
-	var rifle_rounds := _pc.rifle_rounds
+	var rifle_rounds := _pc.mag_of(&"rifle")
+	var rifle_hits := 0
 	for i in 3:
+		var before_r := _rival.grip
 		_pc.fire_gun()
+		if _rival.grip < before_r:
+			rifle_hits += 1
 		await _frames(int(Engine.physics_ticks_per_second * (_combat.tuning.rifle_cooldown_sec + 0.05)))
-	_check(_pc.rifle_rounds == rifle_rounds - 3, "the rifle fires a round per shot (%d left)" % _pc.rifle_rounds)
-	_check(_rival.grip < 100.0, "rifle shots drain grip too (%.0f)" % _rival.grip)
+	_check(_pc.mag_of(&"rifle") == rifle_rounds - 3 and _pc.rifle_rounds == rifle_n, "the rifle fires a round per shot from the mag (%d left, %d spare)" % [_pc.mag_of(&"rifle"), _pc.rifle_rounds])
+	_check(rifle_hits == 3, "all 3 rifle shots register, not one in a few (%d of 3, grip %.0f)" % [rifle_hits, _rival.grip])
 	_pc.fire_gun()
 	_pc.fire_gun()
-	_check(_pc.rifle_rounds == rifle_rounds - 4, "the rifle's fire rate is limited (%d left)" % _pc.rifle_rounds)
+	_check(_pc.mag_of(&"rifle") == rifle_rounds - 4, "the rifle's fire rate is limited (%d left)" % _pc.mag_of(&"rifle"))
+	_rival.grip = 100.0
 	await _frames(150)
+
+	# Reloading: R moves rounds from the reserve into the mag, which takes a moment.
+	var rsec := float(_combat.tuning.rifle_reload_sec)
+	var wait := int(Engine.physics_ticks_per_second * (rsec + 0.15))
+	_pc._mags[&"rifle"] = 5
+	var spare := _pc.rifle_rounds
+	var loaded: Array[StringName] = []
+	_pc.reloaded.connect(func(g: StringName) -> void: loaded.append(g))
+	_check(_pc.reload() and _pc.reloading, "R starts a reload")
+	_check(not _pc.reload(), "you can't start a second reload")
+	await _frames(int(Engine.physics_ticks_per_second * rsec * 0.4))
+	_check(_pc.reload_progress() > 0.2 and _pc.reload_progress() < 0.8, "a reload bar fills while it runs (%.2f)" % _pc.reload_progress())
+	var spent := _pc.mag_of(&"rifle")
+	_pc.fire_gun()
+	_check(_pc.mag_of(&"rifle") == spent and _pc.rifle_rounds == spare, "you can't fire mid-reload")
+	await _frames(wait)
+	var want := int(_combat.tuning.rifle_mag_size)
+	_check(not _pc.reloading and _pc.mag_of(&"rifle") == want and _pc.rifle_rounds == spare - (want - 5) and loaded == [&"rifle"],
+		"the reload fills the mag from the reserve (mag %d, spare %d of %d)" % [_pc.mag_of(&"rifle"), _pc.rifle_rounds, spare])
+	_check(not _pc.reload(), "a full mag doesn't reload")
+	_pc._mags[&"rifle"] = want - 2
+	var spare_now := _pc.rifle_rounds
+	_pc.reload()
+	await _frames(wait)
+	_check(_pc.mag_of(&"rifle") == want and _pc.rifle_rounds == spare_now - 2, "a part-empty mag only takes what it needs (spare %d)" % _pc.rifle_rounds)
+	# An empty mag reloads by itself.
+	inv.add_to(0, &"rifle_ammo", 40)
+	_rival.grip = 100.0
+	_pc._mags[&"rifle"] = 1
+	await _frames(int(Engine.physics_ticks_per_second * 0.3))
+	_pc.fire_gun()
+	await _frames(int(Engine.physics_ticks_per_second * (_combat.tuning.auto_reload_delay + 0.3)))
+	_check(_pc.reloading, "an empty mag starts reloading by itself")
+	await _frames(wait)
+	_check(not _pc.reloading and _pc.mag_of(&"rifle") == want, "the auto-reload finishes (%d)" % _pc.mag_of(&"rifle"))
+	_rival.grip = 100.0
+	# Switching away cancels it.
+	_pc._mags[&"rifle"] = 3
+	_pc.reload()
+	inv.select_slot(0)
+	_check(not _pc.reloading and _pc.mag_of(&"rifle") == 3, "putting the gun away cancels the reload")
+	inv.select_slot(rifle_slot)
+	# No spare rounds: an empty mag clicks and nothing happens.
 	inv.remove_from(0, &"rifle_ammo", 999)
-	_check(_pc.rifle_rounds == 0 and not _pc.fire_gun(), "out of rounds: the rifle clicks and doesn't fire")
+	_pc._mags[&"rifle"] = 0
+	await _frames(60)
+	_check(_pc.rifle_rounds == 0 and not _pc.fire_gun() and not _pc.reloading and not _pc.reload(), "out of rounds: the rifle clicks and doesn't fire or reload")
 	_pc.set_aiming(false, true)
 	inv.select_slot(0)
 	await _frames(30)
