@@ -113,7 +113,7 @@ Players can fight, ambush, steal, sabotage, bluff and ally, but climbing must no
   Rocks are ground pickups thrown with F (on a wall you can break one off). The flare pistol is a
   pickup (more pickups add flares); right mouse aims with a crosshair, left click fires, planted
   stance only. Real guns from the Quaternius pack: a pistol and an automatic rifle with their own
-  ammo, found as pickups at the lowest walls, planted stance only. Hits show a hit marker, a tick and a damage number, never hit/miss text. An AI rival
+  ammo, found as pickups at the lowest walls, planted stance only. Guns have magazines (mag / reserve on the hotbar, R reloads, auto-reload when empty). Hits show a hit marker, a tick and a damage number, never hit/miss text. An AI rival
   waits at each wall except the extraction, races you up it and throws telegraphed rocks.
 - [Suggestion] Fairness rules for later PvP: no instant kills on a wall, sabotage only on gear
   (ropes, anchors) with a visible warning, and a grace window after a fall.

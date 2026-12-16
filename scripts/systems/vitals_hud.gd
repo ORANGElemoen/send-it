@@ -420,11 +420,13 @@ class HudView extends Control:
 		var empty := false
 		# Rocks and flares: the live count from combat.
 		if pc != null and info.has("hud_count"):
-			var have := int(pc.get(str(info.hud_count)))
-			var most := int(pc.hud_max(str(info.hud_count))) if pc.has_method("hud_max") \
-				else int(Vitals.tuning.rocks_max if info.hud_count == "rocks" else Vitals.tuning.gun_ammo)
-			label = "%d/%d" % [have, most]
-			empty = have <= 0
+			if pc.has_method("hud_label"):
+				label = pc.hud_label(str(info.hud_count))  # guns: mag / reserve
+				empty = pc.hud_empty(str(info.hud_count))
+			else:
+				var have := int(pc.get(str(info.hud_count)))
+				label = "%d/%d" % [have, int(Vitals.tuning.rocks_max if info.hud_count == "rocks" else Vitals.tuning.gun_ammo)]
+				empty = have <= 0
 		draw_texture_rect(UiStyle.item_icon(d.id), r.grow(-11), false, Color(1, 1, 1, 0.35 if empty else 1.0))
 		if label != "":
 			UiStyle.text(self, Vector2(r.position.x + 4, r.end.y - 5), label, 12,

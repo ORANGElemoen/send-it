@@ -144,8 +144,22 @@ extends Resource
 @export_range(0, 30, 1) var gun_ammo: float = 12.0
 ## Flares that come with each flare pistol you pick up.
 @export_range(1, 12, 1) var flares_per_pistol: float = 3.0
-## How close to the crosshair line a rival's body must be for a flare to hit (m).
-@export_range(0.1, 1.5, 0.05) var gun_hit_radius: float = 0.6
+## How close to the crosshair line a rival's body (a capsule, head to knees) must be for a shot to hit (m).
+@export_range(0.1, 1.5, 0.05) var gun_hit_radius: float = 0.4
+## Magazines: rounds a full mag holds, and how long a reload takes. The rest of
+## your ammo (the number on the right of the hotbar) is the reserve.
+@export_range(1, 30, 1) var pistol_mag_size: float = 12.0
+@export_range(1, 60, 1) var rifle_mag_size: float = 30.0
+@export_range(1, 6, 1) var flare_mag_size: float = 2.0
+@export_range(0.3, 5, 0.1) var pistol_reload_sec: float = 1.3
+@export_range(0.3, 5, 0.1) var rifle_reload_sec: float = 2.1
+@export_range(0.3, 5, 0.1) var flare_reload_sec: float = 1.6
+## An empty mag starts reloading by itself after this long (if you have rounds left).
+@export_range(0, 2, 0.05) var auto_reload_delay: float = 0.3
+## A shot that lands on the head does this many times the damage.
+@export_range(1, 3, 0.05) var headshot_mult: float = 1.5
+## Camera jump per shot settles back at this speed (per second).
+@export_range(2, 30, 0.5) var gun_recoil_recovery: float = 10.0
 ## Ground guns (pistol, rifle): hitscan along the crosshair, planted stance only.
 @export_range(0, 100, 1) var pistol_grip_damage: float = 30.0
 @export_range(0, 100, 1) var rifle_grip_damage: float = 22.0

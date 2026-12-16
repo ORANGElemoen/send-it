@@ -111,6 +111,24 @@ func swing(speed: float) -> float:
 	return (CLIP_IMPACT - CLIP_FROM) / speed
 
 
+## The gun kicks: the rig's own shoot clip on the aiming bones.
+func recoil() -> void:
+	if _layer != null:
+		_layer.play(&"Pistol_Shoot", ActionLayer.AIM_BONES, 3.0, 0.0, -1.0, 0.02)
+
+
+## The reload animation (the rig's own clip), stretched to take `seconds`.
+func reload(seconds: float) -> void:
+	if _layer != null:
+		var len := _layer.clip_length(&"Pistol_Reload")
+		_layer.play(&"Pistol_Reload", ActionLayer.UPPER_BODY, len / maxf(seconds, 0.1) if len > 0.0 else 1.0, 0.0, -1.0, 0.1)
+
+
+func stop_reload() -> void:
+	if _layer != null and _layer.is_playing():
+		_layer.stop()
+
+
 ## Raises or lowers the pistol into the aiming pose.
 func set_aiming(on: bool) -> void:
 	if _layer == null:

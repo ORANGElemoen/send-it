@@ -22,6 +22,8 @@ const MIN_FALL_FOR_GRACE := 1.0
 var time := 0.0
 ## Who landed (or tried) the latest hit, if known: lets the HUD show your hit markers.
 var last_attacker: Climber
+## Grip the latest hit took (after any bonus), for the damage number.
+var last_damage := 0.0
 
 var _climbers: Array[Climber] = []
 var _grace_until: Dictionary[Climber, float] = {}
@@ -63,18 +65,25 @@ static func can_see(node: Node3D, from: Vector3, to: Vector3) -> bool:
 
 
 ## "" when the climber can be hit right now, else why not.
-func protected_reason(c: Climber) -> String:
+func protected_reason(c: Climber, kind: StringName = &"") -> String:
 	if in_grace(c):
 		return "grace"
 	if c.mantling or not c.active and not c.player.is_on_floor():
 		return "falling"
-	if time < float(_hit_until.get(c, 0.0)):
+	# Bullets have their own fire rate; only slow hits (rocks, the axe) share a
+	# per-target cooldown. It used to block most gun hits.
+	if not is_bullet(kind) and time < float(_hit_until.get(c, 0.0)):
 		return "cooldown"
 	return ""
 
 
 func in_grace(c: Climber) -> bool:
 	return time < float(_grace_until.get(c, 0.0))
+
+
+## Shots from a gun (the flare pistol, pistol and rifle).
+static func is_bullet(kind: StringName) -> bool:
+	return kind == GUN or kind == PISTOL or kind == RIFLE
 
 
 ## Grip lost to one hit of this kind.
@@ -94,11 +103,14 @@ func damage_for(kind: StringName) -> float:
 ## Applies a hit coming from `from`. Returns false if fairness rules blocked it.
 func hit(c: Climber, kind: StringName, from: Vector3, by: Climber = null, damage_scale := 1.0) -> bool:
 	last_attacker = by
-	var why := protected_reason(c)
+	last_damage = 0.0
+	var why := protected_reason(c, kind)
 	if why != "":
 		hit_blocked.emit(c, why)
 		return false
-	_hit_until[c] = time + tuning.hit_cooldown_sec
+	if not is_bullet(kind):
+		_hit_until[c] = time + tuning.hit_cooldown_sec
+	last_damage = damage_for(kind) * damage_scale
 	if not c.active:
 		c.player.stagger(body_pos(c) - from)
 		hit_landed.emit(c, kind, false)

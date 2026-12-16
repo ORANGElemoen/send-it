@@ -78,6 +78,68 @@ func flash(model: Node3D) -> void:
 			g.material_overlay = null
 
 
+## A quick flash of light and flame at the muzzle.
+func muzzle_flash(where: Vector3, dir: Vector3, big: bool) -> void:
+	var flash_node := Node3D.new()
+	get_tree().root.add_child(flash_node)
+	flash_node.global_position = where
+	var light := OmniLight3D.new()
+	light.light_color = Color("ffb04a")
+	light.light_energy = 4.0 if big else 3.0
+	light.omni_range = 5.0
+	light.shadow_enabled = false
+	flash_node.add_child(light)
+	var ball := MeshInstance3D.new()
+	var sph := SphereMesh.new()
+	sph.radius = 0.07 if big else 0.09
+	sph.height = sph.radius * 2.0
+	ball.mesh = sph
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("ffd27a")
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ball.material_override = mat
+	ball.scale = Vector3(1, 1, 2.6)
+	flash_node.add_child(ball)
+	if dir.length() > 0.01:
+		var up := Vector3.UP if absf(dir.normalized().y) < 0.99 else Vector3.FORWARD
+		flash_node.look_at(where + dir, up)
+		ball.position = Vector3(0, 0, -0.07)
+	burst(where, Color("ffb347"), 5)
+	var tw := flash_node.create_tween()
+	tw.tween_property(light, "light_energy", 0.0, 0.06)
+	tw.parallel().tween_property(ball, "scale", Vector3(0.2, 0.2, 0.2), 0.06)
+	tw.tween_callback(flash_node.queue_free)
+
+
+## A bullet hit rock: dust and sparks, a ricochet, and a bullet hole that fades.
+func impact(where: Vector3, normal: Vector3) -> void:
+	burst(where + normal * 0.05, DUST, 8)
+	burst(where + normal * 0.05, SPARK, 5)
+	CombatSfx.play(self, &"ricochet", where, -4.0)
+	var hole := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = 0.07
+	disc.bottom_radius = 0.07
+	disc.height = 0.004
+	hole.mesh = disc
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.08, 0.05, 0.04)
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	hole.material_override = mat
+	get_tree().root.add_child(hole)
+	hole.global_position = where + normal * 0.006
+	if normal.length() > 0.01:
+		# The disc's up axis lines up with the surface normal.
+		var n := normal.normalized()
+		var tangent := n.cross(Vector3.UP if absf(n.y) < 0.99 else Vector3.RIGHT).normalized()
+		hole.global_basis = Basis(tangent, n, tangent.cross(n))
+	var tw := hole.create_tween()
+	tw.tween_interval(5.0)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 1.5)
+	tw.tween_callback(hole.queue_free)
+
+
 ## A number or word that pops up and floats away.
 func pop_text(where: Vector3, text: String, col: Color) -> void:
 	var label := Label3D.new()
