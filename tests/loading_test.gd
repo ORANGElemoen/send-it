@@ -169,6 +169,8 @@ func _test_no_falling(loading: Node) -> void:
 		var pl := current_scene.get("player") as Node3D
 		_check(lowest > -1.0, "trip %d: the player never dropped below the floor (lowest %.2f)" % [trip + 1, lowest])
 		_check(pl.is_on_floor(), "trip %d: the player is standing on the ground" % [trip + 1])
+		var terrain := current_scene.get_node("Terrain") as WorldTerrain
+		_check(terrain.collision_verified, "trip %d: the terrain's own ground collision was found under the start (else the old floor stays)" % [trip + 1])
 		loading.go("res://scenes/base_camp.tscn")
 		while loading.active:
 			await physics_frame

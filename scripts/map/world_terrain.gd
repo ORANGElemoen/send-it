@@ -217,6 +217,7 @@ func trail_points(index: int, steps := 24) -> PackedVector2Array:
 ## Builds the whole world. With yielding = true (behind a loading screen) it waits a
 ## frame between slices and reports progress; otherwise it finishes at once.
 func build(yielding: bool = false) -> void:
+	collision_verified = false
 	for child in get_children():
 		child.queue_free()
 	_setup_noise()
@@ -250,11 +251,16 @@ func build(yielding: bool = false) -> void:
 	_built = true
 	var ground := get_node_or_null(ground_path) as Node3D
 	if yielding and ground != null:
-		# Keep the old floor under the player until the new ground is really solid.
-		await _wait_for_solid_ground(ground)
-	if ground != null:
-		ground.visible = false  # the terrain is the floor now
-		ground.position.y = -300.0  # and its endless plane mustn't cap the caves' dark pitches
+		# Keep the old floor under the player until a ray proves the new ground is solid.
+		# Never swap on a timeout: if it takes long, the loading screen lifts after a while
+		# (so you are not stuck) and the old floor simply stays until the proof arrives.
+		if await _wait_for_solid_ground(ground, 480):
+			_retire_old_floor(ground)
+		else:
+			_watch_for_solid_ground(ground)
+	elif ground != null:
+		_retire_old_floor(ground)
+		collision_verified = true
 	print_verbose("WorldTerrain: heights %d ms, meshes %d ms, forest %d ms (%d trees)" % [t1 - t0, t2 - t1, Time.get_ticks_msec() - t2, forest.tree_count])
 	building = false
 	if yielding:
@@ -262,25 +268,112 @@ func build(yielding: bool = false) -> void:
 	built.emit()
 
 
-## Waits (up to ~2 s) until a ray down at the player hits the terrain, not the old floor.
-func _wait_for_solid_ground(ground: Node3D) -> void:
-	var skip: Array[RID] = []
-	for n in ground.find_children("*", "CollisionObject3D", true, false):
-		skip.append((n as CollisionObject3D).get_rid())
-	if ground is CollisionObject3D:
-		skip.append((ground as CollisionObject3D).get_rid())
-	var at := Vector3(-1.5, 0.0, 5.0)
+## True once a ray has found this terrain's own collision at the start.
+var collision_verified := false
+
+
+func _retire_old_floor(ground: Node3D) -> void:
+	ground.visible = false  # the terrain is the floor now
+	ground.position.y = -300.0  # and its endless plane mustn't cap the caves' dark pitches
+	collision_verified = true
+
+
+func _spawn_xz() -> Vector2:
 	var player := get_parent().get_node_or_null(^"Player") as Node3D if get_parent() != null else null
 	if player != null:
-		at = player.global_position
-	for i in 240:
-		var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 40, 0), at + Vector3(0, -40, 0))
-		q.collision_mask = 1
-		q.exclude = skip
-		if not get_world_3d().direct_space_state.intersect_ray(q).is_empty():
-			return
+		return Vector2(player.global_position.x, player.global_position.z)
+	return Vector2(-1.5, 5.0)
+
+
+## Casts down onto this terrain's own ground chunks at a point (not the old floor,
+## trees or props). Returns the collider, or null.
+func _ground_hit(xz: Vector2) -> Node:
+	var h := height_at(xz.x, xz.y)
+	var q := PhysicsRayQueryParameters3D.create(Vector3(xz.x, h + 30.0, xz.y), Vector3(xz.x, h - 30.0, xz.y))
+	q.collision_mask = 1
+	# The old floor is level with the start clearing: leave it out, or it hides the proof.
+	var skip: Array[RID] = []
+	var ground := get_node_or_null(ground_path) as Node3D
+	if ground != null:
+		for n in ground.find_children("*", "CollisionObject3D", true, false):
+			skip.append((n as CollisionObject3D).get_rid())
+	q.exclude = skip
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return null
+	var c := hit["collider"] as Node
+	if c != null and c.get_parent() == self and String(c.name).begins_with("Collision_"):
+		return c
+	return null
+
+
+## Waits for up to `max_ticks` physics frames until the ground chunk at the player is
+## really there. Returns true when it is. Reports what it sees if it takes long.
+func _wait_for_solid_ground(_ground: Node3D, max_ticks: int) -> bool:
+	var xz := _spawn_xz()
+	for i in max_ticks:
+		if _ground_hit(xz) != null:
+			return true
+		if i == 90:
+			_report_ground_problem(xz, "no ground yet after %d physics frames, rebuilding that chunk's collision" % i)
+			_rebuild_collision_at(xz)
 		await get_tree().physics_frame
-	push_warning("WorldTerrain: ground collision not found at the start, hiding the old floor anyway")
+	_report_ground_problem(xz, "still no ground after %d physics frames, keeping the old floor" % max_ticks)
+	return false
+
+
+## Keeps looking (twice a second) and retires the old floor the moment the proof arrives.
+func _watch_for_solid_ground(ground: Node3D) -> void:
+	var xz := _spawn_xz()
+	var n := 0
+	while is_inside_tree() and not collision_verified:
+		for i in 60:
+			await get_tree().physics_frame
+		if not is_inside_tree():
+			return
+		if _ground_hit(xz) != null:
+			_retire_old_floor(ground)
+			return
+		n += 1
+		if n % 4 == 0:
+			_rebuild_collision_at(xz)
+		if n % 20 == 1:
+			_report_ground_problem(xz, "still waiting for ground collision")
+
+
+func _chunk_at(xz: Vector2) -> Vector2i:
+	var gx := int((xz.x - (CENTER.x - SIZE * 0.5)) / CELL / CHUNK)
+	var gz := int((xz.y - (CENTER.y - SIZE * 0.5)) / CELL / CHUNK)
+	return Vector2i(clampi(gx, 0, CELLS / CHUNK - 1), clampi(gz, 0, CELLS / CHUNK - 1))
+
+
+## Throws away and recreates the collision of the chunk at a point and its neighbours.
+func _rebuild_collision_at(xz: Vector2) -> void:
+	var c := _chunk_at(xz)
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var cx := c.x + dx
+			var cz := c.y + dz
+			if cx < 0 or cz < 0 or cx >= CELLS / CHUNK or cz >= CELLS / CHUNK:
+				continue
+			var old := get_node_or_null("Collision_%d_%d" % [cx, cz])
+			if old != null:
+				old.free()
+			_add_collision(cx, cz, _chunk_arrays(cx, cz, 1)[1])
+
+
+func _report_ground_problem(xz: Vector2, what: String) -> void:
+	var c := _chunk_at(xz)
+	var body := get_node_or_null("Collision_%d_%d" % [c.x, c.y]) as StaticBody3D
+	var info := "WorldTerrain: %s | os=%s %s physics=%s tick=%d paused=%s at=%s h=%.2f chunk=%s body=%s" % [
+		what, OS.get_name(), Engine.get_version_info().string,
+		ProjectSettings.get_setting("physics/3d/physics_engine", "default"),
+		Engine.physics_ticks_per_second, get_tree().paused, xz, height_at(xz.x, xz.y), c,
+		"none" if body == null else "in_tree=%s layer=%d shapes=%d" % [body.is_inside_tree(), body.collision_layer, body.get_child_count()]]
+	if body != null and body.get_child_count() > 0:
+		var sh := (body.get_child(0) as CollisionShape3D).shape as ConcavePolygonShape3D
+		info += " faces=%d" % (sh.get_faces().size() if sh != null else -1)
+	push_warning(info)
 
 
 func _setup_noise() -> void:
@@ -575,16 +668,21 @@ func _build_chunk(cx: int, cz: int, mat: Material) -> void:
 		add_child(lo)
 	add_child(mi)
 	if not Engine.is_editor_hint():
-		var body := StaticBody3D.new()
-		body.collision_layer = 1 | EDGE_LAYER
-		var shape := CollisionShape3D.new()
-		var tri := ConcavePolygonShape3D.new()
-		# Triangles are wound clockwise from above (Godot's front faces).
-		tri.set_faces(faces)
-		tri.backface_collision = true
-		shape.shape = tri
-		body.add_child(shape)
-		add_child(body)
+		_add_collision(cx, cz, faces)
+
+
+func _add_collision(cx: int, cz: int, faces: PackedVector3Array) -> void:
+	var body := StaticBody3D.new()
+	body.name = "Collision_%d_%d" % [cx, cz]
+	body.collision_layer = 1 | EDGE_LAYER
+	var shape := CollisionShape3D.new()
+	var tri := ConcavePolygonShape3D.new()
+	# Triangles are wound clockwise from above (Godot's front faces).
+	tri.set_faces(faces)
+	tri.backface_collision = true
+	shape.shape = tri
+	body.add_child(shape)
+	add_child(body)
 
 
 func _build_caves() -> void:
