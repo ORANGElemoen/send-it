@@ -90,6 +90,8 @@ var _pending_pickup := -1
 var _tick := 0.0
 var _wallet_ready := false
 var _voice_at := -9.0
+var _quest_seen: Dictionary = {}
+var _dice_gen := 0
 
 
 func _ready() -> void:
@@ -452,10 +454,16 @@ func _connect_services() -> void:
 		var s: int = quests.state(id)
 		if s == quests.State.DONE:
 			play_sfx(&"extraction_route_complete", -4.0, 0.5)
-		elif s == quests.State.ACTIVE:
-			_play_stream(UiSfx.stream(&"quest_accept"), -6.0)
-		elif s == quests.State.READY:
-			_play_stream(UiSfx.stream(&"quest_ready"), -5.0))
+		else:
+			# quest_changed also fires for progress ticks: chime only on a new state.
+			var before: int = int(_quest_seen.get(id, -1))
+			_quest_seen[id] = s
+			if s == before:
+				return
+			if s == quests.State.ACTIVE and before != quests.State.READY:
+				_play_stream(UiSfx.stream(&"quest_accept"), -6.0)
+			elif s == quests.State.READY:
+				_play_stream(UiSfx.stream(&"quest_ready"), -5.0))
 	quests.quest_abandoned.connect(func(_id: StringName) -> void:
 		play_sfx(&"ui_deny", -2.0, 0.2))
 	get_node(^"/root/Learning").learned.connect(func(_id: StringName) -> void:
@@ -528,12 +536,8 @@ func _hook_climber(c: Climber) -> void:
 	c.grabbed.connect(func(_limb: int, _h: Hold) -> void:
 		play_sfx(&"climbing_hand_grip_rock", 0.0, 0.12))
 	c.slipped.connect(func() -> void: play_sfx(&"climbing_slip_rock", 0.0, 0.3))
-	c.piton_placed.connect(func(pos: Vector3) -> void: play_sfx_at(&"climbing_iceaxe_impact_rock", pos, 0.0))
-	c.piton_recovered.connect(func(pos: Vector3) -> void: play_sfx_at(&"inventory_equip_gear", pos, -2.0))
+	# Climber plays its own piton place/recover/catch sounds; only failures were silent.
 	c.piton_failed.connect(func(_reason: String) -> void: play_sfx(&"ui_deny", -6.0, 0.3))
-	c.piton_caught.connect(func(pos: Vector3) -> void:
-		play_sfx_at(&"climbing_iceaxe_impact_rock", pos, 2.0)
-		play_sfx(&"climbing_rope_tension", 0.0, 0.5))
 	c.loot_picked.connect(func(_n: String, _w: float, value: int) -> void:
 		_queue_pickup(value >= RARE_VALUE))
 
@@ -558,9 +562,12 @@ func _on_dialogue_acted(action: String, result: String) -> void:
 	if action.begins_with("bet:") and not result.begins_with("You can't"):
 		_play_stream(UiSfx.stream(&"dice"), -4.0)
 		var outcome := &"win" if " win " in result else (&"" if "tie" in result else &"lose")
+		_dice_gen += 1
+		var gen := _dice_gen
 		if outcome != &"":
 			get_tree().create_timer(0.7).timeout.connect(func() -> void:
-				_play_stream(UiSfx.stream(outcome), -6.0))
+				if gen == _dice_gen:
+					_play_stream(UiSfx.stream(outcome), -6.0))
 	elif CampDialogue.is_failure(result):
 		play_sfx(&"ui_deny", -4.0, 0.2)
 

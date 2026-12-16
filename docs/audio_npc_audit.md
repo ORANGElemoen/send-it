@@ -9,7 +9,7 @@ wind bed, birds, extraction beacon/success, elimination, music by situation.
 
 ## Gaps found (this PR fixes the first block)
 Fixed in PR 1:
-- Pitons: placing, recovering, a failed placement and a catch all made no sound. The catalog even had an unused `climbing_iceaxe_impact_rock`.
+- Pitons: a failed placement was silent (placing, recovering and catching already had sound).
 - Dropping an item or your whole pack on death made no sound.
 - Quests: accepting and "ready to hand in" were silent (only "done" played).
 - NPCs: no voice at all. Base Camp NPCs, world traders and campers now murmur at a pitch per person (synthesized, nothing to license).
