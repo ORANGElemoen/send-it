@@ -116,6 +116,14 @@ const SFX := {
 	&"ui_deny": ["res://assets/third_party/sonniss_gdc2026/ui_deny.wav"],
 	&"ui_ting_coins": ["res://assets/third_party/sonniss_gdc2026/ui_ting_coins.wav"],
 	&"axe_swing_metal_hit": ["res://assets/third_party/sonniss_gdc2026/axe_swing_metal_hit.wav"],
+	&"player_cloth": ["res://assets/third_party/sonniss_gdc2026/cloth_1.wav", "res://assets/third_party/sonniss_gdc2026/cloth_2.wav"],
+	&"player_pad_land": ["res://assets/third_party/sonniss_gdc2026/cloth_pat.wav"],
+	&"item_velcro": ["res://assets/third_party/sonniss_gdc2026/velcro_rip.wav"],
+	&"headlamp_switch": ["res://assets/third_party/sonniss_gdc2026/switch_click.wav"],
+	&"page_turn": ["res://assets/third_party/sonniss_gdc2026/page_turn_1.wav", "res://assets/third_party/sonniss_gdc2026/page_turn_2.wav"],
+	&"inventory_close": ["res://assets/third_party/sonniss_gdc2026/bag_close.wav"],
+	&"camp_fire": ["res://assets/third_party/sonniss_gdc2026/campfire_loop.wav"],
+	&"tent_cot_rest": ["res://assets/third_party/sonniss_gdc2026/cot_creak.wav"],
 }
 
 ## Soundtrack, named for where each plays.
