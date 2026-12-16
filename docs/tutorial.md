@@ -17,7 +17,7 @@ place names: the props show what each spot is for, and one card on the left says
 | 5 | Climb to the top | same (grip ring explained) | standing on top |
 | 6 | Your belt | ramp down to the range | pressed a belt key or the wheel (slot 1 is always the ice axe; 2 and 3 use chalk and bandage) |
 | 7 | Ice axe | training dummy | axe hit the dummy (left click or V) |
-| 8 | Throw a rock | rocks to pick up on the range floor | rock hit the dummy (F or G) |
+| 8 | Throw a rock | rocks to pick up on the range floor | a rock leaves your hand (F or G), hit or miss |
 | 9 | Flare pistol | glowing flare pistol to pick up on the range | flare hit the dummy (hold right click to aim, left click to fire) |
 | 10 | Your pack | anywhere | opened the inventory |
 | 11 | Ride to Base Camp | Dusty's van | pressed E at the van |
@@ -27,7 +27,8 @@ place names: the props show what each spot is for, and one card on the left says
 - Walking ahead ticks off what you passed (over the log: steps 1-3; on the wall: 4; on top or
   down the ramp: 5), so nobody gets stuck.
 - The card is a tip: turning tips off in Settings hides it (steps still tick along).
-- Hold Enter (`skip_tutorial`, rebindable) for one second to skip straight to Base Camp.
+- **N** (`tutorial_next`) skips the current step; hold **Enter** (`skip_tutorial`, rebindable) for
+  one second to skip straight to Base Camp. Both are printed on the card.
 - No expedition starts here and there are no rivals, so nothing can cost you your pack.
 
 ## Code
@@ -48,4 +49,5 @@ place names: the props show what each spot is for, and one card on the left says
 
 - Rocks and the flare pistol are not in your kit any more (combat controls rework): they are
   `WeaponPickup`s on the range floor (`ROCK_SPOTS`, `FLARE_PISTOL_SPOT` in the builder) that come
-  back after a while, added by `TutorialCombat` like the canyon's.
+  back after 8 s (so a miss never leaves you stuck), added by `TutorialCombat` like the canyon's.
+  The rocks have a warm light so they are easy to spot.

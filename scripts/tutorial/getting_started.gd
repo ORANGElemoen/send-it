@@ -32,6 +32,8 @@ var _fade: ColorRect
 var _sprint_t := 0.0
 var _jumped := false
 var _belt_used := false
+var _rock_thrown := false
+var _last_rocks := 0
 var _opened_pack := false
 var _skip_t := 0.0
 
@@ -76,9 +78,11 @@ func _process(delta: float) -> void:
 	var near_van := _near_van()
 	hud.set_prompt("%s  Ride to Base Camp" % _key(&"interact") if near_van and not player.climbing else "")
 	# Hold to skip.
-	var holding := InputMap.has_action(&"skip_tutorial") and Input.is_action_pressed(&"skip_tutorial")
+	# The action, or the Enter keys themselves in case it was rebound away.
+	var holding := (InputMap.has_action(&"skip_tutorial") and Input.is_action_pressed(&"skip_tutorial")) \
+		or Input.is_physical_key_pressed(KEY_ENTER) or Input.is_physical_key_pressed(KEY_KP_ENTER)
 	_skip_t = _skip_t + delta if holding else 0.0
-	hud.set_skip(clampf(_skip_t / SKIP_HOLD_SEC, 0.0, 1.0), _key(&"skip_tutorial"))
+	hud.set_skip(clampf(_skip_t / SKIP_HOLD_SEC, 0.0, 1.0), _key(&"skip_tutorial"), _key(&"tutorial_next"))
 	if _skip_t >= SKIP_HOLD_SEC:
 		skip()
 
@@ -91,7 +95,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	for action: StringName in [&"hotbar_1", &"hotbar_2", &"hotbar_3", &"hotbar_4", &"hotbar_5", &"hotbar_next", &"hotbar_prev"]:
 		if event.is_action_pressed(action):
 			_belt_used = true
-	if event.is_action_pressed(&"interact") and _near_van() and not player.climbing:
+	if event.is_action_pressed(&"tutorial_next"):
+		skip_step()
+	elif event.is_action_pressed(&"interact") and _near_van() and not player.climbing:
 		ride_to_base_camp()
 	elif event.is_action_pressed(&"restart"):
 		get_tree().reload_current_scene()
@@ -121,6 +127,14 @@ func skip() -> void:
 	ride_to_base_camp()
 
 
+## N: give up on this step and show the next one (the van is the last).
+func skip_step() -> void:
+	if leaving or step >= Step.VAN:
+		return
+	hud.flash("Skipped", UiStyle.CREAM)
+	_advance_to(step + 1)
+
+
 func step_count() -> int:
 	return Step.size()
 
@@ -133,6 +147,11 @@ func _track(delta: float) -> void:
 		_sprint_t += delta
 	if InventoryScreen.any_open:
 		_opened_pack = true
+	# A rock leaving your hand counts as throwing it, hit or miss.
+	var rocks := combat_world.player_combat.rocks
+	if rocks < _last_rocks:
+		_rock_thrown = true
+	_last_rocks = rocks
 
 
 func _done(s: int) -> bool:
@@ -153,7 +172,7 @@ func _done(s: int) -> bool:
 		Step.AXE:
 			return dummy.hits.get(Combat.AXE, 0) > 0
 		Step.ROCK:
-			return dummy.hits.get(Combat.ROCK, 0) > 0
+			return _rock_thrown or dummy.hits.get(Combat.ROCK, 0) > 0
 		Step.FLARE:
 			return dummy.hits.get(Combat.GUN, 0) > 0
 		Step.PACK:
@@ -219,7 +238,7 @@ func _step_info(s: int) -> Array:
 			return ["Ice axe", "Walk up to the training dummy and click to swing your ice axe (%s works too). On a wall, a hit drains the other climber's grip." % _key(&"axe_swing"),
 				_caps([&"attack", &"axe_swing"] as Array[StringName])]
 		Step.ROCK:
-			return ["Throw a rock", ("Rocks aren't in your kit, you find them. Walk over the rocks on the floor to pick them up, "
+			return ["Throw a rock", ("Rocks aren't in your kit, you find them. Walk over the glowing rocks on the floor to pick them up, "
 				+ "then press %s to throw one at the dummy. You can throw while climbing too.") % _key(&"throw_rock"),
 				PackedStringArray(_keys(&"throw_rock"))]
 		Step.FLARE:

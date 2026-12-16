@@ -163,6 +163,36 @@ func _run() -> void:
 	await _frames(30)
 	_check(_scene_is("res://scenes/getting_started.tscn") and not paused, "Replay Tutorial opens Getting Started, unpaused")
 
+	# N skips one step at a time, up to the van.
+	_gs = current_scene
+	var next := InputEventAction.new()
+	next.action = &"tutorial_next"
+	next.pressed = true
+	_check(_gs.step == 0, "a replayed tutorial starts at step 1")
+	_gs._unhandled_input(next)
+	await _until(func() -> bool: return _gs.step == 1, 60)
+	_check(_gs.step == 1, "N skips to the next step")
+	for i in 12:
+		_gs._unhandled_input(next)
+		await _frames(2)
+	await _until(func() -> bool: return _gs.step == _gs.Step.VAN, 60)
+	_check(_gs.step == _gs.Step.VAN, "N stops at the van step (step %d)" % _gs.step)
+	_gs._unhandled_input(next)
+	await _frames(5)
+	_check(_gs.step == _gs.Step.VAN and _scene_is("res://scenes/getting_started.tscn"), "N at the van does nothing")
+
+	# A missed rock still counts: pick one up and throw it at the wall.
+	_gs.step = _gs.Step.ROCK
+	var pc2: PlayerCombat = _gs.combat_world.player_combat
+	var p2: Player = _gs.player
+	p2.teleport(TrailheadBuilder.ROCK_SPOTS[0] + Vector3(0, 0.05, 0))
+	await _frames(10)
+	_check(pc2.rocks > 0, "rocks are picked up in a replayed tutorial")
+	_gs._rock_thrown = false
+	_check(pc2.throw_rock() != null, "threw a rock at nothing")
+	await _until(func() -> bool: return _gs._done(_gs.Step.ROCK), 120)
+	_check(_gs._done(_gs.Step.ROCK), "a thrown rock completes the rock step even if it misses")
+
 	# Holding Enter skips the tutorial.
 	TutorialProgress.set_done(false)
 	change_scene_to_file("res://scenes/getting_started.tscn")
