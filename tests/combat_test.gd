@@ -137,7 +137,10 @@ func _run() -> void:
 	spot.set_physics_process(true)
 	_put(spot.global_position)
 	await _frames(15)
-	_check(_pc.rocks == 1 and inv.count_in(0, &"rocks") == 1, "walking over a rock picks it up into the pack (%d)" % _pc.rocks)
+	_check(_pc.rocks == 0 and spot.visible, "walking over a rock does nothing: you have to press E")
+	spot.interact_tap(null, null)
+	await _frames(2)
+	_check(_pc.rocks == 1 and inv.count_in(0, &"rocks") == 1, "pressing E on a rock picks it up into the pack (%d)" % _pc.rocks)
 	_check(not spot.visible, "the picked-up rock is gone from the ground (it comes back later)")
 	spot.set_physics_process(false)
 
@@ -147,6 +150,8 @@ func _run() -> void:
 	gun.set_physics_process(true)
 	_put(gun.global_position)
 	await _frames(15)
+	gun.interact_tap(null, null)
+	await _frames(2)
 	gun.set_physics_process(false)
 	var gun_slot := -1
 	for i in 5:
@@ -157,6 +162,8 @@ func _run() -> void:
 	gun.set_physics_process(true)
 	_put(gun.global_position)
 	await _frames(15)
+	gun.interact_tap(null, null)
+	await _frames(2)
 	gun.set_physics_process(false)
 	_check(_pc.ammo == per * 2 and inv.count_of(&"flare_pistol") == 1, "another flare pistol just adds flares (%d)" % _pc.ammo)
 
@@ -449,6 +456,8 @@ func _walk_over(spot: WeaponPickup) -> void:
 	spot.set_physics_process(true)
 	_put(spot.global_position)
 	await _frames(15)
+	spot.interact_tap(null, null)
+	await _frames(2)
 	spot.set_physics_process(false)
 
 

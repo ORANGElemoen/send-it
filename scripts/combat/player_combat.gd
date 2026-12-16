@@ -6,7 +6,7 @@ extends Node
 ##   left click fires. Both feet must be planted. Each pistol you pick up
 ##   brings a few flares; picking up another when you have one only adds flares.
 ## - Rocks: F throws one. On a wall you can always break one off the rock; on
-##   the ground you need rocks you've picked up (walk over them), which sit in
+##   the ground you need rocks you've picked up (press E on them), which sit in
 ##   your pack. On the wall, throwing or swinging costs a bit of grip.
 ## Rocks and flares are real inventory items, so they go home with you.
 ##

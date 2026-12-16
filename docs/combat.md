@@ -94,7 +94,7 @@ of the start wall, the Practice Slab and the Red Spire. None at the Extraction T
   step in (`axe_lunge`), and only rivals within `axe_arc_deg` get hit. On the wall a miss bites
   the rock: sparks and a clink.
 - **Rocks are pickups**: loose rocks lie at the foot of every wall (`weapon_pickup.gd`, spawned
-  by `combat_world.gd`). Walk over one to put it in your pack (stacks to `rocks_max`); they come
+  by `combat_world.gd`). Press E on one to put it in your pack (stacks to `rocks_max`); they come
   back after `rock_respawn_sec`. F throws one. On the ground you need a rock in your pack; on a
   wall you can always break one off the rock face.
 - **Flare pistol is a pickup** (`flare_pistol_model.gd`): two lie near the start walls,

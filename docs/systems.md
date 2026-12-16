@@ -44,7 +44,7 @@ Three containers:
 - **Drag and drop** any item between belt, pack, pouch and stash (`Inventory.move_to_slot`). On the
   belt it lands in the slot you drop it on; dropping on a full slot swaps them.
 - **Drop** an item (button, or drag it out of the window): it lies at your feet as a 3D pickup
-  (`ItemPickup`, no floating name). Walk over it to take it; you have to step away from your own drop
+  (`ItemPickup`, no floating name). Press E on it to take it (walking over does nothing)
   first. Rivals or other players can `take()` it.
 - **Use** shows what happened ("Bandage  Patched up: +25 health") or why nothing did ("Already at full
   health", "Stamina is already full", "Chalk only helps on the wall"). Signal `Inventory.use_feedback`.

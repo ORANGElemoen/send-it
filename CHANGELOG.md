@@ -1,5 +1,11 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: press E to pick things up, real backpack (same PR branch)
+- Nothing is picked up by walking over it any more. `Interactor` (`scripts/systems/interactor.gd`, added by `Expedition.attach` and Base Camp) shows "E  Pick up ..." for the nearest interactable (group `interactables`: dropped items, rocks, guns, the backpack) and runs its `interact_tap` / `interact_hold`.
+- The death bag is now the Saraskau hiking backpack (CC0, `assets/props/camping/`, recoloured teal, orange and yellow). E opens it as a panel in place of the stash column of the inventory screen (`InventoryScreen.open_container`): right-click an item (short load bar), left-click for Take / To belt / To pouch / To pack / Take some, or drag. Hold E (outside or inside the panel) takes everything that fits (`Inventory.receive`: weapons to the belt, the rest to the pack). What doesn't fit stays in the bag; an empty bag disappears.
+- The panel takes any `{id, count}` list, so chests can reuse it later.
+- Tests: new `tests/interact_test.gd`; `inventory_test`, `loop_test`, `tutorial_test`, `combat_test` now press E. Tutorial text says "press E".
+
 ## 16 Dec 2026: roaming traders on the open map
 - Five traders and four resting climbers now stand in camps across the 1 km map (valley, Lower Shelf, Middle Terraces, High Camp). E talks: traders open a sell window, campers give tips. Prompt line on the HUD (`Hud.world_prompt`).
 - Traders buy from your pack for Loose Bolts at 60% of value (+5/10/15% per level up, +20% for what they collect). The cash lands **in the pack**, so going down drops it with everything else; the new "Tuck Bolts in pouch" button (`Inventory.secure_bolts`) moves it to the safe chalk pouch. Extracting pays out pack cash and pouch cash to the wallet.
