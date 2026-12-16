@@ -34,6 +34,10 @@ var _buttons: HBoxContainer
 var _selected := Vector2i(-1, -1)  # (container, slot)
 var _hold: UseHold
 var _menu: Control  # the left-click item menu (and its click catcher), or null
+var _feet_icon: TextureRect
+var _feet_name: Label
+var _feet_text: Label
+var _feet_button: Button
 var _loading := false  # a right-click move is "loading"
 # An open backpack/chest: its stacks ({id, count}) are shown instead of the stash.
 var _ext: Array = []
@@ -207,6 +211,7 @@ func _build() -> void:
 	_section(left, Inventory.BELT, 5)
 	_section(left, Inventory.PACK, 6)
 	_section(left, Inventory.POUCH, 2)
+	_build_feet(left)
 
 	var sep := ColorRect.new()
 	sep.color = UiStyle.LINE
@@ -272,6 +277,58 @@ func _build() -> void:
 	row.add_child(_buttons)
 
 
+## The worn shoes: one row under the pouch.
+func _build_feet(parent: Control) -> void:
+	var row := PanelContainer.new()
+	row.add_theme_stylebox_override("panel", UiStyle.panel(Color(1, 1, 1, 0.05), 10))
+	parent.add_child(row)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	row.add_child(h)
+	_feet_icon = _icon("ui_backpack", 44)
+	h.add_child(_feet_icon)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(v)
+	_feet_name = _label("", 15, UiStyle.CREAM)
+	v.add_child(_feet_name)
+	_feet_text = _label("", 12, UiStyle.MUTED)
+	_feet_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_feet_text.custom_minimum_size = Vector2(230, 0)
+	v.add_child(_feet_text)
+	_feet_button = Button.new()
+	_feet_button.text = "Take off"
+	_feet_button.focus_mode = Control.FOCUS_NONE
+	_feet_button.pressed.connect(_take_off)
+	h.add_child(_feet_button)
+
+
+func _refresh_feet() -> void:
+	if _feet_name == null:
+		return
+	var id := Inventory.shoes
+	_feet_icon.texture = UiStyle.item_icon(id) if id != &"" else UiStyle.icon("ui_backpack")
+	_feet_icon.modulate.a = 1.0 if id != &"" else 0.25
+	_feet_name.text = "FEET   %s" % (ItemDB.display_name(id) if id != &"" else "bare")
+	_feet_text.text = shoe_summary(id) if id != &"" else "Right-click a pair of shoes to wear them. You keep them if you go down."
+	_feet_button.visible = id != &""
+
+
+## "+1 grip ring, 14% faster" for a pair of shoes.
+static func shoe_summary(id: StringName) -> String:
+	var st := ItemDB.shoe(id)
+	var parts: Array[String] = []
+	if st.has("grip"):
+		parts.append("+%s grip ring%s" % [String.num(float(st.grip), 1).trim_suffix(".0"), "" if float(st.grip) == 1.0 else "s"])
+	if st.has("speed"):
+		parts.append("%d%% faster" % roundi(float(st.speed) * 100.0))
+	if st.has("stamina"):
+		parts.append("%d%% more stamina" % roundi(float(st.stamina) * 100.0))
+	if st.has("carry"):
+		parts.append("%d%% more carrying" % roundi(float(st.carry) * 100.0))
+	return ", ".join(parts)
+
+
 func _section(parent: Control, c: int, columns: int, scroll := false) -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 8)
@@ -324,14 +381,17 @@ func _refresh() -> void:
 		for i in Inventory.capacity(c):
 			var s: Dictionary = list[i] if i < list.size() else {}
 			_grids[c].add_child(_slot(c, i, s, away and c == Inventory.STASH))
+	_refresh_feet()
 	_refresh_detail()
 
 
 func _head_info(c: int) -> String:
 	match c:
 		Inventory.PACK:
-			return "%d/%d   %.1f kg on you   grip drain +%d%%" % [Inventory.used_slots(c), Inventory.capacity(c),
-				Inventory.carried_weight(), roundi(Inventory.carried_weight() * Inventory.tuning.weight_drain_per_kg * 100.0)]
+			var felt := Vitals.felt_weight()
+			return "%d/%d   %.1f kg on you (heavy at %.0f)   grip drain +%d%%" % [Inventory.used_slots(c), Inventory.capacity(c),
+				Inventory.carried_weight(), Vitals.heavy_limit_kg(),
+				roundi(felt * Inventory.tuning.weight_drain_per_kg * 100.0)]
 		Inventory.POUCH:
 			return "never lost"
 		Inventory.BELT:
@@ -569,6 +629,10 @@ func quick_move_slot(c: int, i: int, tile: SlotButton = null) -> void:
 	if _loading:
 		return
 	_close_menu()
+	# Shoes: right-click puts them on (the pair you wear goes back where they came from).
+	if _is_shoe_at(c, i):
+		_wear(c, i)
+		return
 	var to := Inventory.quick_target(c, i)
 	if to < 0:
 		_on_use_feedback(_why_stuck(c, i), false)
@@ -595,6 +659,29 @@ func quick_move_slot(c: int, i: int, tile: SlotButton = null) -> void:
 	_selected = Vector2i(-1, -1)
 	Inventory.quick_move(c, i)
 	_on_use_feedback("Moved to %s" % Inventory.NAMES[to], true)
+	_refresh()
+
+
+func _is_shoe_at(c: int, i: int) -> bool:
+	var list := Inventory.slots(c)
+	return i < list.size() and not (list[i] as Dictionary).is_empty() and ItemDB.is_shoe(list[i].id)
+
+
+func _wear(c: int, i: int) -> void:
+	var id: StringName = Inventory.slots(c)[i].id
+	_selected = Vector2i(-1, -1)
+	if Inventory.wear_from(c, i):
+		_on_use_feedback("Wearing %s" % ItemDB.display_name(id), true)
+	else:
+		_on_use_feedback(_why_stuck(c, i), false)
+	_refresh()
+
+
+func _take_off() -> void:
+	if Inventory.take_off_shoes():
+		_on_use_feedback("Shoes off", true)
+	else:
+		_on_use_feedback("No room for them in your pack", false)
 	_refresh()
 
 
@@ -662,6 +749,10 @@ func _fill_menu(box: VBoxContainer, c: int, i: int, s: Dictionary, splitting: bo
 			_menu_button(box, "Use", func() -> void:
 				_close_menu()
 				Inventory.use_slot(c, i))
+		if ItemDB.is_shoe(s.id):
+			_menu_button(box, "Wear", func() -> void:
+				_close_menu()
+				_wear(c, i), locked)
 		for to: int in [Inventory.BELT, Inventory.POUCH, Inventory.PACK, Inventory.STASH]:
 			if to == c:
 				continue
@@ -760,6 +851,8 @@ func _refresh_detail() -> void:
 	var slot := _selected.y
 	if str(info.get("use", "")) != "" and (c != Inventory.STASH or Inventory.stash_reachable()):
 		_button("Use", func() -> void: Inventory.use_slot(c, slot))
+	if ItemDB.is_shoe(s.id):
+		_button("Wear", _wear.bind(c, slot), c == Inventory.STASH and not Inventory.stash_reachable())
 	for to: int in [Inventory.BELT, Inventory.PACK, Inventory.POUCH, Inventory.STASH]:
 		if to == c:
 			continue
