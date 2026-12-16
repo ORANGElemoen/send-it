@@ -18,6 +18,9 @@ extends Node
 ## Hooks for other scripts:
 ##   Audio.play_sfx(&"loot_pickup_common")        a sound id from audio_catalog.gd
 ##   Audio.play_sfx_at(&"combat_player_hit", pos) positional
+##   Audio.gun_shot(&"pistol", muzzle)            recorded shot (&"pistol" or &"rifle")
+##   Audio.bullet_impact(where, on_player)        a bullet landing
+##   Audio.gun_dry(where)                         empty gun click
 ##   Audio.set_music_override(&"menu")            force a track (clear_music_override() to release)
 ##   Audio.set_volume(&"Music", 0.5)              0..1, saved
 
@@ -37,13 +40,16 @@ const EXTRACTION_RANGE := 30.0
 const RIVAL_RANGE := 45.0
 const CAMP_RANGE := 40.0
 const RARE_VALUE := 150
+## Past this distance from the camera a shot uses its distant version (m).
+const FAR_SHOT_M := 35.0
 
 ## Per-sound loudness trims (dB). Anything not listed plays at 0.
 const TRIM := {
 	&"footsteps_sand": -8.0, &"footsteps_rock": -8.0, &"sprint_sand": -8.0,
 	&"jump_land_sand": -4.0, &"climbing_hand_grip_rock": -6.0, &"climbing_chalk_apply": -3.0,
 	&"climbing_pull_up": -3.0, &"climbing_rope_tension": -6.0, &"combat_player_hit": -2.0,
-	&"environment_desert_birds": -8.0,
+	&"environment_desert_birds": -8.0, &"player_cloth": -10.0, &"player_pad_land": -2.0,
+	&"headlamp_switch": -4.0, &"page_turn": -5.0, &"inventory_close": -4.0, &"camp_fire": -6.0,
 }
 
 var _music_a: AudioStreamPlayer
@@ -61,6 +67,7 @@ var _camp_nodes: Array[Node3D] = []
 
 var _pool: Array[AudioStreamPlayer] = []
 var _cache: Dictionary = {}
+var _gulp_wav: AudioStreamWAV
 var _last_played: Dictionary = {}
 var _last_variant: Dictionary = {}
 
@@ -69,6 +76,9 @@ var _climber: Climber
 var _bots: Array[RivalBot] = []
 var _step_dist := 0.0
 var _was_inventory := false
+var _was_map := false
+var _was_leaping := false
+var _was_crouching := false
 var _beacon_done := false
 var _pending_pickup := -1
 var _tick := 0.0
@@ -199,6 +209,37 @@ func play_sfx(id: StringName, volume_db := 0.0, min_gap := 0.05, pitch_jitter :=
 	p.play()
 
 
+## A ready-made stream on the SFX bus, for the sounds that have no file.
+func _play_stream(stream: AudioStream, volume_db := 0.0, pitch := 1.0) -> void:
+	var p := _free_player()
+	p.stream = stream
+	p.volume_db = volume_db
+	p.pitch_scale = pitch
+	p.play()
+
+
+## Three swallows, synthesized: each a short tone that bends upwards.
+func _gulp() -> AudioStreamWAV:
+	if _gulp_wav != null:
+		return _gulp_wav
+	var rate := 22050
+	var data := PackedByteArray()
+	data.resize(int(rate * 0.75) * 2)
+	for n in 3:
+		var phase := 0.0
+		var length := int(rate * 0.11)
+		for i in length:
+			var t := float(i) / length
+			phase += TAU * lerpf(180.0, 520.0, t * t) / rate
+			var v := sin(phase) * sin(PI * t) * 0.6
+			data.encode_s16((int(rate * 0.24) * n + i) * 2, int(v * 32767.0))
+	_gulp_wav = AudioStreamWAV.new()
+	_gulp_wav.format = AudioStreamWAV.FORMAT_16_BITS
+	_gulp_wav.mix_rate = rate
+	_gulp_wav.data = data
+	return _gulp_wav
+
+
 func play_sfx_at(id: StringName, where: Vector3, volume_db := 0.0) -> void:
 	var s := _load_one(id)
 	if s == null or not is_inside_tree():
@@ -220,6 +261,36 @@ func _free_player() -> AudioStreamPlayer:
 		if not p.playing:
 			return p
 	return _pool[0]  # all busy: steal the oldest slot
+
+
+# --- Guns --------------------------------------------------------------------
+
+## A recorded shot at the muzzle: close, or the distant version far from the camera.
+func gun_shot(gun: StringName, muzzle: Vector3) -> void:
+	var cam := get_viewport().get_camera_3d()
+	var far := cam != null and cam.global_position.distance_to(muzzle) > FAR_SHOT_M
+	var id := StringName("%s_shot%s" % [gun, "_far" if far else ""])
+	play_sfx_at(id, muzzle, 6.0 if far else 0.0)
+
+
+func bullet_impact(where: Vector3, on_player: bool) -> void:
+	play_sfx_at(&"bullet_hit_body" if on_player else &"bullet_hit_rock", where, -2.0)
+
+
+func gun_dry(where: Vector3) -> void:
+	play_sfx_at(&"gun_dry_click", where, -4.0)
+
+
+## PlayerCombat.fired covers every gun; the flare pistol keeps its own pop.
+func _on_gun_fired(from: Vector3, to: Vector3, hit: bool, combat_node: PlayerCombat) -> void:
+	var gun := combat_node.equipped
+	if gun != GunDB.PISTOL and gun != GunDB.RIFLE:
+		return
+	gun_shot(gun, from)
+	var reach := float(combat_node.combat.tuning.get(str(GunDB.SPECS[gun].range)))
+	# A miss that stopped short of the gun's range stopped on rock.
+	if hit or from.distance_to(to) < reach - 2.0:
+		bullet_impact(to, hit)
 
 
 # --- Soundtrack --------------------------------------------------------------
@@ -331,7 +402,22 @@ func _connect_services() -> void:
 		_queue_pickup(false))
 	inventory.item_used.connect(func(id: StringName) -> void:
 		if id == &"chalk":
-			play_sfx(&"climbing_chalk_apply", 0.0, 0.3))
+			play_sfx(&"climbing_chalk_apply", 0.0, 0.3)
+		elif id == &"bandage" or id == &"first_aid":
+			play_sfx(&"item_velcro", 0.0, 0.3)
+		elif id == &"water":
+			_play_stream(_gulp(), -6.0)
+		elif id == &"energy_bar":
+			_play_stream(CombatSfx.stream(&"crunch"), -12.0, 1.5))
+	inventory.use_feedback.connect(func(_text: String, ok: bool) -> void:
+		if not ok:
+			play_sfx(&"ui_deny", -8.0, 0.3))
+	quests.quest_changed.connect(func(id: StringName) -> void:
+		var s: int = quests.state(id)
+		if s == quests.State.DONE:
+			play_sfx(&"extraction_route_complete", -4.0, 0.5))
+	get_node(^"/root/Learning").learned.connect(func(_id: StringName) -> void:
+		play_sfx(&"page_turn", 0.0, 0.3))
 	inventory.expedition_ended.connect(_on_expedition_ended)
 	wallet.money_changed.connect(func(_t: int) -> void:
 		if _wallet_ready:
@@ -350,9 +436,19 @@ func _on_node_added(node: Node) -> void:
 		node.threw_rock.connect(func() -> void:
 			play_sfx(&"combat_projectile_incoming", -3.0, 0.4))
 	elif node is PlayerCombat:
+		node.fired.connect(_on_gun_fired.bind(node))
 		node.swung.connect(func(hit: bool) -> void:
 			if hit and _player != null:
 				play_sfx(&"axe_swing_metal_hit", -8.0, 0.15))
+	elif node is Headlamp:
+		node.toggled.connect(func(_on: bool) -> void: play_sfx(&"headlamp_switch", 0.0, 0.1))
+	elif node is Node3D and node.get_script() != null \
+			and String(node.get_script().resource_path).ends_with("camp_builder.gd"):
+		_add_campfire.call_deferred(node)
+	elif node is DialogueBox:
+		node.visibility_changed.connect(func() -> void:
+			if node.visible:
+				play_sfx(&"ui_accept", -12.0, 0.3))
 	elif node is BaseButton:
 		# Every menu, shop and pause button clicks, so new screens need no hook.
 		node.pressed.connect(func() -> void: play_sfx(&"ui_click", -6.0, 0.05))
@@ -375,6 +471,8 @@ func _hook_player(p: Player) -> void:
 			live.append(b)
 	_bots = live
 	p.landed.connect(_on_landed)
+	p.jumped.connect(func() -> void: play_sfx(&"player_cloth", 0.0, 0.2))
+	p.landed_on_pad.connect(func(_m: float) -> void: play_sfx(&"player_pad_land", 0.0, 0.3))
 	p.climbing_changed.connect(_on_climbing_changed)
 
 
@@ -443,11 +541,45 @@ func _process(delta: float) -> void:
 	var open := InventoryScreen.any_open
 	if open and not _was_inventory:
 		play_sfx(&"inventory_backpack_open", -2.0, 0.2)
+	elif _was_inventory and not open and _player != null:
+		play_sfx(&"inventory_close", 0.0, 0.2)
 	_was_inventory = open
+	if WorldMapScreen.any_open != _was_map:
+		_was_map = WorldMapScreen.any_open
+		if _player != null:
+			play_sfx(&"page_turn", 0.0, 0.2)
+	_body_moves()
 	_tick += delta
 	if _tick >= 0.25:
 		_update_mix(_tick)
 		_tick = 0.0
+
+
+## Cloth rustle for leaping on the wall and ducking into a crouch: neither has a signal.
+func _body_moves() -> void:
+	if _player == null:
+		return
+	var leaping := _climber != null and is_instance_valid(_climber) and _climber.is_leaping()
+	if leaping and not _was_leaping:
+		play_sfx(&"player_cloth", 2.0, 0.2)
+	_was_leaping = leaping
+	if _player.crouching != _was_crouching:
+		_was_crouching = _player.crouching
+		play_sfx(&"player_cloth", -3.0, 0.3)
+
+
+## The campfire sits at the middle of Base Camp; you hear it get louder as you near it.
+func _add_campfire(camp: Node3D) -> void:
+	if not is_instance_valid(camp):
+		return
+	var p := AudioStreamPlayer3D.new()
+	p.stream = _loop(_load_one(&"camp_fire"))
+	p.bus = &"Ambience"
+	p.volume_db = float(TRIM.get(&"camp_fire", 0.0))
+	p.unit_size = 4.0
+	p.max_distance = 30.0
+	p.autoplay = true
+	camp.add_child(p)
 
 
 func _footsteps(delta: float) -> void:

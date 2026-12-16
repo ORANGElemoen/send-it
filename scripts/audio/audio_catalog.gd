@@ -116,6 +116,21 @@ const SFX := {
 	&"ui_deny": ["res://assets/third_party/sonniss_gdc2026/ui_deny.wav"],
 	&"ui_ting_coins": ["res://assets/third_party/sonniss_gdc2026/ui_ting_coins.wav"],
 	&"axe_swing_metal_hit": ["res://assets/third_party/sonniss_gdc2026/axe_swing_metal_hit.wav"],
+	&"player_cloth": ["res://assets/third_party/sonniss_gdc2026/cloth_1.wav", "res://assets/third_party/sonniss_gdc2026/cloth_2.wav"],
+	&"player_pad_land": ["res://assets/third_party/sonniss_gdc2026/cloth_pat.wav"],
+	&"item_velcro": ["res://assets/third_party/sonniss_gdc2026/velcro_rip.wav"],
+	&"headlamp_switch": ["res://assets/third_party/sonniss_gdc2026/switch_click.wav"],
+	&"page_turn": ["res://assets/third_party/sonniss_gdc2026/page_turn_1.wav", "res://assets/third_party/sonniss_gdc2026/page_turn_2.wav"],
+	&"inventory_close": ["res://assets/third_party/sonniss_gdc2026/bag_close.wav"],
+	&"camp_fire": ["res://assets/third_party/sonniss_gdc2026/campfire_loop.wav"],
+	&"tent_cot_rest": ["res://assets/third_party/sonniss_gdc2026/cot_creak.wav"],
+	&"pistol_shot": ["res://assets/third_party/free_firearm_library/pistol_shot_1.wav", "res://assets/third_party/free_firearm_library/pistol_shot_2.wav", "res://assets/third_party/free_firearm_library/pistol_shot_3.wav", "res://assets/third_party/free_firearm_library/pistol_shot_4.wav"],
+	&"pistol_shot_far": ["res://assets/third_party/free_firearm_library/pistol_shot_far.wav"],
+	&"rifle_shot": ["res://assets/third_party/free_firearm_library/rifle_shot_1.wav", "res://assets/third_party/free_firearm_library/rifle_shot_2.wav", "res://assets/third_party/free_firearm_library/rifle_shot_3.wav", "res://assets/third_party/free_firearm_library/rifle_shot_4.wav"],
+	&"rifle_shot_far": ["res://assets/third_party/free_firearm_library/rifle_shot_far.wav"],
+	&"bullet_hit_body": ["res://assets/third_party/sonniss_gdc2026/bullet_hit_body.wav"],
+	&"bullet_hit_rock": ["res://assets/third_party/sonniss_gdc2026/bullet_hit_rock.wav"],
+	&"gun_dry_click": ["res://assets/third_party/sonniss_gdc2026/gun_dry_click.wav"],
 }
 
 ## Soundtrack, named for where each plays.

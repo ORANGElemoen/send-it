@@ -25,13 +25,14 @@ Tests: all 11 passed headless at the audit head except tutorial_test; after PRs 
 | Death: pack loss | COMPLETE | |
 | Death: lootable bag | COMPLETE (16 Dec, `loop_test`); in memory only, lost if you quit | |
 | Respawn / restart | PARTIAL | restart moved to `/` (PR 26); R now reload; death retry gets a starter kit (16 Dec) |
-| Debug panel | PARTIAL | F1, backtick or Tab (PR 26); only exists in the canyon scene; not gated for release |
+| Debug panel | PARTIAL | F1, backtick or Tab (PR 26); only exists in the canyon scene; saving to res:// is blocked outside the editor; panel itself still opens in builds |
 | Save and load | PARTIAL | works, not corruption-safe |
 | Pause, settings, key rebinding | COMPLETE | |
+| Logo branding (menu, truck, tents, board, route plates, tutorial) | COMPLETE | `tests/branding_test.gd`; placements judged by eye in screenshots only |
 | World map | COMPLETE | |
 | Audio | PARTIAL | WAV import fixed; 5 sounds unwired; licence of library unrecorded |
 | Menu and loading artwork | PARTIAL | one loading image, used for the menu |
-| Windows export | NOT IMPLEMENTED | |
+| Windows export | COMPLETE | `export_presets.cfg` (single embedded-pack x86_64 exe, 222 MB). Launched and playtested on Orange's Windows laptop 16 Dec ("went well"). Icon and version 0.1.0 added 16 Dec (see CHANGELOG) |
 | Multiplayer | NOT IMPLEMENTED (deferred by plan) | |
 
 ## Prototype acceptance checklist (master plan section 13)

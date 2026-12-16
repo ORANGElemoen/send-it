@@ -116,6 +116,7 @@ func use(id: StringName) -> void:
 				bag.toggle()
 		&"cot":
 			get_node(^"/root/Vitals").call(&"reset")
+			get_node(^"/root/Audio").call(&"play_sfx", &"tent_cot_rest")
 			hud.flash("Rested. Health and stamina full.", Color("7fe0b0"))
 		&"bench":
 			player.input_enabled = false

@@ -25,4 +25,7 @@ CC0 means no attribution is required, but we credit authors anyway.
 The Fantasy Props and Medieval Village rows above also cover the extra models in
 `docs/assets.md` (loot, camp and hut-building pieces).
 
-- **Sonniss GDC 2026 Game Audio Bundle** (`assets/third_party/sonniss_gdc2026/`): carabiner foley (344 Audio), melee swing hit (David Dumais Audio), UI blips (Cinematic Sound Design, Epic Stock Media). Sonniss royalty-free licence: free for commercial use, no attribution required.
+- **Sonniss GDC 2026 Game Audio Bundle** (`assets/third_party/sonniss_gdc2026/`): carabiner foley (344 Audio), melee swing hit (David Dumais Audio), UI blips (Cinematic Sound Design, Epic Stock Media), cloth, velcro and light switch (InMotionAudio), page turns and bag (Cinematic Sound Design, Epic Stock Media), campfire loop (Epic Stock Media), chair creak (344 Audio). Sonniss royalty-free licence: free for commercial use, no attribution required.
+
+- **The Free Firearm Sound Library** (`assets/third_party/free_firearm_library/`), by Ben Jaszczak, Brian Nelson, Kevin Heras and Matthew Nanney. CC0 1.0 as listed on [OpenGameArt](https://opengameart.org/content/the-free-firearm-sound-library) (the downloaded archive has no licence file). Pistol: 1911 and CD takes. Rifle: AK-47 takes. Trimmed to single shots, saturated for body; the `_far` files are our filtered versions, not distance recordings.
+- Sonniss extras for guns: `bullet_hit_body` (344 Audio punch), `bullet_hit_rock` and `gun_dry_click` (Cinematic Sound Design, Epic Stock Media).

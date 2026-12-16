@@ -161,6 +161,9 @@ func _practice_wall() -> void:
 	face.seed_value = 3
 	face.position = Vector3(0, 0, WALL_Z + 0.02)
 	add_child(face)
+	# A notice board beside the route with the logo pinned to it, standing just in
+	# front of the wall on two posts under a little roof.
+	_notice_board(Vector3(-4.6, 0, WALL_Z + 0.7))
 	# Crash pads at the foot of the route.
 	for i in 3:
 		_box(Vector3(1.7, 0.12, 1.2), Vector3(-1.9 + i * 1.9, 0.06, WALL_Z + 0.9), [TEAL, CORAL, LAVENDER][i], false)
@@ -172,6 +175,19 @@ func _practice_wall() -> void:
 	MapKit.flag(self, Vector3(4.2, WALL_HEIGHT, WALL_Z - 2.0), MapKit.GRADE_COLORS[1], 2.6)
 	for x: float in [-5.5, 5.6]:
 		MapKit.prop(self, MapKit.ROCKS[rng.randi() % 3], Vector3(x, WALL_HEIGHT - 0.3, WALL_BACK_Z + 1.4), rng.randf_range(0, TAU), Vector3.ONE * rng.randf_range(0.9, 1.3), "hull")
+
+
+## A freestanding wooden notice board (posts, frame, roof) with the VERTEX logo on its
+## front, facing +z. `at` is on the ground in front of its posts.
+func _notice_board(at: Vector3) -> void:
+	for x: float in [-0.85, 0.85]:
+		MapKit.box(self, Vector3(0.12, 2.3, 0.12), at + Vector3(x, 1.15, 0), TIMBER_DARK, 0.0, true, false)
+	MapKit.box(self, Vector3(1.9, 1.35, 0.06), at + Vector3(0, 1.45, 0), TIMBER, 0.0, false, false)
+	for y: float in [-1.0, 1.0]:
+		MapKit.box(self, Vector3(2.0, 0.07, 0.1), at + Vector3(0, 1.45 + y * 0.69, 0.01), TIMBER_DARK, 0.0, false, false)
+	var roof := MapKit.box(self, Vector3(2.3, 0.06, 0.6), at + Vector3(0, 2.38, 0.05), Color("e4572e"), 0.0, false, false)
+	roof.rotation.x = 0.3
+	VertexLogo.stick(self, at + Vector3(0, 1.45, 0.03), Vector3.BACK, 1.15)
 
 
 ## The range: a weapon rack and table where you stand (the rocks and the flare
@@ -238,6 +254,8 @@ func _van_stop() -> void:
 			wheel.position = Vector3(x, 0.42, z)
 			wheel.material_override = MapKit.flat(Color("2a2a30"))
 			van.add_child(wheel)
+	# Logo on the rear doors, the first thing you see walking up the gully.
+	VertexLogo.stick(van, Vector3(0, 1.45, 2.5), Vector3.BACK, 0.9)
 	_part(van, Vector3(1.8, 0.08, 3.6), Vector3(0, 2.25, 0.4), TIMBER_DARK)  # roof rack
 	_part(van, Vector3(0.9, 0.4, 1.4), Vector3(0.2, 2.5, 1.0), TEAL)  # dry bag
 	for z: float in [-2.52, 2.52]:

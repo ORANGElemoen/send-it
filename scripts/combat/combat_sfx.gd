@@ -49,6 +49,12 @@ static func _build(sound: StringName) -> AudioStreamWAV:
 			samples = _shot(0.32, 1.0)
 		&"rifle":
 			samples = _shot(0.2, 1.6)
+		&"mag_out":
+			samples = _click(0.18, 1400.0, 0.9)
+		&"mag_in":
+			samples = _click(0.22, 700.0, 1.0)
+		&"ricochet":
+			samples = _ricochet()
 		&"marker":
 			samples = _marker()
 		_:
@@ -132,18 +138,57 @@ static func _pop() -> PackedFloat32Array:
 	return out
 
 
-## A gunshot: a sharp noise crack over a low thump, falling away.
+## A gunshot: a sharp crack, a body-shaking thump, and an echo off the canyon.
 static func _shot(length: float, pitch: float) -> PackedFloat32Array:
-	var n := int(length * RATE)
-	var out := PackedFloat32Array()
-	out.resize(n)
+	var n := int((length + 0.25) * RATE)
+	var dry := PackedFloat32Array()
+	dry.resize(n)
 	var phase := 0.0
 	var lp := 0.0
 	for i in n:
 		var t := float(i) / RATE
-		phase += TAU * lerpf(180.0 * pitch, 55.0, minf(t / 0.12, 1.0)) / RATE
-		lp += (randf_range(-1.0, 1.0) - lp) * lerpf(0.9, 0.12, minf(t / 0.15, 1.0))
-		out[i] = (lp * exp(-t * 28.0 * pitch) * 0.9 + sin(phase) * exp(-t * 20.0) * 0.7) * 0.9
+		phase += TAU * lerpf(220.0 * pitch, 45.0, minf(t / 0.1, 1.0)) / RATE
+		var hiss := randf_range(-1.0, 1.0)
+		lp += (hiss - lp) * lerpf(0.95, 0.1, minf(t / 0.12, 1.0))
+		var crack := (hiss - lp) * exp(-t * 160.0) * 1.1
+		var body := lp * exp(-t * 26.0 * pitch) * 0.9
+		var thump := sin(phase) * exp(-t * 18.0) * 0.9
+		dry[i] = clampf(crack + body + thump, -1.0, 1.0)
+	var out := dry.duplicate()
+	for i in n:
+		for echo: Vector2 in [Vector2(0.11, 0.28), Vector2(0.2, 0.14)]:
+			var j := i - int(echo.x * RATE)
+			if j >= 0:
+				out[i] += dry[j] * echo.y
+	return out
+
+
+## A mechanical click: a tick, then a duller knock after it.
+static func _click(length: float, tone: float, grit: float) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in n:
+		var t := float(i) / RATE
+		var tick := randf_range(-1.0, 1.0) * exp(-t * 400.0) * grit
+		var knock := sin(TAU * tone * t) * exp(-t * 45.0) * 0.6
+		var second := 0.0
+		if t > 0.06:
+			second = (randf_range(-1.0, 1.0) * 0.5 + sin(TAU * tone * 0.6 * t) * 0.5) * exp(-(t - 0.06) * 70.0) * 0.7
+		out[i] = clampf(tick + knock + second, -1.0, 1.0)
+	return out
+
+
+## A bullet whining off rock: a short falling zing with a tick of grit.
+static func _ricochet() -> PackedFloat32Array:
+	var n := int(0.28 * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var phase := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		phase += TAU * lerpf(3200.0, 900.0, minf(t / 0.25, 1.0)) / RATE
+		out[i] = sin(phase) * exp(-t * 14.0) * 0.45 + randf_range(-1.0, 1.0) * exp(-t * 90.0) * 0.6
 	return out
 
 

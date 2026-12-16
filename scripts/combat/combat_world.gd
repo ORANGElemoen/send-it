@@ -144,12 +144,10 @@ func _add_rival(route: String, foot: Vector3, out: Vector3, height: float) -> vo
 func _process(_delta: float) -> void:
 	_info.visible = show_info
 	var held := {PlayerCombat.ICE_AXE: "Ice axe", GunDB.FLARE_PISTOL: "Flare pistol", GunDB.PISTOL: "Pistol", GunDB.RIFLE: "Rifle"}
-	var gun_ammo := player_combat.ammo
-	if player_combat.equipped == GunDB.PISTOL:
-		gun_ammo = player_combat.pistol_rounds
-	elif player_combat.equipped == GunDB.RIFLE:
-		gun_ammo = player_combat.rifle_rounds
-	_info.text = "In hand: %s     Rocks %d     Ammo %d\n1 ice axe: left click swings   Guns: hold right click to aim, left click fires   F: throw rock" % [
+	var gun_ammo := ""
+	if GunDB.is_gun(player_combat.equipped):
+		gun_ammo = "%d / %d" % [player_combat.mag_of(player_combat.equipped), player_combat.reserve_of(player_combat.equipped)]
+	_info.text = "In hand: %s     Rocks %d     Ammo %s\n1 ice axe: left click swings   Guns: hold right click to aim, left click fires, R reloads   F: throw rock" % [
 		held.get(player_combat.equipped, "Empty"), player_combat.rocks, gun_ammo]
 
 
@@ -160,13 +158,14 @@ func _on_hit(target: Climber, kind: StringName, slipped: bool) -> void:
 	var heavy := kind == Combat.AXE or slipped
 	# A damage number (grip lost) on climbers; on the ground a hit just staggers.
 	var text := ""
+	var head := Combat.is_bullet(kind) and by_you and player_combat.last_shot_head
 	if target.active or slipped:
-		text = "%d" % roundi(combat.damage_for(kind))
-	var col := RED if you else (ORANGE if slipped else YELLOW)
+		text = "%d" % roundi(combat.last_damage)
+	var col := RED if you else (ORANGE if slipped or head else YELLOW)
 	feel.hit(AxeWielder.model_of(target.player), where, heavy, text, col)
 	CombatSfx.play(self, &"thunk" if kind == Combat.AXE else &"crunch", where, 0.0 if heavy else -4.0)
 	if by_you:
-		player_combat.hit_marker(slipped)
+		player_combat.hit_marker(slipped or head)
 	if slipped and you:
 		_hud.flash("You got knocked off!", ORANGE)
 
@@ -183,16 +182,21 @@ func _on_fired(from: Vector3, to: Vector3, _hit: bool) -> void:
 	if length > 0.01:
 		var tracer := MeshInstance3D.new()
 		var box := BoxMesh.new()
-		box.size = Vector3(0.04, 0.04, length)
+		box.size = Vector3(0.025, 0.025, length)
 		tracer.mesh = box
 		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color("ff8c42")
+		mat.albedo_color = Color("ffc266")
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		tracer.material_override = mat
+		tracer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(tracer)
 		var up := Vector3.UP if absf((to - from).normalized().y) < 0.99 else Vector3.FORWARD
 		tracer.look_at_from_position((from + to) * 0.5, to, up)
-		get_tree().create_timer(0.15).timeout.connect(tracer.queue_free)
+		var tw := tracer.create_tween()
+		tw.tween_property(mat, "albedo_color:a", 0.0, 0.09)
+		tw.tween_callback(tracer.queue_free)
 
 
 func _build_info() -> void:
