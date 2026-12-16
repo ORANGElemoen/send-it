@@ -124,6 +124,13 @@ const SFX := {
 	&"inventory_close": ["res://assets/third_party/sonniss_gdc2026/bag_close.wav"],
 	&"camp_fire": ["res://assets/third_party/sonniss_gdc2026/campfire_loop.wav"],
 	&"tent_cot_rest": ["res://assets/third_party/sonniss_gdc2026/cot_creak.wav"],
+	&"pistol_shot": ["res://assets/third_party/free_firearm_library/pistol_shot_1.wav", "res://assets/third_party/free_firearm_library/pistol_shot_2.wav", "res://assets/third_party/free_firearm_library/pistol_shot_3.wav", "res://assets/third_party/free_firearm_library/pistol_shot_4.wav"],
+	&"pistol_shot_far": ["res://assets/third_party/free_firearm_library/pistol_shot_far.wav"],
+	&"rifle_shot": ["res://assets/third_party/free_firearm_library/rifle_shot_1.wav", "res://assets/third_party/free_firearm_library/rifle_shot_2.wav", "res://assets/third_party/free_firearm_library/rifle_shot_3.wav", "res://assets/third_party/free_firearm_library/rifle_shot_4.wav"],
+	&"rifle_shot_far": ["res://assets/third_party/free_firearm_library/rifle_shot_far.wav"],
+	&"bullet_hit_body": ["res://assets/third_party/sonniss_gdc2026/bullet_hit_body.wav"],
+	&"bullet_hit_rock": ["res://assets/third_party/sonniss_gdc2026/bullet_hit_rock.wav"],
+	&"gun_dry_click": ["res://assets/third_party/sonniss_gdc2026/gun_dry_click.wav"],
 }
 
 ## Soundtrack, named for where each plays.

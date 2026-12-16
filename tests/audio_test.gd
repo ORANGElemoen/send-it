@@ -34,6 +34,10 @@ func _run() -> void:
 	for item: StringName in [&"water", &"energy_bar", &"bandage"]:
 		inv.item_used.emit(item)
 	inv.use_feedback.emit("no", false)
+	audio.gun_shot(&"pistol", Vector3.ZERO)
+	audio.gun_shot(&"rifle", Vector3(0, 0, 200))
+	audio.bullet_impact(Vector3.ZERO, true)
+	audio.gun_dry(Vector3.ZERO)
 	audio.play_music(&"menu")
 	_check(audio.current_music() == &"menu", "menu music starts")
 	audio.set_music_override(&"climb")
