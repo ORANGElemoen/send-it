@@ -226,10 +226,18 @@ func _free(x: float, z: float, margin: float) -> bool:
 	for p in _terrain._pads:
 		if Vector2(x - p.x, z - p.y).length() < p.z + margin + 2.0:
 			return false
-	for m: Array in _terrain.cave_mouths:
+	for i in _terrain.cave_mouths.size():
+		var m: Array = _terrain.cave_mouths[i]
 		var mouth: Vector3 = m[0]
 		if Vector2(x - mouth.x, z - mouth.z).length() < 16.0 + margin:
 			return false
+		if i >= WorldTerrain.CAVE_NAMES.size():
+			# Road tunnels: keep the whole ramp road clear.
+			var out := Vector2(-(m[1] as Vector3).x, -(m[1] as Vector3).z)
+			var rel := Vector2(x - mouth.x, z - mouth.z)
+			var along := rel.dot(out)
+			if along > 0.0 and along < WorldTerrain.ROAD_RAMP + 8.0 and absf(rel.dot(Vector2(-out.y, out.x))) < 6.0 + margin:
+				return false
 	if _terrain.on_trail(x, z, margin + 1.0):
 		return false
 	return true

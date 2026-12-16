@@ -73,15 +73,22 @@ const CAVES: Array = [
 	# Road tunnels with a Canyon Shuttle (RoadTunnel): the entries after the caves.
 	[-420.0, -620.0, -1.0, 0.0],
 	[430.0, -250.0, 1.0, 0.0],
+	# North and south ridges, so there is a shuttle on all four sides of the map.
+	[-190.0, -700.0, 0.0, -1.0],
+	[170.0, 20.0, 0.0, 1.0],
 ]
 const CAVE_NAMES: Array[String] = ["Echo Cave", "Ember Grotto", "Deep Hollow"]
 ## The drivers at the road tunnels, in the order of the CAVES entries after the caves.
 const SHUTTLE_DRIVERS: Array[Dictionary] = [
 	{"name": "Marlo", "tone": Color("2f7f86")},
 	{"name": "Juno", "tone": Color("e4572e")},
+	{"name": "Nia", "tone": Color("8a6bb5")},
+	{"name": "Dax", "tone": Color("d8a23a")},
 ]
 ## Physics layer that also marks the edge of the world.
 const EDGE_LAYER := 2
+## How far a road tunnel's road runs out, ramping down to the valley (metres).
+const ROAD_RAMP := 70.0
 
 @export var seed_value: int = 11
 @export var stages_path: NodePath = ^"../MapStages"
@@ -553,6 +560,10 @@ func _find_caves() -> void:
 				if dist < 16.0 and (Vector2(gx, gz) - p).dot(dir) < 1.0:
 					var k := iz * (CELLS + 1) + ix
 					heights[k] = lerpf(heights[k], floor_h, smoothstep(16.0, 10.0, dist))
+		# A road tunnel's mouth sits on a shelf; grade a road ramp from it down to the
+		# valley so the Shuttle is on a road that reaches the ground.
+		if cave_mouths.size() > CAVE_NAMES.size():
+			_grade_road(p, dir, floor_h)
 		# Cut every cell in front of the tunnel that is lower than its roof.
 		var side := Vector2(-dir.y, dir.x)
 		var lo2 := _grid_index(p - Vector2(45, 45))
@@ -570,6 +581,30 @@ func _find_caves() -> void:
 					maxf(heights[(iz + 1) * (CELLS + 1) + ix], heights[(iz + 1) * (CELLS + 1) + ix + 1]))
 				if top < floor_h + Cave.MOUTH_HEIGHT + 2.0 and along > -1.0:
 					holes[iz * CELLS + ix] = 1
+
+
+## Shapes the ground along the road out of a road tunnel at p (out = -dir) into a ramp
+## that slopes from the tunnel floor down (or up) to the natural ground ROAD_RAMP m away.
+func _grade_road(p: Vector2, dir: Vector2, floor_h: float) -> void:
+	var out := -dir
+	var side := Vector2(-dir.y, dir.x)
+	var h_end := height_at(p.x + out.x * ROAD_RAMP, p.y + out.y * ROAD_RAMP)
+	var lo := _grid_index(Vector2(minf(p.x, p.x + out.x * ROAD_RAMP), minf(p.y, p.y + out.y * ROAD_RAMP)) - Vector2(14, 14))
+	var hi := _grid_index(Vector2(maxf(p.x, p.x + out.x * ROAD_RAMP), maxf(p.y, p.y + out.y * ROAD_RAMP)) + Vector2(14, 14))
+	for iz in range(lo.y, hi.y + 1):
+		for ix in range(lo.x, hi.x + 1):
+			var gx := CENTER.x - SIZE * 0.5 + ix * CELL
+			var gz := CENTER.y - SIZE * 0.5 + iz * CELL
+			var rel := Vector2(gx, gz) - p
+			var along := rel.dot(out)
+			if along < 6.0 or along > ROAD_RAMP + 10.0:
+				continue
+			var w := 1.0 - smoothstep(5.0, 12.0, absf(rel.dot(side)))
+			if w <= 0.0:
+				continue
+			var target := lerpf(floor_h, h_end, smoothstep(8.0, ROAD_RAMP, along))
+			var k := iz * (CELLS + 1) + ix
+			heights[k] = lerpf(heights[k], target, w)
 
 
 func _build_chunks(yielding: bool = false) -> void:
