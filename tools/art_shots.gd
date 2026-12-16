@@ -18,5 +18,21 @@ func _init() -> void:
 			await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(out_dir.path_join("%s_%d.png" % [tag, i + 1]))
+	# Plus a few shots beside the scattered desert plants (needs a Forest node).
+	var forest := scene.find_child("Forest", true, false)
+	var spots: Array[Vector3] = []
+	if forest != null:
+		for c in forest.get_children():
+			if c is MultiMeshInstance3D and c.multimesh.mesh != null and c.multimesh.instance_count > 3 \
+					and String(c.multimesh.mesh.resource_name).begins_with("cactus") and spots.size() < 3:
+				spots.append(c.multimesh.get_instance_transform(1).origin)
+	var n := 0
+	for sp in spots:
+		stages._player.teleport(sp + Vector3(0, 2, 7))
+		for _f in 90:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(out_dir.path_join("%s_plants_%d.png" % [tag, n]))
+		n += 1
 	print("SHOTS DONE")
 	quit()

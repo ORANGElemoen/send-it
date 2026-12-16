@@ -1,5 +1,8 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: desert plants on the open ground (art pass 2)
+- `Forest._place_desert_plants` scatters about 1,100 cacti, dry plants, logs and stumps (Kenney Nature Kit, CC0, `assets/nature/kenney_nature_kit/`) on the open valley floor where the forest is thin. Tune with `DESERT_SPACING` and `DESERT_CHANCE`. `tools/art_shots.gd` also takes shots beside them.
+
 ## 16 Dec 2026: press E to pick things up, real backpack (same PR branch)
 - Nothing is picked up by walking over it any more. `Interactor` (`scripts/systems/interactor.gd`, added by `Expedition.attach` and Base Camp) shows "E  Pick up ..." for the nearest interactable (group `interactables`: dropped items, rocks, guns, the backpack) and runs its `interact_tap` / `interact_hold`.
 - The death bag is now the Saraskau hiking backpack (CC0, `assets/props/camping/`, recoloured teal, orange and yellow). E opens it as a panel in place of the stash column of the inventory screen (`InventoryScreen.open_container`): right-click an item (short load bar), left-click for Take / To belt / To pouch / To pack / Take some, or drag. Hold E (outside or inside the panel) takes everything that fits (`Inventory.receive`: weapons to the belt, the rest to the pack). What doesn't fit stays in the bag; an empty bag disappears.
