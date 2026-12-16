@@ -135,8 +135,14 @@ func _test_in_game() -> void:
 	var chalk_before: int = inv.count_in(inv.BELT, &"chalk")
 	climber.grip = 20.0
 	inv.select_slot(1)
+	_check(inv.count_in(inv.BELT, &"chalk") == chalk_before, "tapping 2 doesn't use chalk")
+	var hold: Node = load("res://scripts/systems/use_hold.gd").new()
+	root.add_child(hold)
+	hold.begin(inv.BELT, 1, &"hotbar_2")
+	hold.tick(2.0)
+	hold.queue_free()
 	_check(inv.count_in(inv.BELT, &"chalk") == chalk_before - 1 and inv.equipped_item() == &"",
-		"2 uses chalk without changing what's in hand")
+		"holding 2 uses chalk without changing what's in hand")
 	inv.cycle_slot(1)
 	_check(inv.equipped_item() == &"climbing_axe", "the wheel skips consumables and wraps around")
 

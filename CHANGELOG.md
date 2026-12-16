@@ -1,5 +1,11 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: quick inventory (P4-1, P4-2, P4-3)
+- Left-click an item in the inventory opens a menu: Use, To belt / pouch / pack / stash, Split, Drop. Split has a slider and sends that many to another container, a new stack in the same one, or the ground (`Inventory.move_amount`, `split_stack`).
+- Right-click sends a stack where it belongs after a short load bar (`Inventory.quick_target`, `quick_move`; guns and tools go to the belt, stash and pack swap). Never moves the ice axe; works only when the stash is reachable.
+- Consumables are hold-to-use: tapping a belt number, Q or H only hints; holding fills a bar in the middle of the screen (`scripts/systems/use_hold.gd`), letting go cancels. Times in the Inventory tuning group.
+- Tests: `inventory_test` (quick move, split, hold) and `systems_test` updated.
+
 ## 16 Dec 2026: crumbling holds make a sound
 - A loose hold giving way plays `Audio.rock_break_at` (a crack and a clatter, positioned at the hold).
 

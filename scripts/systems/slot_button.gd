@@ -13,6 +13,10 @@ var item_id := StringName()
 var on_drop: Callable
 ## Called with (data: Dictionary) -> bool to ask if a drop here is allowed.
 var can_drop: Callable
+## Right mouse button pressed on a filled tile (quick move).
+signal right_clicked
+## 0..1 while a quick move is "loading": draws a fill bar over the tile.
+var load_fraction := -1.0
 
 
 static func make(p_area: int, p_index: int, s: Dictionary, style: Dictionary = {}) -> SlotButton:
@@ -69,6 +73,25 @@ static func make(p_area: int, p_index: int, s: Dictionary, style: Dictionary = {
 		badge.size = Vector2(SIZE - 7, 16)
 		b.add_child(badge)
 	return b
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT \
+			and item_id != StringName() and not disabled:
+		right_clicked.emit()
+		accept_event()
+
+
+## Shows a fill bar over the tile (0..1); pass a negative number to hide it.
+func set_load(f: float) -> void:
+	load_fraction = f
+	queue_redraw()
+
+
+func _draw() -> void:
+	if load_fraction >= 0.0:
+		draw_rect(Rect2(6, size.y - 14, (size.x - 12) * clampf(load_fraction, 0.0, 1.0), 8), UiStyle.ORANGE)
+		draw_rect(Rect2(6, size.y - 14, size.x - 12, 8), Color(1, 1, 1, 0.25), false, 1.0)
 
 
 func _get_drag_data(_at: Vector2) -> Variant:
