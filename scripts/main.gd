@@ -15,6 +15,8 @@ const FACE_DIFFICULTY := {1: 1, 2: 4, 3: 6}
 @onready var climber: Climber = $Climber
 @onready var player: Player = $Player
 @onready var hud: Hud = $HUD
+## False until _ready has finished (it waits for the world to be built behind a loading screen).
+var _wired := false
 @onready var debug_panel: DebugPanel = $DebugPanel
 @onready var effects: Node3D = $Effects
 
@@ -28,6 +30,10 @@ var _leave_until := 0
 
 
 func _ready() -> void:
+	# Behind a loading screen the world is built in slices: wait for it before wiring up.
+	var terrain := get_node_or_null(^"Terrain") as WorldTerrain
+	if terrain != null and terrain.building:
+		await terrain.built
 	best_time = _load_best()
 	Quests.clear_run()
 	hud.setup(climber, player)
@@ -69,9 +75,12 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	hud.flash("Climb, loot, then top out the Extraction Tower", Color("fff3e0"))
+	_wired = true
 
 
 func _process(delta: float) -> void:
+	if not _wired:
+		return
 	if running and not finished:
 		run_time += delta
 	hud.update_stats(height_m(), run_time, best_time)
@@ -80,6 +89,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not _wired:
+		return
 	if event.is_action_pressed(&"return_to_camp"):
 		_ride_back()
 	elif event.is_action_pressed(&"restart"):
