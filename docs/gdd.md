@@ -101,7 +101,7 @@ Bolts") in the pack until you extract, so it can be lost; put it in the pouch to
 - Stamina 100: sprint, jump, climbing drain it. Grip and stamina are separate (Orange, 15 Dec).
 - Consumables: chalk (Q, +35 grip), bandage / first aid (H), energy bar, water. I = inventory.
   **Hold to use** (Orange, 16 Dec): tapping Q, H or a belt number on a consumable only hints; hold it and a bar fills in the middle of the screen (chalk 0.5 s, food 1.2 s, bandage 2 s, first aid 4 s, tuning group Inventory); letting go cancels and keeps the item.
-- Inventory screen (Orange, 16 Dec): **left-click** an item for a menu (Use, To belt / pouch / pack / stash, Split, Drop); Split asks how many with a slider and puts that many in another container, a new stack, or on the ground. **Right-click** sends the stack where it belongs after a short load bar (stash and pack swap; weapons and tools go to the belt). Dragging still works.
+- Inventory screen (Orange, 16 Dec): **left-click** an item for a menu (Use, To belt / pouch / pack / stash, Split, Drop); Split asks how many with a slider and puts that many in another container, a new stack, or on the ground. **Right-click** sends the stack where it belongs after a short load bar (stash and pack swap; weapons and tools go to the belt). Dragging still works, and it is free placement: drop on an empty slot to put an item exactly there, on another item to swap places, on the same item to merge. Nothing auto-compacts.
 - 5-slot belt = hotbar at the bottom (keys 1-5, mouse wheel): ice axe, rocks, flare pistol,
   chalk, bandage to start. HUD: compass at the top, a climbing watch at the top right (altitude, time, GPS bearing, day/night, headlamp, flare/chalk/medkit/piton counters), health and stamina bottom-right, grip ring
   on the right edge. Details in `docs/systems.md`.
@@ -174,6 +174,8 @@ with pop-ups, has a target dummy to practise on, and ends with a van to Base Cam
 ## 6d. World map and pins [Built]
 - **M** opens a painted top-down map of the 1 km world (hill shading, contours, forest dots). Wheel zooms, drag pans, Space finds you. Rebindable in Settings > Controls ("World map").
 - **Fog of war:** stages, cliff routes, caves and trails only appear once you have been there at least once (saved in `user://map.cfg`, autoload `MapData`). The extraction summit is always marked, since it is the goal.
+- **Quest "?" markers (Red Dead style):** each active quest with a `place` in `quest_log.gd` shows a gold "?" on the map (with a search ring and distance), on the compass and floating in the world with its distance. Most sit a little off the place, inside the ring, since the quest happens "somewhere around" there; your dropped pack is exact. Ready quests lose their "?" (hand them in at Base Camp). No names float in the world. [Built]
+- **Quest tracker:** top-left in Base Camp, the tent and the canyon, drawn in the same dark panel and cream/orange text as the backpack: gold "?" badge, title, progress, short text; a teal tick and "Hand in to ..." when done. [Built]
 - **Pins:** click the map to drop one (up to 6, oldest goes first), right-click to remove. Pins show on the map, on the compass and floating in the world, each with its distance.
 - **Less clutter:** the compass only shows found places within 250 m (plus the extraction); the in-world stage marker shows only for the one place you face, and only if found. Names appear for the faced marker only.
 - Code: `scripts/map/world_map_screen.gd`, `map_memory.gd`; test `tests/world_map_test.gd`.

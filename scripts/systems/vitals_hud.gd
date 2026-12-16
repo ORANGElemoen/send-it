@@ -176,6 +176,8 @@ class HudView extends Control:
 	var _seen_slot := -1
 	var _seen_item: StringName = &""
 	var _hover := -1
+	var _quest_marks: Array[Dictionary] = []
+	@onready var _quests: Node = get_node_or_null(^"/root/Quests")
 
 	func _process(delta: float) -> void:
 		_t += delta
@@ -190,10 +192,13 @@ class HudView extends Control:
 		if _marker_scan <= 0.0:
 			_marker_scan = 2.0
 			_find_markers()
+			var map := get_tree().current_scene.get_node_or_null(^"WorldMap") if get_tree().current_scene != null else null
+			_quest_marks = (map as WorldMapScreen).quest_marks() if map is WorldMapScreen else ([] as Array[Dictionary])
 
 	func _draw() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		_draw_wallet()
+		QuestTracker.draw_list(self, Vector2(VitalsHud.MARGIN, VitalsHud.MARGIN + 66.0), _quests)
 		_draw_compass()
 		_draw_vitals()
 		_draw_hotbar()
@@ -332,6 +337,16 @@ class HudView extends Control:
 					used.append(x)
 					UiStyle.text(self, Vector2(x - 40, r.end.y + 16), "%d m" % roundi(Vector2(to.x, to.z).length()), 12,
 						col.lightened(0.2), HORIZONTAL_ALIGNMENT_CENTER, 80)
+		# Quest "?" marks (gold): the active quests that have a place.
+		for qm in _quest_marks:
+			var qd := Vector2(qm.pos.x - me.x, qm.pos.z - me.z)
+			var a := wrapf(atan2(qd.x, -qd.y) - heading, -PI, PI)
+			var qedge := absf(a) > half
+			var qx := cx + clampf(a, -half, half) * px_per_rad
+			WorldMapScreen.draw_quest_mark(self, Vector2(qx, r.end.y + 14), 0.8, 0.45 if qedge else 1.0)
+			if absf(a) < deg_to_rad(12.0):
+				UiStyle.text(self, Vector2(qx - 40, r.end.y + 38), "%d m" % roundi(qd.length()), 12,
+					QuestMarkers.GOLD.lightened(0.2), HORIZONTAL_ALIGNMENT_CENTER, 80)
 		# Centre notch.
 		draw_line(Vector2(cx, r.position.y + 3), Vector2(cx, r.position.y + 9), UiStyle.CREAM, 2.0)
 

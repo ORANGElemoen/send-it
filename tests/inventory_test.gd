@@ -31,6 +31,7 @@ func _run() -> void:
 	await _test_camp()
 	await _test_carry_over()
 	_test_quick_and_split()
+	_test_free_slots()
 	_test_profile_safety()
 	if _failures.is_empty():
 		print("INVENTORY TEST PASSED")
@@ -117,6 +118,78 @@ func _test_quick_and_split() -> void:
 	inv.stash_open = false
 	_check(inv.quick_target(STASH, 0) == -1 or inv.move_amount(STASH, 0, PACK, 1) == 0, "no moving out of a stash you can't reach")
 	inv.stash_open = true
+	inv.reset_profile()
+	inv.clear_all()
+	inv.ensure_axe()
+
+
+# --- Free slot placement: items stay where you drop them -------------------------------
+
+func _test_free_slots() -> void:
+	print("free slots")
+	var PACK: int = inv.PACK
+	var STASH: int = inv.STASH
+	var POUCH: int = inv.POUCH
+	inv.in_expedition = false
+	inv.stash_open = true
+	inv.reset_profile()
+	inv.clear_all()
+	inv.ensure_axe()
+	inv.add_to(PACK, &"flare_pistol", 1)
+	inv.add_to(PACK, &"rope", 1)
+	var pk: Array = inv.slots(PACK)
+	_check(pk[0].id == &"flare_pistol" and pk[1].id == &"rope", "items start in the first slots")
+	_check(inv.move_to_slot(PACK, 0, PACK, 5), "drag the pistol to an empty slot far away")
+	pk = inv.slots(PACK)
+	_check(pk.size() == 6 and (pk[0] as Dictionary).is_empty() and pk[5].id == &"flare_pistol" and pk[1].id == &"rope",
+		"it sits in slot 6 and nothing slides up to fill the gap")
+	_check(inv.move_to_slot(PACK, 5, PACK, 1), "drag the pistol onto the rope")
+	pk = inv.slots(PACK)
+	_check(pk[1].id == &"flare_pistol" and pk[5].id == &"rope", "they swap places")
+	inv.add_to(PACK, &"geode", 1)
+	_check(inv.slots(PACK)[0].id == &"geode", "a new item takes the first empty slot")
+	inv.add_item(&"energy_bar", 2)
+	var stash_bar := -1
+	for i in inv.slots(STASH).size():
+		if not (inv.slots(STASH)[i] as Dictionary).is_empty() and inv.slots(STASH)[i].id == &"energy_bar":
+			stash_bar = i
+	_check(inv.move_to_slot(STASH, stash_bar, PACK, 3), "drag a stack from the stash to pack slot 4")
+	_check(inv.slots(PACK)[3].id == &"energy_bar" and inv.slots(PACK)[3].count == 2, "it lands exactly there")
+	# Same item merges.
+	inv.add_item(&"energy_bar", 1)
+	for i in inv.slots(STASH).size():
+		if not (inv.slots(STASH)[i] as Dictionary).is_empty() and inv.slots(STASH)[i].id == &"energy_bar":
+			stash_bar = i
+	_check(inv.move_to_slot(STASH, stash_bar, PACK, 3) and inv.count_in(PACK, &"energy_bar") == 3, "dropping on the same item merges the stacks")
+	# Swap across containers: pack item goes back to where the other came from.
+	inv.add_item(&"old_watch", 1)
+	var watch := -1
+	for i in inv.slots(STASH).size():
+		if not (inv.slots(STASH)[i] as Dictionary).is_empty() and inv.slots(STASH)[i].id == &"old_watch":
+			watch = i
+	_check(inv.move_to_slot(STASH, watch, PACK, 1), "drag a watch from the stash onto the pistol in the pack")
+	_check(inv.slots(PACK)[1].id == &"old_watch" and inv.count_in(STASH, &"flare_pistol") == 1, "the pistol swaps into the stash")
+	# The pouch refuses a swap that doesn't fit.
+	inv.add_to(PACK, &"ice_axe", 1)
+	inv.add_to(POUCH, &"chalk", 1)
+	var axe := -1
+	for i in inv.slots(PACK).size():
+		if not (inv.slots(PACK)[i] as Dictionary).is_empty() and inv.slots(PACK)[i].id == &"ice_axe":
+			axe = i
+	_check(not inv.move_to_slot(PACK, axe, POUCH, 0), "a heavy item can't swap into the pouch")
+	_check(inv.count_in(PACK, &"ice_axe") == 1 and inv.count_in(POUCH, &"chalk") == 1, "...and nothing moved")
+	# Positions survive a save and load.
+	var before: Array = inv.slots(PACK).map(func(x: Dictionary) -> String: return "" if x.is_empty() else str(x.id))
+	inv.save_profile()
+	inv.load_profile()
+	var after: Array = inv.slots(PACK).map(func(x: Dictionary) -> String: return "" if x.is_empty() else str(x.id))
+	_check(before == after, "pack positions are saved and loaded")
+	# Taking the last item leaves no trailing empties; a quick move still works.
+	inv.clear_all()
+	inv.add_to(PACK, &"geode", 1)
+	inv.move_to_slot(PACK, 0, PACK, 7)
+	inv.drop_slot(PACK, 7)
+	_check(inv.slots(PACK).is_empty(), "an emptied pack has no leftover gaps")
 	inv.reset_profile()
 	inv.clear_all()
 	inv.ensure_axe()

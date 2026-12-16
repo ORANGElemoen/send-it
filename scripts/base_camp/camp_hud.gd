@@ -8,7 +8,7 @@ const HINT := "WASD move   Shift sprint   Space jump   Mouse look   E talk   I i
 	+ "/ restart camp   Esc menu"
 
 var _money: Label
-var _quests: Label
+var _quests: QuestTracker
 var _prompt: Label
 var _message: Label
 var _hint: Label
@@ -50,9 +50,8 @@ func _ready() -> void:
 	_money = _label(22, HORIZONTAL_ALIGNMENT_LEFT, Color("f2c14e"))
 	_money.position = Vector2(24, 56)
 	add_child(_money)
-	_quests = _label(17, HORIZONTAL_ALIGNMENT_LEFT, Color("fff3e0"))
-	_quests.position = Vector2(24, 92)
-	_quests.size = Vector2(520, 200)
+	_quests = QuestTracker.new()
+	_quests.position = Vector2(24, 96)
 	add_child(_quests)
 
 	_prompt = _label(24, HORIZONTAL_ALIGNMENT_CENTER, Color("ffb35c"))
@@ -77,12 +76,9 @@ func _ready() -> void:
 	add_child(_hint)
 
 
-func update_info(money: int, quest_lines: PackedStringArray, climbing: bool) -> void:
+## (quest_lines is unused now: the QuestTracker reads the Quests autoload itself.)
+func update_info(money: int, _quest_lines: PackedStringArray, climbing: bool) -> void:
 	_money.text = "%d Bolts" % money
-	if quest_lines.is_empty():
-		_quests.text = "No quests yet. Old Mags at the route board has work."
-	else:
-		_quests.text = "QUESTS\n" + "\n".join(quest_lines)
 	_grip.visible = climbing or (_grip.climber != null and _grip.climber.grip_ratio() < 1.0)
 
 
