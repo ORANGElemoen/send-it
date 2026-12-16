@@ -15,6 +15,8 @@ const SIZE := 1000.0
 ## Grid spacing of the height map, in metres.
 const CELL := 2.0
 const CELLS := 500
+## Beyond this many metres a chunk without cave holes uses its half-resolution mesh.
+const LOD_DISTANCE := 300.0
 ## Cells per chunk side (100 m chunks).
 const CHUNK := 50
 ## Middle of the map. The start wall (at the origin) is near the south edge.
@@ -419,23 +421,27 @@ func _build_chunks() -> void:
 			_build_chunk(cx, cz, mat)
 
 
-func _build_chunk(cx: int, cz: int, mat: Material) -> void:
+## Vertices and triangles for one chunk, sampling every `step`th grid point.
+## Returns [arrays, collision faces].
+func _chunk_arrays(cx: int, cz: int, step: int) -> Array:
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
 	var x0 := CENTER.x - SIZE * 0.5
 	var z0 := CENTER.y - SIZE * 0.5
-	var side := CHUNK + 1
+	var n_cells := CHUNK / step
+	var side := n_cells + 1
+	var row := CELLS + 1
 	for j in side:
 		for i in side:
-			var ix := cx * CHUNK + i
-			var iz := cz * CHUNK + j
-			var h := heights[iz * (CELLS + 1) + ix]
-			var hl := heights[iz * (CELLS + 1) + maxi(ix - 1, 0)]
-			var hr := heights[iz * (CELLS + 1) + mini(ix + 1, CELLS)]
-			var hd := heights[maxi(iz - 1, 0) * (CELLS + 1) + ix]
-			var hu := heights[mini(iz + 1, CELLS) * (CELLS + 1) + ix]
-			var n := Vector3(hl - hr, 2.0 * CELL, hd - hu).normalized()
+			var ix := cx * CHUNK + i * step
+			var iz := cz * CHUNK + j * step
+			var h := heights[iz * row + ix]
+			var hl := heights[iz * row + maxi(ix - step, 0)]
+			var hr := heights[iz * row + mini(ix + step, CELLS)]
+			var hd := heights[maxi(iz - step, 0) * row + ix]
+			var hu := heights[mini(iz + step, CELLS) * row + ix]
+			var n := Vector3(hl - hr, 2.0 * CELL * step, hd - hu).normalized()
 			var x := x0 + ix * CELL
 			var z := z0 + iz * CELL
 			verts.append(Vector3(x, h, z))
@@ -443,11 +449,9 @@ func _build_chunk(cx: int, cz: int, mat: Material) -> void:
 			colors.append(_ground_color(x, z, h, n.y))
 	var indices := PackedInt32Array()
 	var faces := PackedVector3Array()
-	for j in CHUNK:
-		for i in CHUNK:
-			var ix := cx * CHUNK + i
-			var iz := cz * CHUNK + j
-			if holes[iz * CELLS + ix] == 1:
+	for j in n_cells:
+		for i in n_cells:
+			if step == 1 and holes[(cz * CHUNK + j) * CELLS + cx * CHUNK + i] == 1:
 				continue
 			var a := j * side + i
 			var b := a + 1
@@ -460,20 +464,47 @@ func _build_chunk(cx: int, cz: int, mat: Material) -> void:
 				indices.append_array([a, b, c, b, d, c])
 	for k in indices:
 		faces.append(verts[k])
-	if indices.is_empty():
-		return
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_INDEX] = indices
+	return [arrays, faces]
+
+
+func _chunk_has_holes(cx: int, cz: int) -> bool:
+	for j in CHUNK:
+		for i in CHUNK:
+			if holes[(cz * CHUNK + j) * CELLS + cx * CHUNK + i] == 1:
+				return true
+	return false
+
+
+func _build_chunk(cx: int, cz: int, mat: Material) -> void:
+	var full := _chunk_arrays(cx, cz, 1)
+	var indices: PackedInt32Array = full[0][Mesh.ARRAY_INDEX]
+	if indices.is_empty():
+		return
+	var faces: PackedVector3Array = full[1]
+	var has_holes := _chunk_has_holes(cx, cz)
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, full[0])
 	var mi := MeshInstance3D.new()
 	mi.name = "Chunk_%d_%d" % [cx, cz]
 	mi.mesh = mesh
 	mi.material_override = mat
+	if not has_holes:
+		# Far away the chunk is drawn with a quarter of the triangles (see LOD_DISTANCE).
+		mi.visibility_range_end = LOD_DISTANCE
+		var lo := MeshInstance3D.new()
+		lo.name = "ChunkFar_%d_%d" % [cx, cz]
+		var lo_mesh := ArrayMesh.new()
+		lo_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _chunk_arrays(cx, cz, 2)[0])
+		lo.mesh = lo_mesh
+		lo.material_override = mat
+		lo.visibility_range_begin = LOD_DISTANCE
+		add_child(lo)
 	add_child(mi)
 	if not Engine.is_editor_hint():
 		var body := StaticBody3D.new()
