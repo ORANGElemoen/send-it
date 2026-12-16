@@ -40,6 +40,12 @@ func build() -> void:
 	add_child(npc)
 
 
+## Autoloads are reached by path so this class_name script compiles in headless tests
+## (where autoload names are not known at parse time).
+func _inv() -> Node:
+	return get_node(^"/root/Inventory")
+
+
 func fare() -> int:
 	var tuning := preload("res://tuning/tuning.tres") as Tuning
 	return tuning.shuttle_fare if tuning != null else 120
@@ -47,12 +53,13 @@ func fare() -> int:
 
 ## Bolts you could pay with: carried (pack, belt, pouch) plus the wallet.
 func bolts_available() -> int:
-	return _carried_bolts() + Wallet.get_money()
+	return _carried_bolts() + int(get_node(^"/root/Wallet").call(&"get_money"))
 
 
 func _carried_bolts() -> int:
-	return Inventory.count_in(Inventory.PACK, &"bolts") + Inventory.count_in(Inventory.BELT, &"bolts") \
-			+ Inventory.count_in(Inventory.POUCH, &"bolts")
+	var inv := _inv()
+	return int(inv.call(&"count_in", inv.PACK, &"bolts")) + int(inv.call(&"count_in", inv.BELT, &"bolts")) \
+			+ int(inv.call(&"count_in", inv.POUCH, &"bolts"))
 
 
 func can_interact() -> bool:
@@ -87,9 +94,9 @@ func interact_hold(_who: Node, _screen: Node) -> void:
 		return
 	_busy = true
 	_say("%s: \"Hop in.\"" % driver_name, Color("9fe0a0"))
-	Quests.clear_run()
-	if Inventory.in_expedition:
-		Inventory.end_expedition()
+	get_node(^"/root/Quests").call(&"clear_run")
+	if _inv().in_expedition:
+		_inv().call(&"end_expedition")
 	var tree := get_tree()
 	LoadingScreen.go_to(tree, BASE_CAMP_SCENE, false, LoadingScreen.ART_BASE_CAMP)
 
@@ -101,12 +108,13 @@ func pay() -> bool:
 		_say("%s: \"%d Bolts. You are short by %d.\"" % [driver_name, cost, cost - bolts_available()], Color("ff6b3d"))
 		return false
 	var left := cost
-	for c in [Inventory.PACK, Inventory.BELT, Inventory.POUCH]:
+	var inv := _inv()
+	for c: int in [inv.PACK, inv.BELT, inv.POUCH]:
 		if left <= 0:
 			break
-		left -= Inventory.remove_from(c, &"bolts", left)
+		left -= int(inv.call(&"remove_from", c, &"bolts", left))
 	if left > 0:
-		Wallet.spend_money(left)
+		get_node(^"/root/Wallet").call(&"spend_money", left)
 	return true
 
 
