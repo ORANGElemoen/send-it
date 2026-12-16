@@ -4,6 +4,16 @@
 - Orange's three new pictures: entering the tent (`Loading Screen_Basecamp_to_Tent.png`), arriving at Base Camp from the tent, the canyon without extracting, the tutorial or the menu (`Loading Screen_Basecamp.png`), and entering the tutorial (`Loading Screen_Tutorial.png`). `LoadingScreen.ART_FOR_SCENE` maps each destination to its picture; the van ride and extraction pictures are unchanged.
 - Tent doors are no longer the 0.4 s quick hop (they hold the normal 1.6 s so the picture is seen). Quick same-scene reloads still use the random pool, and every named picture is kept out of it.
 
+## 16 Dec 2026: day-night cycle with night lighting
+- `DayNight` (`scripts/daynight/`, made by `Canyon` next to the sun) runs a 24 hour clock: `day_length_minutes` (20) real minutes per day, start hour 9. The sun arcs and warms at dawn and dusk, a cool moon light takes over, ambient light and fog go deep blue. The sky is `night_sky.gdshader`: the same hazy panorama by day, stars and a moon at night. The clock is static, so it carries over between scenes. Base Camp is not on the cycle yet.
+- `NightLight.tag(light)` marks any light as a night light (switched on at dusk, off at dawn, optional flicker, distance fade). Used by: lanterns on the Abandoned Camp tents, on the Red Spire and Extraction Tower rest ledges and in the Lookout Hut; the camp fire (stronger at night); every rival's headlamp (`NightLight.headlamp`, a bulb, beam and glow); the fireflies.
+- `Fireflies`: glowing specks (particles) drift near the ground around the camera at night, plus `firefly_lights` real lights that wander and blink. Off high on a wall.
+- The time goes to the climbing watch (`ClimbWatch.clock_hours`, hidden when there is no cycle). `show_clock` (off) is a plain fallback label. Key T jumps 3 hours (test). Underground still dims everything: it now tells DayNight how dark it is instead of writing to the environment itself.
+- Tuning group "Day and night" (F1 panel). Test: `tests/day_night_test.gd`.
+
+## 16 Dec 2026: Z holsters, hands affect climbing
+- New action `holster` (Z, rebindable): empty hands, `Inventory.selected = -1`. Grip drain on a wall: axe x0.85, empty x1, gun x1.6 (tuning `axe_hand_drain_mult`, `gun_hand_drain_mult`).
+
 ## 16 Dec 2026: piton rest (fix from Orange's playtest)
 - Orange: after placing a piton "it keeps pulling me back". Cause: a catch left 35 grip, climbing on drained it in about 3 m, and the next slip was caught by the same piton again, so you could loop below it with no way to recover. Now hanging still within reach of a piton gives grip back (`piton_rest_per_sec` 4), and the catch message says so. Test: `tests/piton_test.gd` (rest, and climbing past a piton).
 

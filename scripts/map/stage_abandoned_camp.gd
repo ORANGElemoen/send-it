@@ -21,6 +21,12 @@ func _build_stage() -> void:
 	glow.omni_range = 5.0
 	glow.position = Vector3(0, 0.5, 0)
 	add_child(glow)
+	# By day the fire is a faint glow, by night the camp's warm heart.
+	glow.light_energy = 2.6
+	NightLight.tag(glow, 0.25, 60.0)
+	# Lanterns on the tents, so the camp is lit up after dark.
+	for lp: Vector3 in [Vector3(-3.6, 0.9, -2.2), Vector3(0.0, 0.9, -4.6), Vector3(3.8, 0.9, -2.6), Vector3(-4.8, 0.9, 2.4)]:
+		NightLight.lantern(self, lp)
 	# Logs to sit on.
 	for i in 3:
 		var a := TAU * i / 3.0 + 0.4

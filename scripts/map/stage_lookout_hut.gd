@@ -15,6 +15,7 @@ func _build_stage() -> void:
 	roof.rotation.x = 0.12
 	MapKit.box(self, Vector3(1.6, 0.8, 0.8), Vector3(-1.2, 0.65, -2.2), MapKit.WOOD)
 	MapKit.loot_spot(self, Vector3(-1.2, 1.05, -2.2), 3)
+	NightLight.lantern(self, Vector3(1.6, 0.35, -2.4), 2.2, 9.0)
 	MapKit.loot_spot(self, Vector3(1.4, 0.25, -2.0), 2)
 	MapKit.loot_spot(self, Vector3(3.8, 0, 2.5), 3)
 	MapKit.crash_pad(self, Vector3(-3.0, 0, 3.0), 0.3, 3)
