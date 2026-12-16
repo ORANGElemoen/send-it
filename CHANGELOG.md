@@ -103,3 +103,4 @@ Earlier history is in git (`git log`) and in the PR list of ORANGElemoen/send-it
 - Profile saves are atomic with a .bak fallback; corrupt files are kept as .corrupt; slots without a count load as 1.
 - Climber standable check reuses one shape query (less garbage per frame).
 - README controls and CLAUDE.md corrected; win panel no longer mentions a van; orphan _tower.gd.uid removed.
+- Terrain LOD: chunks without cave holes draw a half-resolution mesh beyond 300 m (about a quarter of the triangles); collision unchanged.
