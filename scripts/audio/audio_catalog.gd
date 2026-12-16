@@ -129,6 +129,11 @@ const SFX := {
 	&"rifle_shot": ["res://assets/third_party/free_firearm_library/rifle_shot_1.wav", "res://assets/third_party/free_firearm_library/rifle_shot_2.wav", "res://assets/third_party/free_firearm_library/rifle_shot_3.wav", "res://assets/third_party/free_firearm_library/rifle_shot_4.wav"],
 	&"rifle_shot_far": ["res://assets/third_party/free_firearm_library/rifle_shot_far.wav"],
 	&"bullet_hit_body": ["res://assets/third_party/sonniss_gdc2026/bullet_hit_body.wav"],
+	&"rock_fall": ["res://assets/third_party/oga_rock_sounds/bfh1_rock_falling_01.ogg", "res://assets/third_party/oga_rock_sounds/bfh1_rock_falling_02.ogg", "res://assets/third_party/oga_rock_sounds/bfh1_rock_falling_03.ogg", "res://assets/third_party/oga_rock_sounds/bfh1_rock_falling_04.ogg", "res://assets/third_party/oga_rock_sounds/bfh1_rock_falling_05.ogg", "res://assets/third_party/oga_rock_sounds/bfh1_rock_falling_06.ogg", "res://assets/third_party/oga_rock_sounds/bfh1_rock_falling_07.ogg", "res://assets/third_party/oga_rock_sounds/bfh1_rock_falling_08.ogg", "res://assets/third_party/oga_rock_sounds/bfh1_rock_falling_09.ogg"],
+	&"rock_break": ["res://assets/third_party/oga_rock_sounds/bfh1_rock_breaking_01.ogg", "res://assets/third_party/oga_rock_sounds/bfh1_rock_breaking_02.ogg", "res://assets/third_party/oga_rock_sounds/bfh1_rock_breaking_03.ogg"],
+	&"rock_hit": ["res://assets/third_party/oga_rock_sounds/bfh1_rock_hit_01.ogg"],
+	&"boulder_drop": ["res://assets/third_party/oga_rock_sounds/boulder_drop.ogg"],
+	&"boulder_move": ["res://assets/third_party/oga_rock_sounds/boulder_move.ogg"],
 	&"bullet_hit_rock": ["res://assets/third_party/sonniss_gdc2026/bullet_hit_rock.wav"],
 	&"gun_dry_click": ["res://assets/third_party/sonniss_gdc2026/gun_dry_click.wav"],
 }

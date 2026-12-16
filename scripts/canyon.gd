@@ -46,6 +46,7 @@ extends Node3D
 const CLIFF_CENTER := Vector3(0, 0, 20)
 ## The cliffs are also on this physics layer, so they can be found on their own.
 const CLIFF_LAYER := 2
+const SKY_PANORAMA := "res://assets/sky/cloudy_skyboxes/canyon_haze.png"
 const KIT := "res://assets/nature/stylized_nature_megakit/"
 const ROCKS: Array[String] = ["Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3"]
 const PEBBLES: Array[String] = ["Pebble_Round_1", "Pebble_Round_2", "Pebble_Round_3", "Pebble_Square_1", "Pebble_Square_2", "Pebble_Square_3"]
@@ -102,6 +103,7 @@ func _build() -> void:
 		_dress_start(rng)
 		if not Engine.is_editor_hint():
 			MapKit.limit_range(self, 220.0)  # the start area is small; nothing here shows from afar
+			add_child(AmbientRockfall.new())
 		return
 
 	# Distant mesas: tall stretched boulders far away.
@@ -205,14 +207,23 @@ func _cliffs() -> void:
 
 
 func _environment() -> void:
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("7fa6d6")
-	sky_mat.sky_horizon_color = Color("f6c79a")
-	sky_mat.ground_horizon_color = Color("e0a070")
-	sky_mat.ground_bottom_color = Color("a0603a")
-	sky_mat.sun_angle_max = 20.0
+	# Cloudy Skyboxes (Screaming Brain Studios, CC0): a warm, hazy sunset panorama.
+	# Falls back to the procedural sky if the image is missing.
 	var sky := Sky.new()
-	sky.sky_material = sky_mat
+	var pano := load(SKY_PANORAMA) as Texture2D
+	if pano != null:
+		var pano_mat := PanoramaSkyMaterial.new()
+		pano_mat.panorama = pano
+		pano_mat.energy_multiplier = 0.9
+		sky.sky_material = pano_mat
+	else:
+		var sky_mat := ProceduralSkyMaterial.new()
+		sky_mat.sky_top_color = Color("7fa6d6")
+		sky_mat.sky_horizon_color = Color("f6c79a")
+		sky_mat.ground_horizon_color = Color("e0a070")
+		sky_mat.ground_bottom_color = Color("a0603a")
+		sky_mat.sun_angle_max = 20.0
+		sky.sky_material = sky_mat
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky

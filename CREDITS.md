@@ -39,3 +39,11 @@ The Fantasy Props and Medieval Village rows above also cover the extra models in
 | Cloudy Skyboxes (panorama set) | Screaming Brain Studios | CC0 1.0 | [OpenGameArt](https://opengameart.org/content/cloudy-skyboxes-0) |
 | Moving Boulder | themightyglider | CC0 1.0 | [OpenGameArt](https://opengameart.org/content/moving-boulder) |
 | 75 CC0 breaking / falling / hit sfx | rubberduck | CC0 1.0 | [OpenGameArt](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) |
+| Arid ground textures (red_earth_01 only, downscaled) | pansapiens | CC0 1.0 | [OpenGameArt](https://opengameart.org/content/arid-ground-textures) |
+
+## OpenGameArt assets in use
+
+| Asset | Used for |
+|---|---|
+| Cloudy Skyboxes, `Panorama_Sky_03` (Screaming Brain Studios, CC0) | Sky in `canyon.gd` (`assets/sky/cloudy_skyboxes/`) |
+| 75 CC0 breaking / falling / hit sfx, rock clips only (rubberduck, CC0) and Moving Boulder (themightyglider, CC0) | Ambient rockfall and loose-hold break sounds (`assets/third_party/oga_rock_sounds/`) |
