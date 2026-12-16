@@ -42,14 +42,16 @@ Design: [`docs/gdd.md`](docs/gdd.md). Pitch: [`docs/pitch.md`](docs/pitch.md).
 | Let go | C |
 | Catch a wall while falling | Steer towards it |
 | Look around | Mouse |
-| Restart / tuning panel / pause menu | R / F1 / Esc |
+| New run / tuning panel / pause menu | / / F1 (or `) / Esc |
 
 ## Weapons
 | Action | Control |
 |---|---|
-| Throw a rock (ground or wall) | Left click |
-| Ice axe (ground or wall) | Right click |
-| Flare pistol (standing only) | F |
+| Use the item in hand (axe swing, shoot) | Left click |
+| Aim the flare pistol | Right click |
+| Throw a rock | F or G |
+| Swing the ice axe | V |
+| Reload | R |
 
 ## Run and inventory
 | Action | Control |

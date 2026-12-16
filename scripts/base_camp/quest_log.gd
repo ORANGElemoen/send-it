@@ -13,7 +13,9 @@ signal route_sent(route_name: String, difficulty: int)
 
 enum State { LOCKED, AVAILABLE, ACTIVE, READY, DONE }
 
-## Every quest. type is "send" (top out a route of at least min_difficulty,
+## Every quest. type "event" counts things that happen in the canyon: `event` is the
+## name gameplay reports (piton_placed, piton_caught, race_won, bag_recovered), `count`
+## how many times. Type is "send" (top out a route of at least min_difficulty,
 ## optionally in one area), "fetch" (bring back an item) or "extract"
 ## (carry loot worth at least min_value out in one run).
 ## Add new quests here; the NPC with that giver id offers them.
@@ -32,6 +34,38 @@ const QUESTS := {
 		"type": "send", "area": "canyon", "min_difficulty": 0,
 		"reward_money": 150, "reward_items": {&"chalk": 2},
 		"requires": &"warm_up",
+	},
+	&"anchor_point": {
+		"title": "Anchor Point",
+		"giver": &"juniper",
+		"text": "Never trust your hands alone. Hammer in 3 pitons on canyon walls (X while climbing). They're 60 Bolts a stack here.",
+		"type": "event", "event": &"piton_placed", "count": 3,
+		"reward_money": 120, "reward_items": {&"pitons": 2},
+		"requires": &"first_send",
+	},
+	&"saved_by_the_peg": {
+		"title": "Saved by the Peg",
+		"giver": &"juniper",
+		"text": "Run out of grip above one of your pitons and let it catch you. Yes, on purpose.",
+		"type": "event", "event": &"piton_caught", "count": 1,
+		"reward_money": 200, "reward_items": {&"pitons": 3},
+		"requires": &"anchor_point",
+	},
+	&"go_back_for_it": {
+		"title": "Go Back for It",
+		"giver": &"juniper",
+		"text": "Went down with a loaded pack? It waits where you fell, marked by a beam. Walk back and get it.",
+		"type": "event", "event": &"bag_recovered", "count": 1,
+		"reward_money": 100, "reward_items": {&"energy_bar": 2},
+		"requires": &"first_send",
+	},
+	&"race_day": {
+		"title": "Race Day",
+		"giver": &"mags",
+		"text": "A rival climbs the Extraction Tower. Top out before it does and extract.",
+		"type": "event", "event": &"race_won", "count": 1,
+		"reward_money": 300, "reward_items": {&"chalk": 3},
+		"requires": &"first_send",
 	},
 	&"lost_axe": {
 		"title": "The Lost Axe",
@@ -75,6 +109,8 @@ const TEST_SAVE_PATH := "user://test_quests.cfg"
 ## Where quest progress is saved. Tests can point this somewhere else.
 var path := SAVE_PATH
 var _state: Dictionary = {}
+## How many times each "event" quest's event has happened since you took it.
+var _progress: Dictionary = {}
 ## Loot names picked up on the current run (cleared when it ends).
 var run_loot: Array[String] = []
 var run_value := 0
@@ -98,6 +134,7 @@ func reset() -> void:
 	_state.clear()
 	for id: StringName in QUESTS:
 		_state[id] = State.AVAILABLE if not QUESTS[id].has("requires") else State.LOCKED
+	_progress.clear()
 	run_loot.clear()
 	run_value = 0
 
@@ -111,6 +148,9 @@ func load_progress() -> void:
 		var saved: Variant = cfg.get_value("quests", String(id), null)
 		if saved is int and int(saved) >= State.AVAILABLE and int(saved) <= State.DONE:
 			_state[id] = int(saved) as State
+		var done: Variant = cfg.get_value("progress", String(id), 0)
+		if done is int and int(done) > 0:
+			_progress[id] = int(done)
 	# Quests unlocked by finished ones are open even if the save predates them.
 	for id: StringName in QUESTS:
 		var req: StringName = QUESTS[id].get("requires", &"")
@@ -123,12 +163,17 @@ func save_progress() -> void:
 	var cfg := ConfigFile.new()
 	for id: StringName in QUESTS:
 		cfg.set_value("quests", String(id), int(state(id)))
+		cfg.set_value("progress", String(id), progress(id))
 	var tmp := path + ".tmp"
 	if cfg.save(tmp) != OK:
 		return
 	var err := DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(path))
 	if err != OK:
 		cfg.save(path)  # couldn't swap the files (some platforms): write it directly
+
+
+func progress(id: StringName) -> int:
+	return int(_progress.get(id, 0))
 
 
 func state(id: StringName) -> State:
@@ -160,6 +205,7 @@ func tracked() -> Array[StringName]:
 func accept(id: StringName) -> bool:
 	if state(id) != State.AVAILABLE:
 		return false
+	_progress[id] = 0
 	_set_state(id, State.ACTIVE)
 	refresh()
 	return true
@@ -194,7 +240,10 @@ func turn_in(id: StringName) -> String:
 func describe(id: StringName) -> String:
 	var q := info(id)
 	var tail := "  [hand in to %s]" % GIVERS.get(q["giver"], "") if state(id) == State.READY else ""
-	return "%s%s" % [q["title"], tail]
+	var count := ""
+	if q["type"] == "event" and state(id) == State.ACTIVE and int(q["count"]) > 1:
+		count = "  (%d/%d)" % [progress(id), int(q["count"])]
+	return "%s%s%s" % [q["title"], count, tail]
 
 
 # --- Reports from gameplay ------------------------------------------------------
@@ -208,6 +257,21 @@ func report_send(route_name: String, area: String, difficulty: int) -> void:
 			continue
 		if difficulty >= int(q["min_difficulty"]) and (q["area"] == "" or q["area"] == area):
 			_set_state(id, State.READY)
+
+
+## Something happened in the canyon that "event" quests may be counting. amount -1
+## takes one back (you pulled a piton out again), but never un-readies a quest.
+func report_event(event: StringName, amount := 1) -> void:
+	for id: StringName in QUESTS:
+		var q: Dictionary = QUESTS[id]
+		if state(id) != State.ACTIVE or q["type"] != "event" or q["event"] != event:
+			continue
+		_progress[id] = maxi(progress(id) + amount, 0)
+		if progress(id) >= int(q["count"]):
+			_set_state(id, State.READY)
+		else:
+			save_progress()
+			quest_changed.emit(id)
 
 
 func report_loot(item_name: String, value: int) -> void:

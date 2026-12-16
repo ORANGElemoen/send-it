@@ -54,6 +54,20 @@ func _run() -> void:
 		"it uses a piton and costs grip (%.0f)" % c.grip)
 	_check(get_nodes_in_group(&"pitons").size() == 1, "it shows on the wall")
 
+	# X next to it pulls it back out (after the hammering cooldown) and returns the piton.
+	await _frames(100)
+	var recovered: Array[Vector3] = []
+	c.piton_recovered.connect(func(p: Vector3) -> void: recovered.append(p))
+	_check(c.place_piton() and not recovered.is_empty() and c.pitons.is_empty() and inv.carried_count(&"pitons") == 2,
+		"X next to your piton pulls it back out and returns it (%d pitons)" % inv.carried_count(&"pitons"))
+	await physics_frame
+	_check(get_nodes_in_group(&"pitons").is_empty() or (get_nodes_in_group(&"pitons")[0] as Node).is_queued_for_deletion(), "the peg leaves the wall")
+	c.grip = 100.0
+	y_placed = player.global_position.y
+	_check(not c.place_piton() and c.pitons.is_empty(), "a double tap right after does nothing")
+	await _frames(100)
+	_check(c.place_piton() and c.pitons.size() == 1, "and you can set it again")
+
 	# Climb higher, then run out of grip: the piton catches you.
 	player.debug_move = Vector2(0, -1)
 	c.tuning.infinite_grip = true

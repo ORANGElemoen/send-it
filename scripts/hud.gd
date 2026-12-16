@@ -18,6 +18,8 @@ var _hint: Label
 var _win_panel: PanelContainer
 var _win_label: Label
 var _prompt: Label
+## A hint from the world ("E  Trade with ..."), shown when there is no grip warning.
+var world_prompt := ""
 var _msg_tween: Tween
 var _crosshair: Label
 var _route: RouteCard
@@ -118,7 +120,7 @@ func update_stats(height_m: float, time_s: float, best_s: float) -> void:
 	_hint.text = CLIMB_HINT if climbing else GROUND_HINT
 	_hint.modulate.a = 1.0 if time_s < 20.0 else 0.55
 	_dot.visible = not climbing
-	_prompt.text = "Low grip! Find a ledge or a big teal hold" if climbing and climber.is_pumped() else ""
+	_prompt.text = "Low grip! Find a ledge or a big teal hold" if climbing and climber.is_pumped() else (world_prompt if not climbing else "")
 	_route.height_m = height_m
 	_route.time_s = time_s
 	_route.best_s = best_s
@@ -139,7 +141,7 @@ func flash(text: String, color: Color = Color.WHITE) -> void:
 
 func show_win(time_s: float, best_s: float, new_best: bool, weight: float, value: int) -> void:
 	_win_title.text = "EXTRACTED!"
-	_win_label.text = "Time  %s%s\nBest  %s\nLoot  %s   %.1f kg\n\nB  ride the van back to Base Camp\n/  new run, or just keep exploring" % [
+	_win_label.text = "Time  %s%s\nBest  %s\nLoot  %s   %.1f kg\n\nB  back to Base Camp\n/  new run, or just keep exploring" % [
 		_fmt_time(time_s), "   NEW BEST" if new_best else "", "--" if best_s <= 0.0 else _fmt_time(best_s),
 		Wallet.format(value), weight]
 	_win_panel.visible = true

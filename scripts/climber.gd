@@ -17,6 +17,8 @@ signal slipped
 signal piton_placed(pos: Vector3)
 signal piton_failed(reason: String)
 signal piton_caught(pos: Vector3)
+## You pulled one of your pitons back out (position).
+signal piton_recovered(pos: Vector3)
 ## A hand's hold crumbled away under it.
 signal hold_crumbled(hold: Hold)
 signal loot_picked(item_name: String, weight_kg: float, value: int)
@@ -76,6 +78,7 @@ var _anim_t := 0.0
 var _highlight: Hold = null
 ## Pitons hammered in this run: {pos: Vector3, normal: Vector3}.
 var pitons: Array[Dictionary] = []
+var _piton_ready_msec := 0
 
 
 func _ready() -> void:
@@ -300,6 +303,11 @@ func tick(delta: float, input: Vector2) -> void:
 func place_piton() -> bool:
 	if not active or mantling or _leap_left > 0.0:
 		return false
+	if Time.get_ticks_msec() < _piton_ready_msec:
+		return false  # still hammering: a double tap does nothing
+	# Next to one of yours: X pulls it back out instead (you keep the piton).
+	if _recover_piton():
+		return true
 	var inv := get_node_or_null(^"/root/Inventory")
 	if inv == null or int(inv.call(&"carried_count", &"pitons")) <= 0:
 		piton_failed.emit("No pitons. Juniper sells them at Base Camp")
@@ -312,12 +320,50 @@ func place_piton() -> bool:
 		piton_failed.emit("No good rock here")
 		return false
 	inv.call(&"consume_carried", &"pitons")
+	_piton_ready_msec = Time.get_ticks_msec() + 700
 	_spend(tuning.piton_grip_cost)
+	_sound(&"climbing_iceaxe_impact_rock", torso(), -2.0)
+	get_tree().create_timer(0.22).timeout.connect(_sound.bind(&"climbing_iceaxe_impact_rock", torso(), -4.0))
 	var pos: Vector3 = hit["position"] + Vector3.UP * 0.1
 	var node := Piton.spawn(player.get_parent(), pos, normal)
 	pitons.append({"pos": pos, "normal": normal, "node": node})
 	piton_placed.emit(pos)
 	return true
+
+
+## Pulls the nearest of your own pitons out if it is within reach and gives it back.
+func _recover_piton() -> bool:
+	var chest := torso()
+	var best := -1
+	var best_d := tuning.piton_reach
+	for i in pitons.size():
+		var d := chest.distance_to(pitons[i].pos as Vector3)
+		if d < best_d:
+			best_d = d
+			best = i
+	if best < 0:
+		return false
+	var found: Dictionary = pitons[best]
+	if grip < 4.0:
+		piton_failed.emit("Too pumped to work it loose")
+		return true
+	_spend(4.0)
+	var inv := get_node_or_null(^"/root/Inventory")
+	if inv != null:
+		inv.call(&"add_item", &"pitons", 1)
+	if is_instance_valid(found.get("node")):
+		(found.node as Node).queue_free()
+	pitons.remove_at(best)
+	_piton_ready_msec = Time.get_ticks_msec() + 700
+	_sound(&"climbing_iceaxe_impact_rock", chest, -6.0)
+	piton_recovered.emit(found.pos)
+	return true
+
+
+func _sound(id: StringName, where: Vector3, db: float) -> void:
+	var audio := get_node_or_null(^"/root/Audio")
+	if audio != null:
+		audio.call(&"play_sfx_at", id, where, db)
 
 
 ## At zero grip: if a piton is below you (and not too far), hang on it instead of
@@ -354,6 +400,7 @@ func _catch_with_piton() -> bool:
 		_ends[i] = _ideal(i, Vector3.ZERO)
 		_plant(i, Vector3.ZERO)
 	player.global_position = torso() - _body_up * TORSO_HEIGHT
+	_sound(&"climbing_rope_tension", at, 0.0)
 	piton_caught.emit(at)
 	return true
 
@@ -689,19 +736,24 @@ func _climbable(hit: Dictionary) -> bool:
 	return n.y > -0.5 and n.y < tuning.walk_min_normal_y() and not (hit["collider"] as Node).is_in_group(NO_CLIMB)
 
 
+## Reused by _standable so it does not allocate a shape and query every call.
+var _stand_query: PhysicsShapeQueryParameters3D
+
+
 ## Flat enough to stand on, with room to stand.
 func _standable(hit: Dictionary) -> bool:
 	if (hit["normal"] as Vector3).y < tuning.walk_min_normal_y():
 		return false
-	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.25
-	capsule.height = 1.5
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = capsule
-	query.transform.origin = (hit["position"] as Vector3) + Vector3.UP
-	query.collision_mask = 1
-	query.exclude = [player.get_rid()]
-	return player.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+	if _stand_query == null:
+		var capsule := CapsuleShape3D.new()
+		capsule.radius = 0.25
+		capsule.height = 1.5
+		_stand_query = PhysicsShapeQueryParameters3D.new()
+		_stand_query.shape = capsule
+		_stand_query.collision_mask = 1
+		_stand_query.exclude = [player.get_rid()]
+	_stand_query.transform = Transform3D(Basis.IDENTITY, (hit["position"] as Vector3) + Vector3.UP)
+	return player.get_world_3d().direct_space_state.intersect_shape(_stand_query, 1).is_empty()
 
 
 static func _flat(v: Vector3) -> Vector3:

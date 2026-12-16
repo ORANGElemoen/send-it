@@ -203,6 +203,46 @@ func sell_slot(c: int, slot_index: int, count: int = -1, price_each: int = -1) -
 	return each * n
 
 
+## Sells a stack (or part of one) from your pack to a trader out on the map, who
+## pays in Loose Bolts that go into the PACK. Cash on you is lost with the pack if
+## you go down; put it in the chalk pouch (secure_bolts) to keep it. `each` is the
+## price per item. Returns the Bolts paid, 0 if nothing was sold (not sellable, or
+## the pack has no room for the cash).
+func sell_to_trader(slot_index: int, count: int, each: int) -> int:
+	if slot_index < 0 or slot_index >= _slots[PACK].size() or _slots[PACK][slot_index].is_empty() or each <= 0:
+		return 0
+	var id: StringName = _slots[PACK][slot_index].id
+	if id == &"bolts" or id == AXE:
+		return 0
+	var n := mini(count, int(_slots[PACK][slot_index].count))
+	if n <= 0:
+		return 0
+	var pay := each * n
+	var took := _take_from(PACK, slot_index, n)
+	if _add(PACK, &"bolts", pay) < pay:
+		# No room for the cash: put the goods back as they were.
+		_remove(PACK, &"bolts", pay)
+		_add(PACK, id, took)
+		return 0
+	_changed()
+	return pay
+
+
+## Moves the Loose Bolts in your pack into the chalk pouch, as many as fit.
+## Returns how many moved.
+func secure_bolts() -> int:
+	var moved := 0
+	var want := count_in(PACK, &"bolts")
+	var room := room_for(POUCH, &"bolts")
+	var n := mini(want, room)
+	if n <= 0:
+		return 0
+	moved = _remove(PACK, &"bolts", n)
+	_add(POUCH, &"bolts", moved)
+	_changed()
+	return moved
+
+
 ## Buys into the stash (or pack on an expedition). False if you can't afford it or there's no room.
 func buy_item(item_id: StringName, count: int = 1, price_each: int = -1) -> bool:
 	var cost := (ItemDB.value(item_id) if price_each < 0 else price_each) * count
@@ -722,7 +762,14 @@ func lose_pack(where: Variant = null) -> Array:
 func load_profile() -> void:
 	var cfg := ConfigFile.new()
 	_slots = [[], [], [], _empty_belt()]
-	if cfg.load(profile_path) != OK:
+	var err := cfg.load(profile_path)
+	if err != OK and FileAccess.file_exists(profile_path + ".bak"):
+		# Unreadable save (crash mid-write, hand edit): fall back to the last good copy.
+		push_warning("Profile unreadable (%d), restoring backup" % err)
+		err = cfg.load(profile_path + ".bak")
+	if err != OK:
+		if FileAccess.file_exists(profile_path):
+			DirAccess.copy_absolute(profile_path, profile_path + ".corrupt")
 		_new_profile()
 		return
 	Wallet.money = int(cfg.get_value("wallet", "money", tuning.starting_bolts))
@@ -732,12 +779,12 @@ func load_profile() -> void:
 	for c in 3:
 		for s: Dictionary in cfg.get_value("inventory", NAMES[c], []):
 			if ItemDB.has(StringName(s.get("id", ""))):
-				_slots[c].append({"id": StringName(s.id), "count": int(s.count)})
+				_slots[c].append({"id": StringName(s.id), "count": maxi(1, int(s.get("count", 1)))})
 	var belt: Array = cfg.get_value("inventory", "belt", [])
 	for i in mini(belt.size(), BELT_SLOTS):
 		var b: Dictionary = belt[i]
 		if ItemDB.has(StringName(b.get("id", ""))):
-			_slots[BELT][i] = {"id": StringName(b.id), "count": int(b.count)}
+			_slots[BELT][i] = {"id": StringName(b.id), "count": maxi(1, int(b.get("count", 1)))}
 	selected = clampi(int(cfg.get_value("inventory", "selected", 0)), 0, BELT_SLOTS - 1)
 	# Quitting the game mid-expedition counts as not making it out.
 	if bool(cfg.get_value("inventory", "in_expedition", false)):
@@ -757,7 +804,15 @@ func save_profile() -> void:
 	for c in 4:
 		cfg.set_value("inventory", NAMES[c], _slots[c].map(func(s: Dictionary) -> Dictionary:
 			return {} if s.is_empty() else {"id": str(s.id), "count": s.count}))
-	cfg.save(profile_path)
+	# Write to a temp file, keep the previous save as .bak, then swap, so a crash
+	# mid-save can never leave a half-written profile.
+	var tmp := profile_path + ".tmp"
+	if cfg.save(tmp) != OK:
+		push_warning("Could not save profile")
+		return
+	if FileAccess.file_exists(profile_path):
+		DirAccess.copy_absolute(profile_path, profile_path + ".bak")
+	DirAccess.rename_absolute(tmp, profile_path)
 
 
 ## Empties every container (tests and debugging). Money is untouched.

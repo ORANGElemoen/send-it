@@ -1,15 +1,35 @@
 # VERTEX: changelog
 
-## 16 Dec 2026: loading screens between scenes
-- New autoload `Loading` (`scripts/ui/loading_screen.gd`, class `LoadingScreen`). `LoadingScreen.go_to(get_tree(), path)` loads the next scene on a background thread (`ResourceLoader.load_threaded_request`) behind artwork, the VERTEX logo, a progress bar and a rotating tip. It stays up at least `loading_min_seconds` (new "Loading screen" tuning group, 1.6 s) so the tip can be read, then fades out once the new scene has built.
-- Used for menu Start, the van to the canyon (Orange's `Loading Screen_Basecamp_to_World.png`), B in the canyon (the extraction picture `Loading Screen_Extraction.png` after a successful extraction, a random one if you leave early), tutorial to Base Camp, pause-menu ride back and Replay Tutorial. Tent doors use a short hop (0.4 s).
-- Artwork: drop any png/jpg/webp into `Vertex loading screens/` and it joins the random pool (artwork only, no text or bars). Files with "logo" in the name and the two named pictures are never picked at random. Tips are the `TIPS` list in `loading_screen.gd`.
-- The menu's own progress bar is gone; it uses this screen. New `tests/loading_test.gd`; the tutorial, ui and base camp tests wait for the screen.
+## 16 Dec 2026: killable rivals
+- Rivals have health (`rival_health`, 100). Bullets always cost health (`rival_health_per_grip` x the grip they'd drain); axe and rocks only on the ground; a long fall too. At zero the rival disappears, `Combat.set_dead` takes it out of every hit test, and it leaves a `RivalBag` (E opens it in the inventory panel, hold E takes all). It returns at the foot of its route after `rival_respawn_sec` once you're away.
+- Test: the end of `tests/combat_test.gd`.
+
 ## 16 Dec 2026: press E to pick things up, real backpack (same PR branch)
 - Nothing is picked up by walking over it any more. `Interactor` (`scripts/systems/interactor.gd`, added by `Expedition.attach` and Base Camp) shows "E  Pick up ..." for the nearest interactable (group `interactables`: dropped items, rocks, guns, the backpack) and runs its `interact_tap` / `interact_hold`.
 - The death bag is now the Saraskau hiking backpack (CC0, `assets/props/camping/`, recoloured teal, orange and yellow). E opens it as a panel in place of the stash column of the inventory screen (`InventoryScreen.open_container`): right-click an item (short load bar), left-click for Take / To belt / To pouch / To pack / Take some, or drag. Hold E (outside or inside the panel) takes everything that fits (`Inventory.receive`: weapons to the belt, the rest to the pack). What doesn't fit stays in the bag; an empty bag disappears.
 - The panel takes any `{id, count}` list, so chests can reuse it later.
 - Tests: new `tests/interact_test.gd`; `inventory_test`, `loop_test`, `tutorial_test`, `combat_test` now press E. Tutorial text says "press E".
+
+## 16 Dec 2026: roaming traders on the open map
+- Five traders and four resting climbers now stand in camps across the 1 km map (valley, Lower Shelf, Middle Terraces, High Camp). E talks: traders open a sell window, campers give tips. Prompt line on the HUD (`Hud.world_prompt`).
+- Traders buy from your pack for Loose Bolts at 60% of value (+5/10/15% per level up, +20% for what they collect). The cash lands **in the pack**, so going down drops it with everything else; the new "Tuck Bolts in pouch" button (`Inventory.secure_bolts`) moves it to the safe chalk pouch. Extracting pays out pack cash and pouch cash to the wallet.
+- New `Inventory.sell_to_trader`, `scripts/traders/` (`WorldTraders`, `WorldTrader`, `TraderDesk`, `TraderScreen`), "Roaming traders" tuning group, `CampNpc.tag_range`. New `tests/trader_test.gd`.
+- See docs/systems.md, "Roaming traders".
+
+## 16 Dec 2026: real ground texture for the open world (art pass 1)
+- The open-world ground was one blurry rock texture tinted flat orange. New `assets/terrain/terrain.gdshader` blends the CC0 red earth texture and normal map (flat ground, two scales so the tiling hides) with the desert rock texture (steep slopes), both in world space. Vertex colours from `WorldTerrain._ground_color` now only tint it (`tint_strength`).
+- Moved `arid_red_earth` from `assets_incoming/` to `assets/terrain/`. Shader knobs: `brightness`, `ground_warmth`, `tint_strength`.
+- New `tools/art_shots.gd` takes screenshots at the start and each stage (needs a display, see the header).
+
+## 16 Dec 2026: deeper pitons and quests
+- Pitons: X next to your own piton pulls it back out (4 grip) and returns it; hammering and the catch make sounds (`climbing_iceaxe_impact_rock`, `climbing_rope_tension`); the flash shows how many pitons are left. New tuning `piton_reach`.
+- Quests: new "event" type with a saved counter and `Quests.report_event`. Four new quests: Anchor Point, Saved by the Peg, Go Back for It, Race Day. Rewards can include items (shown in the dialogue). Covered in `tests/loop_test.gd` and `tests/piton_test.gd`.
+
+## 16 Dec 2026: loading screens between scenes
+- New autoload `Loading` (`scripts/ui/loading_screen.gd`, class `LoadingScreen`). `LoadingScreen.go_to(get_tree(), path)` loads the next scene on a background thread (`ResourceLoader.load_threaded_request`) behind artwork, the VERTEX logo, a progress bar and a rotating tip. It stays up at least `loading_min_seconds` (new "Loading screen" tuning group, 1.6 s) so the tip can be read, then fades out once the new scene has built.
+- Used for menu Start, the van to the canyon (Orange's `Loading Screen_Basecamp_to_World.png`), B in the canyon (the extraction picture `Loading Screen_Extraction.png` after a successful extraction, a random one if you leave early), tutorial to Base Camp, pause-menu ride back and Replay Tutorial. Tent doors use a short hop (0.4 s).
+- Artwork: drop any png/jpg/webp into `Vertex loading screens/` and it joins the random pool (artwork only, no text or bars). Files with "logo" in the name and the two named pictures are never picked at random. Tips are the `TIPS` list in `loading_screen.gd`.
+- The menu's own progress bar is gone; it uses this screen. New `tests/loading_test.gd`; the tutorial, ui and base camp tests wait for the screen.
 
 ## 16 Dec 2026: quick inventory (P4-1, P4-2, P4-3)
 - Left-click an item in the inventory opens a menu: Use, To belt / pouch / pack / stash, Split, Drop. Split has a slider and sends that many to another container, a new stack in the same one, or the ground (`Inventory.move_amount`, `split_stack`).
@@ -76,3 +96,8 @@
 - Docs updated to match; after the merge, tutorial, audio and ui tests re-run and pass.
 
 Earlier history is in git (`git log`) and in the PR list of ORANGElemoen/send-it.
+
+## 16 Dec polish
+- Profile saves are atomic with a .bak fallback; corrupt files are kept as .corrupt; slots without a count load as 1.
+- Climber standable check reuses one shape query (less garbage per frame).
+- README controls and CLAUDE.md corrected; win panel no longer mentions a van; orphan _tower.gd.uid removed.

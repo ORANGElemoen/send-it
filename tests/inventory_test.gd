@@ -31,6 +31,7 @@ func _run() -> void:
 	await _test_camp()
 	await _test_carry_over()
 	_test_quick_and_split()
+	_test_profile_safety()
 	if _failures.is_empty():
 		print("INVENTORY TEST PASSED")
 		quit(0)
@@ -348,3 +349,34 @@ func _until(cond: Callable, max_frames: int) -> void:
 		if cond.call():
 			return
 		await physics_frame
+
+
+## A corrupt or half-written profile must not wipe the stash: fall back to the backup.
+func _test_profile_safety() -> void:
+	print("profile safety")
+	var path := "user://test_profile_safety.cfg"
+	inv.profile_path = path
+	inv.reset_profile()
+	inv.clear_all()
+	inv.add_item(&"chalk", 3)
+	inv.save_profile()
+	inv.save_profile()  # second save creates the .bak of the first
+	_check(FileAccess.file_exists(path + ".bak"), "second save keeps a .bak copy")
+	_check(not FileAccess.file_exists(path + ".tmp"), "no temp file left behind")
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string("[[[ not a config")
+	f.close()
+	inv.load_profile()
+	var chalk := 0
+	for c in 4:
+		chalk += inv.count_in(c, &"chalk")
+	_check(chalk >= 3, "corrupt profile restored from the .bak copy (chalk %d)" % chalk)
+	_check(inv.in_expedition == false, "loading after corruption still gives a usable profile")
+	# A slot without a count must not crash the load.
+	var cfg := ConfigFile.new()
+	cfg.set_value("inventory", "pack", [{"id": "chalk"}])
+	cfg.save(path)
+	inv.load_profile()
+	_check(true, "slot without count loads without error")
+	for ext in ["", ".bak", ".corrupt", ".tmp"]:
+		DirAccess.remove_absolute(path + ext)
