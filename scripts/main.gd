@@ -89,7 +89,8 @@ func _ride_back() -> void:
 			return
 		Quests.clear_run()
 		Inventory.lose_pack()
-	get_tree().change_scene_to_file(BASE_CAMP_SCENE)
+	# Coming home with the haul gets the extraction picture.
+	LoadingScreen.go_to(get_tree(), BASE_CAMP_SCENE, false, LoadingScreen.ART_EXTRACTION if finished else "")
 
 
 func height_m() -> float:

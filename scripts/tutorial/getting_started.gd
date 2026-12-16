@@ -119,7 +119,7 @@ func ride_to_base_camp() -> void:
 	var tw := create_tween()
 	tw.tween_interval(0.4)
 	tw.tween_property(_fade, "color:a", 1.0, 0.8)
-	tw.tween_callback(func() -> void: get_tree().change_scene_to_file(BASE_CAMP_SCENE))
+	tw.tween_callback(func() -> void: LoadingScreen.go_to(get_tree(), BASE_CAMP_SCENE))
 
 
 func skip() -> void:
