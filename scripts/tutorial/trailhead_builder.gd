@@ -161,6 +161,10 @@ func _practice_wall() -> void:
 	face.seed_value = 3
 	face.position = Vector3(0, 0, WALL_Z + 0.02)
 	add_child(face)
+	# A cream painted panel on the rock beside the route with the logo on it, like the
+	# club paint on a real crag wall (orange on orange rock would vanish).
+	MapKit.box(self, Vector3(2.2, 2.2, 0.015), Vector3(-4.6, 2.3, WALL_Z + 0.0075), Color("ead7b8"), 0.0, false, false)
+	VertexLogo.stick(self, Vector3(-4.6, 2.3, WALL_Z + 0.015), Vector3.BACK, 1.8)
 	# Crash pads at the foot of the route.
 	for i in 3:
 		_box(Vector3(1.7, 0.12, 1.2), Vector3(-1.9 + i * 1.9, 0.06, WALL_Z + 0.9), [TEAL, CORAL, LAVENDER][i], false)
@@ -238,6 +242,8 @@ func _van_stop() -> void:
 			wheel.position = Vector3(x, 0.42, z)
 			wheel.material_override = MapKit.flat(Color("2a2a30"))
 			van.add_child(wheel)
+	# Logo on the rear doors, the first thing you see walking up the gully.
+	VertexLogo.stick(van, Vector3(0, 1.45, 2.5), Vector3.BACK, 0.9)
 	_part(van, Vector3(1.8, 0.08, 3.6), Vector3(0, 2.25, 0.4), TIMBER_DARK)  # roof rack
 	_part(van, Vector3(0.9, 0.4, 1.4), Vector3(0.2, 2.5, 1.0), TEAL)  # dry bag
 	for z: float in [-2.52, 2.52]:

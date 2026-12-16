@@ -82,7 +82,27 @@ func _rebuild() -> void:
 	tape.material_override = tape_mat
 	tape.position = Vector3(0, 1.0, 0.02)
 	_built.add_child(tape)
+	_route_plate()
 	_add_holds()
+
+
+## Size of the route plate and where it hangs beside the start tape.
+const PLATE_SIZE := 0.34
+const PLATE_POS := Vector3(-0.75, 0.85, 0.0)
+
+
+## A little steel plate bolted to the rock beside the start, with the VERTEX logo
+## enamelled on it, like the name plates at real crags. Not climbable, no collision.
+func _route_plate() -> void:
+	var plate := MeshInstance3D.new()
+	plate.name = "RoutePlate"
+	var pm := BoxMesh.new()
+	pm.size = Vector3(PLATE_SIZE, PLATE_SIZE, 0.02)
+	plate.mesh = pm
+	plate.material_override = MapKit.flat(Color("3b3b44"))
+	plate.position = PLATE_POS + Vector3(0, 0, 0.02)
+	_built.add_child(plate)
+	VertexLogo.stick(plate, Vector3(0, 0, 0.01), Vector3.BACK, PLATE_SIZE * 0.86)
 
 
 const HOLD_SCENE := preload("res://scenes/hold.tscn")

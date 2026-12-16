@@ -14,7 +14,12 @@ var start_button: Button
 var settings_button: Button
 var quit_button: Button
 
+## Logo beside the title (px).
+const LOGO_SIZE := 120
+
 var _menu: Control
+var _title_row: HBoxContainer
+var _buttons: VBoxContainer
 var _settings: SettingsScreen
 var _bar: ProgressBar
 var _loading_label: Label
@@ -41,7 +46,8 @@ func start_game() -> void:
 		return
 	_loading = true
 	_target = next_scene()
-	_menu.visible = false
+	# Title and logo stay; only the buttons give way to the loading bar.
+	_buttons.visible = false
 	_bar.visible = true
 	_loading_label.visible = true
 	ResourceLoader.load_threaded_request(_target)
@@ -112,10 +118,24 @@ func _build() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override(&"separation", 12)
 	_menu.add_child(v)
+	# The logo sits beside the title and stays up on the loading screen too.
+	_title_row = HBoxContainer.new()
+	_title_row.name = "TitleRow"
+	_title_row.add_theme_constant_override(&"separation", 18)
+	v.add_child(_title_row)
+	var logo := TextureRect.new()
+	logo.name = "Logo"
+	logo.texture = VertexLogo.TEXTURE
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.custom_minimum_size = Vector2(LOGO_SIZE, LOGO_SIZE)
+	logo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_title_row.add_child(logo)
 	var title := MenuStyle.label("VERTEX", 92, Color("fff3e0"))
 	title.add_theme_color_override(&"font_outline_color", Color(0.35, 0.12, 0.05, 0.9))
 	title.add_theme_constant_override(&"outline_size", 10)
-	v.add_child(title)
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_title_row.add_child(title)
 	var tag := MenuStyle.label("Climb. Loot. Send it.", 24, MenuStyle.ACCENT_SOFT)
 	tag.add_theme_color_override(&"font_outline_color", Color(0.2, 0.08, 0.04, 0.9))
 	tag.add_theme_constant_override(&"outline_size", 6)
@@ -124,11 +144,15 @@ func _build() -> void:
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(gap)
-	start_button = _button(v, "Start", start_game)
-	settings_button = _button(v, "Settings", func() -> void:
+	_buttons = VBoxContainer.new()
+	_buttons.name = "Buttons"
+	_buttons.add_theme_constant_override(&"separation", 12)
+	v.add_child(_buttons)
+	start_button = _button(_buttons, "Start", start_game)
+	settings_button = _button(_buttons, "Settings", func() -> void:
 		_menu.visible = false
 		_settings.visible = true)
-	quit_button = _button(v, "Quit", func() -> void: get_tree().quit())
+	quit_button = _button(_buttons, "Quit", func() -> void: get_tree().quit())
 
 	_settings = SettingsScreen.new()
 	_settings.name = "Settings"

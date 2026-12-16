@@ -15,8 +15,13 @@ const VILLAGE := "res://assets/props/medieval_village_megakit/"
 ## Kenney Racing Kit pickup truck (CC0): the Canyon Shuttle. The model is 2.8 m long.
 const TRUCK := "res://assets/vehicles/kenney_racing/vehicle-truck-yellow.glb"
 const TRUCK_SCALE := 1.9
-## Its wheels hang 0.3 m below the model origin.
-const TRUCK_LIFT := 0.3
+## The model's origin is where its tyres touch the ground, so it needs no lift. (It
+## used to be raised 0.3 m, which left the Shuttle floating over the road.)
+const TRUCK_LIFT := 0.0
+## Where the logo goes on the truck's bed sides (the big flat panels), in the truck's own metres: how far out
+## the door skin is, how high and how far along.
+const TRUCK_LOGO_SIZE := 0.5
+const TRUCK_LOGO_POS := Vector3(0.75 * TRUCK_SCALE + 0.05, 1.68, -1.6)
 const ROCKS: Array[String] = ["Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3"]
 
 ## Where things are. base_camp.gd reads these too.
@@ -227,6 +232,9 @@ func _route_board(at: Vector3) -> void:
 		note.rotation.z = rng.randf_range(-0.15, 0.15)
 		_cylinder(0.025, 0.03, note.position + Vector3(0, 0.24, 0.02), CORAL).rotation.x = PI * 0.5
 	_plank("ROUTE BOARD", at + Vector3(0, 3.2, 0.0), 0.0, 3.3, 0.55)
+	# The back of the board is bare planks, so the club's logo is painted there (the
+	# front is covered in notes).
+	VertexLogo.stick(self, at + Vector3(0, 1.8, -0.06), Vector3(0, 0, -1), 1.5)
 	# Old Mags' planning table: a topo map, a thermos, mugs and a lantern.
 	var t := at + Vector3(-3.6, 0, 1.4)
 	_gear(CampGear.folding_table(1.4, 0.7), t, 0.4, Vector3(1.4, CampGear.TABLE_H, 0.7))
@@ -287,6 +295,7 @@ func _van_and_road() -> void:
 	var truck := _asset(TRUCK, v + Vector3(0, TRUCK_LIFT * TRUCK_SCALE, 0), PI * 0.5, Vector3.ONE * TRUCK_SCALE, "box")
 	if truck != null and truck.has_meta("body"):
 		(truck.get_meta("body") as Node).add_to_group(Climber.NO_CLIMB)
+	_truck_logos(v)
 	# Gear waiting to be loaded.
 	_gear(CampGear.gear_bin(Color("4f6d8f"), Vector3(0.8, 0.45, 0.55)), v + Vector3(-4.0, 0, 1.9), 0.0, Vector3(0.8, 0.45, 0.55))
 	_gear(CampGear.gear_bin(Color("e0b13a"), Vector3(0.8, 0.45, 0.55)), v + Vector3(-4.0, 0.45, 1.9), 0.1, Vector3(0.8, 0.45, 0.55))
@@ -305,6 +314,18 @@ func _van_and_road() -> void:
 	wall.visible = false
 	if wall.has_meta("body"):
 		(wall.get_meta("body") as Node).add_to_group(Climber.NO_CLIMB)
+
+
+## The VERTEX logo on both sides of the Shuttle's bed, like a company vehicle. A pivot sits at
+## the truck's origin and turns with it, so the positions are in the truck's own metres.
+func _truck_logos(at: Vector3) -> void:
+	var pivot := Node3D.new()
+	pivot.name = "TruckLogos"
+	pivot.position = at
+	pivot.rotation.y = PI * 0.5
+	add_child(pivot)
+	for side in [-1.0, 1.0]:
+		VertexLogo.stick(pivot, Vector3(TRUCK_LOGO_POS.x * side, TRUCK_LOGO_POS.y, TRUCK_LOGO_POS.z), Vector3(side, 0, 0), TRUCK_LOGO_SIZE)
 
 
 func _tents(rng: RandomNumberGenerator) -> void:
@@ -336,6 +357,10 @@ func _tent(at: Vector3, rot_y: float, col: Color) -> void:
 		var panel := _box(Vector3(0.05, slant, d), Vector3(side * w * 0.25, h * 0.5, 0), col)
 		panel.rotation.z = side * half_angle
 		_reparent(panel, root)
+		# Logo patch on the outer face of one slope (panel-local +x is out, because the
+		# panel leans in at the top). Every tent carries it on its right-hand slope.
+		if side > 0.0:
+			VertexLogo.stick(panel, Vector3(0.027, 0, 0), Vector3.RIGHT, minf(slant * 0.62, 1.0))
 	# Back wall and a darker door, flaps tied open.
 	var back := MeshInstance3D.new()
 	var tri := PrismMesh.new()

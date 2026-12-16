@@ -1,5 +1,13 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: VERTEX logo around the game
+- New `VertexLogo` helper (`scripts/branding/vertex_logo.gd`) and `assets/branding/vertex_logo_cutout.png` (Orange's logo with the dark background removed so it can sit on surfaces; the original `vertex_logo.png` is kept). Rule: the logo only goes on a real surface, never floating.
+- Main menu: logo beside the VERTEX title; it stays up on the loading screen (only the buttons give way to the loading bar).
+- Base Camp: logo on both sides of the Canyon Shuttle's bed, painted on the back of the route board, and on the right-hand slope of every A-frame tent.
+- Every climbing route (`ClimbFace`, so all stages): a small steel plate with the logo bolted beside the start tape. Getting Started: a cream painted panel with the logo on the practice wall beside the route, and the logo on the van's rear doors.
+- Fix: the Base Camp shuttle truck floated 0.57 m above the road (`TRUCK_LIFT` 0.3 was applied on top of a model whose origin is already at the tyres). Now 0, checked by the new test.
+- New `tests/branding_test.gd` (menu logo, truck on ground, logo counts and heights). Base Camp and tent tests pass on this branch.
+
 ## 16 Dec 2026: Windows export preset (P6-1)
 - Added `export_presets.cfg`: "Windows Desktop", x86_64, release, PCK embedded in one `VERTEX.exe` (output `build/windows/`, git-ignored). Excludes tests, tools, docs, markdown, `.bat` and `.uid` files. No engine upgrade, no plugins.
 - Debug panel Save button explains itself instead of failing when run from a build (`res://` is read-only there).
