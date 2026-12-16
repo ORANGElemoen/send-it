@@ -14,7 +14,7 @@ config/name="VERTEX"
 config/description="VERTEX (working title): 3D climbing extraction prototype."
 run/main_scene="res://scenes/boot.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
-config/icon="res://icon.svg"
+config/icon="res://icon.png"
 config/version="0.1.0"
 config/windows_native_icon="res://icon.ico"
 

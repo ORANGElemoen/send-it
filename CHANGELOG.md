@@ -1,7 +1,7 @@
 # VERTEX: changelog
 
 ## 16 Dec 2026: game icon and version 0.1.0
-- New icon (`icon.svg`, `icon.ico`): canyon with a teal climber in a yellow helmet. The exe now carries it, plus version 0.1.0.0, product name and description (`export_presets.cfg`, `modify_resources=true`, done with rcedit under wine in the cloud; on Windows set Editor Settings > Export > Windows > rcedit).
+- New icon (`icon.png`, `icon.ico`) cropped from Orange's `Vertex_logo.png` (orange mountain with an ice axe); replaces `icon.svg`. The exe now carries it, plus version 0.1.0.0, product name and description (`export_presets.cfg`, `modify_resources=true`, done with rcedit under wine in the cloud; on Windows set Editor Settings > Export > Windows > rcedit).
 - Version lives in `project.godot` (`config/version="0.1.0"`); the main menu shows "v0.1.0 prototype" bottom right. Bump it there for each build.
 - `tutorial_test` checks the menu version label. Exe resources checked with pefile (icon, version strings present). Not checked: how the icon looks in Windows Explorer or the taskbar.
 
