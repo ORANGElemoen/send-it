@@ -1,5 +1,8 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: summit ration (tier 3 food, second wind)
+- New tier 3 food `summit_ration` (Juniper, 110 Bolts, blueprint needs Trail mix): refills stamina fully, adds 40 bonus stamina and a 30 s **second wind**: passive stamina regen (4/s, also on the wall; a pale blue "SECOND WIND 30s" chip shows). Tuning: `summit_ration_bonus_stamina`, `second_wind_regen_per_sec`, `second_wind_seconds`. Model in `loot_model.gd`, icon rendered. Test: `tests/boost_test.gd`.
+
 ## 16 Dec 2026: better chalk and food tiers stack on top
 - Liquid chalk refills grip and lays a spare full bar on top (2 bars); the chalk bucket lays three (4 bars). `Climber.grip_reserve` is spent first (`drain_grip()`, also used by hits and axe swings), the grip ring draws one outer ring per spare bar with an "x2/x3/x4" count. Usable at full grip until you are coated to that tier.
 - Trail mix refills stamina and adds up to 30 bonus stamina over your max (`Vitals.stamina_bonus`, spent first, cap 60): a pale blue "+30" and a thin bar on the stamina row.

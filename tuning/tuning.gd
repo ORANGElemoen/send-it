@@ -379,6 +379,11 @@ extends Resource
 @export_range(0, 100, 1) var trail_mix_stamina: float = 80.0
 ## Trail mix also adds bonus stamina on top of your max (spent first, doesn't regrow).
 @export_range(0, 100, 1) var trail_mix_bonus_stamina: float = 30.0
+## The summit ration: refills stamina, adds bonus stamina and a "second wind":
+## passive stamina regen (anywhere, even on the wall) for a while.
+@export_range(0, 100, 1) var summit_ration_bonus_stamina: float = 40.0
+@export_range(0, 30, 0.5) var second_wind_regen_per_sec: float = 4.0
+@export_range(0, 120, 1) var second_wind_seconds: float = 30.0
 ## The most bonus stamina you can hold.
 @export_range(0, 200, 1) var bonus_stamina_max: float = 60.0
 ## Steel and titanium axes: grip damage multiplier and extra reach (m).
