@@ -381,6 +381,29 @@ func _run() -> void:
 	inv.lose_pack()
 	_check((inv.slots(3)[0] as Dictionary).get("id", &"") == &"climbing_axe", "going down keeps the ice axe in belt slot 1")
 
+	# Killing a rival: bullets cost health, the rival drops a lootable bag, then comes back.
+	_bot.reset()
+	await _frames(10)
+	var bags_before: int = get_nodes_in_group(&"rival_bags").size()
+	var shots := 0
+	while not _bot.dead and shots < 40:
+		_combat.hit(_rival, Combat.PISTOL, _player.global_position + Vector3.UP)
+		shots += 1
+		await _frames(2)
+	_check(_bot.dead and shots >= 2 and shots <= 12, "a rival dies after a handful of pistol hits (%d)" % shots)
+	_check(not (_rival in _combat.climbers()), "a dead rival can't be hit")
+	_check(not _bot.body.visible, "a dead rival disappears")
+	var bags: Array = get_nodes_in_group(&"rival_bags")
+	_check(bags.size() == bags_before + 1, "it leaves a bag to loot")
+	if bags.size() > bags_before:
+		var bag: RivalBag = bags[bags.size() - 1]
+		_check(not bag.items.is_empty(), "the bag has items in it")
+		_check(not bag.is_in_group(&"death_bags"), "it isn't mistaken for your own death bag")
+	_bot._respawn_in = 0.0
+	_bot.reset()
+	await _frames(5)
+	_check(not _bot.dead and _bot.body.visible and _rival in _combat.climbers(), "the rival comes back later")
+
 	if _failures.is_empty():
 		print("COMBAT TEST PASSED")
 		quit(0)

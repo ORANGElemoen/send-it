@@ -141,6 +141,9 @@ func _add_rival(route: String, foot: Vector3, out: Vector3, height: float) -> Ri
 	bot.summited.connect(func() -> void: _hud.flash("The rival topped out %s!" % route, ORANGE))
 	climber.loot_picked.connect(func(item: String, _w: float, _v: int) -> void:
 		_hud.flash("A rival grabbed the %s" % item, ORANGE))
+	bot.died.connect(func(where: Vector3, items: Array) -> void:
+		RivalBag.drop(self, items, where)
+		_hud.flash("Rival down! Loot their pack (E)", ORANGE))
 	bot.warned.connect(func() -> void: _hud.flash("ROCK! Move sideways", ORANGE))
 	bots.append(bot)
 	return bot

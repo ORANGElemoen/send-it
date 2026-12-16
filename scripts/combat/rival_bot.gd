@@ -8,6 +8,8 @@ extends Node
 ## map of them, 120 times a second, cost more than everything else together.
 
 signal summited
+## Killed: where they fell and what was in their pack (a bag for you to loot).
+signal died(where: Vector3, items: Array)
 signal threw_rock
 ## About to throw: the target has rival_warn_sec to get out of the way.
 signal warned
@@ -18,6 +20,10 @@ var target: Climber
 var combat: Combat
 var started := false
 var finished := false
+var health := 100.0
+var dead := false
+var _respawn_in := 0.0
+var _layer := 0
 
 ## The route: the point on the floor at its foot, the way the wall faces, and
 ## how high the top is.
@@ -43,11 +49,15 @@ func setup(rival: Climber, player_climber: Climber, rules: Combat, route_foot: V
 	foot = route_foot
 	out = route_out
 	height = route_height
+	_layer = body.collision_layer
+	combat.hit_landed.connect(_on_hit_landed)
+	body.landed.connect(_on_landed)
 	reset()
 
 
 ## Back to the foot of the route, waiting for you.
 func reset() -> void:
+	_revive()
 	_set_asleep(false)
 	if climber.active:
 		climber.let_go()
@@ -66,6 +76,11 @@ func _physics_process(delta: float) -> void:
 	if climber == null:
 		return
 	body.debug_move = Vector2.ZERO
+	if dead:
+		_respawn_in -= delta
+		if _respawn_in <= 0.0 and _flat_distance(target.player.global_position, foot) > combat.tuning.rival_wake_range:
+			reset()
+		return
 	var away := _flat_distance(target.player.global_position, foot)
 	_update_sleep(away, delta)
 	if not started:
@@ -187,3 +202,74 @@ func throw_at(who: Climber) -> ThrownRock:
 
 static func _flat_distance(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+## A hit on this rival: bullets always cost health, other blows only on the ground
+## (on a wall they drain grip, as for you).
+func _on_hit_landed(who: Climber, kind: StringName, _slipped: bool) -> void:
+	if who != climber or dead:
+		return
+	var t := combat.tuning
+	if Combat.is_bullet(kind):
+		_hurt(combat.last_damage * t.rival_health_per_grip)
+	elif not climber.active:
+		match kind:
+			Combat.AXE:
+				_hurt(t.axe_health_damage)
+			_:
+				_hurt(t.rock_health_damage)
+
+
+func _on_landed(fall_m: float, _hard: bool) -> void:
+	var over := fall_m - combat.tuning.fall_damage_from_m
+	if over > 0.0 and not dead:
+		_hurt(over * combat.tuning.fall_damage_per_m)
+
+
+func _hurt(amount: float) -> void:
+	health = maxf(health - amount, 0.0)
+	if health <= 0.0:
+		_die()
+
+
+func _die() -> void:
+	dead = true
+	_respawn_in = combat.tuning.rival_respawn_sec
+	var where := body.global_position
+	if climber.active:
+		climber.let_go()
+	combat.set_dead(climber, true)
+	body.debug_move = Vector2.ZERO
+	body.visible = false
+	body.collision_layer = 0
+	_set_asleep(true)
+	died.emit(where, _pack_items())
+
+
+func _revive() -> void:
+	dead = false
+	health = combat.tuning.rival_health
+	combat.set_dead(climber, false)
+	body.visible = true
+	if _layer != 0:
+		body.collision_layer = _layer
+
+
+## What a rival was carrying: some supplies, now and then a weapon or a find.
+func _pack_items() -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var items: Array = [
+		{"id": &"energy_bar", "count": rng.randi_range(1, 2)},
+		{"id": &"bolts", "count": rng.randi_range(40, 160)},
+	]
+	var extras: Array[Dictionary] = [
+		{"id": &"chalk", "count": 2}, {"id": &"bandage", "count": 1},
+		{"id": &"rope", "count": 1}, {"id": &"pitons", "count": 3},
+		{"id": &"pistol_ammo", "count": 12}, {"id": &"rifle_ammo", "count": 30},
+		{"id": &"old_watch", "count": 1}, {"id": &"water", "count": 1},
+	]
+	extras.shuffle()
+	for i in rng.randi_range(2, 3):
+		items.append(extras[i])
+	return items

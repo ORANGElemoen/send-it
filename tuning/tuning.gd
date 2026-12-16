@@ -214,6 +214,12 @@ extends Resource
 @export_group("Rival")
 ## Rivals copy these two when the game starts, so press / after changing them.
 @export_range(0.2, 4, 0.05) var rival_climb_speed: float = 0.9
+## A rival's health. Bullets always cost health; blows on the ground too; a long fall too.
+@export_range(10, 500, 5) var rival_health: float = 100.0
+## Seconds after a rival dies before a new one stands at the foot of its route.
+## Health a bullet takes from a rival per point of grip it would drain.
+@export_range(0.1, 3, 0.05) var rival_health_per_grip: float = 0.6
+@export_range(5, 600, 5) var rival_respawn_sec: float = 90.0
 @export_range(0, 20, 0.5) var rival_drain_per_sec: float = 3.0
 ## A rival notices you this close to its wall, and leaves when you're twice as far.
 @export_range(5, 60, 1) var rival_wake_range: float = 20.0
