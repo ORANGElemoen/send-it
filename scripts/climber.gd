@@ -13,6 +13,8 @@ extends Node3D
 
 signal grabbed(limb: int, hold: Hold)
 signal slipped
+## A hand's hold crumbled away under it.
+signal hold_crumbled(hold: Hold)
 signal loot_picked(item_name: String, weight_kg: float, value: int)
 signal started_climbing
 
@@ -266,6 +268,13 @@ func tick(delta: float, input: Vector2) -> void:
 	take_loot()
 	var aiming := input.length() > 0.2 and input.y > -0.5 and _leap_left == 0.0
 	_set_highlight(_leap_target(input.normalized()) if aiming else null)
+	for hand in 2:
+		var held := _holds[hand] as Hold
+		if held != null and held.crumbled:
+			# It gave way: the hand is on bare rock now, and the jolt costs grip.
+			_holds[hand] = null
+			_spend(tuning.loose_grip_hit)
+			hold_crumbled.emit(held)
 	var change := grip_rate() * delta
 	if change > 0.0:
 		grip = minf(grip + change, tuning.max_grip)
@@ -508,7 +517,7 @@ func _plant(limb: int, lead: Vector3) -> void:
 	var best_d := tuning.hold_magnet * (1.0 if is_hand(limb) else 0.8)
 	var other := _holds[limb ^ 1]
 	for h in Hold.near(want, best_d):
-		if h == other or (is_hand(limb) and not h.for_hands()):
+		if h == other or (is_hand(limb) and not h.for_hands()) or (not is_hand(limb) and h.type == Hold.Type.LOOSE):
 			continue
 		var pos := h.global_position
 		var d := pos.distance_to(want)
@@ -519,6 +528,7 @@ func _plant(limb: int, lead: Vector3) -> void:
 		_anchors[limb] = _holds[limb].global_position
 		if is_hand(limb):
 			_holds[limb].chalked = true
+			_holds[limb].touched(tuning.loose_crumble_sec, tuning.loose_respawn_sec)
 			grabbed.emit(limb, _holds[limb])
 		return
 	var rock := _ray(want + normal * 0.4, -normal * 1.0)

@@ -43,13 +43,13 @@ extends Resource
 @export_group("Grip")
 @export_range(10, 300, 1) var max_grip: float = 100.0
 ## Grip lost per second while climbing on EDGE holds.
-@export_range(0, 80, 0.5) var climb_drain_per_sec: float = 8.0
+@export_range(0, 80, 0.5) var climb_drain_per_sec: float = 9.0
 ## Share of that drain while hanging still.
 @export_range(0, 1, 0.01) var hang_drain_share: float = 0.4
 ## Grip regained per second while hanging still with both hands on big holds.
-@export_range(0, 50, 0.5) var jug_rest_per_sec: float = 8.0
+@export_range(0, 50, 0.5) var jug_rest_per_sec: float = 3.0
 ## Grip regained per second while standing.
-@export_range(0, 150, 1) var ledge_recover_per_sec: float = 35.0
+@export_range(0, 150, 1) var ledge_recover_per_sec: float = 25.0
 ## Extra load per kg carried: 0.04 means 10 kg is 40% more drain.
 @export_range(0, 0.15, 0.005) var weight_drain_per_kg: float = 0.04
 ## Below this share of grip the hands shake and the meter turns red.
@@ -65,6 +65,14 @@ extends Resource
 @export_range(0, 4, 0.05) var sloper_drain: float = 1.4
 ## Bare rock, with no hold under the hand.
 @export_range(0, 6, 0.05) var rock_drain: float = 2.6
+
+@export_group("Loose holds")
+## Yellow holds crumble this long after a hand takes them (seconds).
+@export_range(0.3, 4, 0.05) var loose_crumble_sec: float = 1.1
+## Grip you lose when the hold you're on gives way.
+@export_range(0, 60, 1) var loose_grip_hit: float = 10.0
+## A crumbled hold grows back after this long (seconds).
+@export_range(5, 300, 5) var loose_respawn_sec: float = 30.0
 
 @export_group("Slopes")
 ## Steepest ground you can walk on (degrees). Anything steeper is climbed, so

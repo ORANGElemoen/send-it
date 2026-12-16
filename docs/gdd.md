@@ -47,7 +47,9 @@ and the limbs place themselves. (The old four-limb version is in git at `f39dd07
 - **Pull up:** onto ledges and over the top, from the wall or from a jump on the ground.
 - **Grip:** one shared meter. Moving drains `climb_drain_per_sec` x hold multiplier x weight
   factor; hanging still drains `hang_drain_share` of that. At zero you slip.
-- **Rest:** standing anywhere recovers quickly; hanging still on two jugs recovers slowly.
+- **Rest:** standing on a ledge recovers `ledge_recover_per_sec` (25); hanging still on two jugs recovers slowly (`jug_rest_per_sec`, 3). Harder routes have a pair of rest jugs every 9 to 12 m.
+- **Difficulty pass 16 Dec [Built]:** after Orange's playtest ("too easy") drain went 8 to 9 grip/s, jug rest 8 to 3, ledge recovery 35 to 25, hand holds are sparser (0.38 / 0.5 / 0.58 m per grade, so gaps become bare rock, which burns grip), and rests are rarer. `tests/climb_economy_test.gd` has a steady bot top every wall: the Extraction Tower now takes it down to about 19 grip (was 29), the 45 to 49 m walls to 14 to 18.
+- **Loose holds [Built]:** yellow, hands only, on grade 2 (8%) and 3 (16%) routes. One crumbles `loose_crumble_sec` (1.1) after a hand takes it, costs `loose_grip_hit` (10) grip and the hand falls to bare rock; it grows back after `loose_respawn_sec` (30). Idea borrowed from Uncharted: read the route, keep moving.
 
 | Under the hand | Drain x | Notes |
 |---|---|---|
@@ -56,6 +58,7 @@ and the limbs place themselves. (The old four-limb version is in git at `f39dd07
 | Sloper (purple) | 1.4 | Will get worse in weather [Suggestion] |
 | Crimp (pink-red) | 1.8 | Fast direct lines |
 | Bare rock | 2.6 | Go anywhere, but not for long |
+| Loose (yellow) | 1.0 | Crumbles after about 1 s, hands only |
 | Foot chip (dark grey) | n/a | Feet only |
 
 - **Weight:** each kg adds `weight_drain_per_kg` (4%) to the drain. Backpack grows with weight.

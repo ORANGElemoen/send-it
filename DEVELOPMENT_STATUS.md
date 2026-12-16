@@ -9,7 +9,7 @@ Tests: all 11 passed headless at the audit head except tutorial_test; after PRs 
 | Boot, menu, scene flow | COMPLETE | |
 | Canyon world (terrain, mountain, forest, caves, boulders) | COMPLETE | framerate on laptop unmeasured |
 | Player movement and camera | COMPLETE / camera PARTIAL | camera untested |
-| Climbing (any steep surface, routes, leaps) | COMPLETE | |
+| Climbing (any steep surface, routes, leaps) | COMPLETE; difficulty pass 16 Dec (sparser holds, loose holds, stricter grip), awaiting Orange's playtest | |
 | Jump, fall, landing | PARTIAL | no real-fall test |
 | Stamina, health, grip | COMPLETE | injured cap untested |
 | Ice axe, rocks, flare pistol, guns | COMPLETE | |

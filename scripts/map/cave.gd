@@ -8,6 +8,8 @@ extends MapStage
 ##
 ## Local space: the mouth's floor is the origin, -z goes into the ridge.
 
+## Metres between rest ledges on the dark pitch (the shafts use RouteWall.LEDGE_EVERY).
+const DARK_LEDGE_EVERY := 6.0
 const MOUTH_WIDTH := 8.0
 const MOUTH_HEIGHT := 7.0
 const TUNNEL_LENGTH := 32.0
@@ -252,16 +254,18 @@ func _build_dark_pitch() -> void:
 	face.name = "DarkRoute"
 	face.route_name = cave_name + " Dark Pitch"
 	face.grade = 2
-	face.width = 8.0
+	face.width = 4.0
 	face.height = route_h
 	face.seed_value = seed_value + 7
 	face.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0, DARK_FLOOR, hz1))
 	add_child(face)
-	var ledge_y := RouteWall.LEDGE_EVERY
+	# Rest ledges closer together than the shafts': in the dark you can't see the
+	# next hold coming, and it's a short pitch with one hard section.
+	var ledge_y := DARK_LEDGE_EVERY
 	while ledge_y < route_h - 3.0:
 		var at := face.transform * Vector3(face.route_x(ledge_y), ledge_y - 0.15, 0.35)
 		MapKit.block(self, Vector3(2.4, 0.3, 0.7), at, PI, DARK)
-		ledge_y += RouteWall.LEDGE_EVERY
+		ledge_y += DARK_LEDGE_EVERY
 
 	# No lamps down here: a few faint crystals, and the loot that makes it worth it.
 	for i in 5:
