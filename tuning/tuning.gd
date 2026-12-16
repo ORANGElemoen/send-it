@@ -243,6 +243,8 @@ extends Resource
 @export_range(0, 100, 1) var rock_health_damage: float = 10.0
 @export_range(0, 100, 1) var axe_health_damage: float = 20.0
 @export_range(0, 100, 1) var gun_health_damage: float = 25.0
+@export_range(0, 100, 1) var pistol_health_damage: float = 18.0
+@export_range(0, 100, 1) var rifle_health_damage: float = 12.0
 
 @export_group("Stamina")
 @export_range(10, 500, 5) var max_stamina: float = 100.0

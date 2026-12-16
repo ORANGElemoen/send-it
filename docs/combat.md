@@ -154,3 +154,9 @@ of the start wall, the Practice Slab and the Red Spire. None at the Extraction T
 
 Not yet: health for rivals, rivals using the pistol or axe, loot drop on defeat, a held
 model for the flare pistol.
+
+## Bullets and staggered targets
+A grounded target hit by a non-bullet is knocked up briefly; the "falling" protection used to
+block every bullet during that hop, so shots landed about once a second. Bullets now ignore the
+falling block and never launch grounded targets. Pistol and rifle hits cost health on the ground
+(`pistol_health_damage`, `rifle_health_damage`); `hit_cooldown_sec` only applies to axe and rocks.
