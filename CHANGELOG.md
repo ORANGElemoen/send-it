@@ -1,5 +1,7 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: real models for lost-gear spots (art pass 7)
+- The red blocky pack, the tarp-and-fire-ring bivvy and the stove in `LostGear` are now Kenney Nature Kit models (tents, stone fire ring, log, fire pit, pot, log stack, stone cairn) plus the Saraskau backpack. Orange picked these from screenshots. Drone, rope and crash pad are still primitives. New tools: `tools/lost_gear_sheet.gd`, `tools/model_sheet.gd` for approval screenshots.
 ## 16 Dec 2026: a loading picture for every destination
 - Orange's three new pictures: entering the tent (`Loading Screen_Basecamp_to_Tent.png`), arriving at Base Camp from the tent, the canyon without extracting, the tutorial or the menu (`Loading Screen_Basecamp.png`), and entering the tutorial (`Loading Screen_Tutorial.png`). `LoadingScreen.ART_FOR_SCENE` maps each destination to its picture; the van ride and extraction pictures are unchanged.
 - Tent doors are no longer the 0.4 s quick hop (they hold the normal 1.6 s so the picture is seen). Quick same-scene reloads still use the random pool, and every named picture is kept out of it.
