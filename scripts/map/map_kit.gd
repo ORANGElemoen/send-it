@@ -304,13 +304,36 @@ static func rock_material(tint: Color) -> StandardMaterial3D:
 	if not _materials.has(key):
 		var mat := StandardMaterial3D.new()
 		mat.albedo_texture = load(KIT + "Rocks_Desert_Diffuse.png")
-		mat.albedo_color = tint
+		# The rock texture is already saturated orange: pull the tint towards a dusty
+		# sandstone so walls read as stone, not neon.
+		mat.albedo_color = tint.lerp(Color(0.8, 0.68, 0.6), 0.5) * 0.9
 		mat.uv1_triplanar = true
 		mat.uv1_world_triplanar = true
 		mat.uv1_scale = Vector3.ONE * 0.25
 		mat.roughness = 1.0
+		add_rock_relief(mat)
 		_materials[key] = mat
 	return _materials[key]
+
+
+static var _rock_normal: Texture2D
+
+
+## Gives a triplanar rock material real bumps: a normal map made once from the
+## rock texture's own light and dark patches, so cliffs catch the sun instead of
+## reading as painted flat.
+static func add_rock_relief(mat: StandardMaterial3D) -> void:
+	if _rock_normal == null:
+		var tex := load(KIT + "Rocks_Desert_Diffuse.png") as Texture2D
+		var img := tex.get_image()
+		if img.is_compressed():
+			img.decompress()
+		img.bump_map_to_normal_map(6.0)
+		img.generate_mipmaps()
+		_rock_normal = ImageTexture.create_from_image(img)
+	mat.normal_enabled = true
+	mat.normal_texture = _rock_normal
+	mat.normal_scale = 1.2
 
 
 static func flat(col: Color) -> StandardMaterial3D:

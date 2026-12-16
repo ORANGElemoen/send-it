@@ -331,6 +331,7 @@ func _rock_material(tint: Color, uv_scale: float) -> StandardMaterial3D:
 	mat.uv1_triplanar = true
 	mat.uv1_scale = Vector3.ONE * uv_scale
 	mat.roughness = 1.0
+	MapKit.add_rock_relief(mat)
 	return mat
 
 

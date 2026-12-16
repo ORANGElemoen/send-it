@@ -1,5 +1,8 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: rock relief on cliffs and stage walls (art pass 3)
+- `MapKit.add_rock_relief(mat)` builds a normal map once from the desert rock texture (`Image.bump_map_to_normal_map`) and adds it to the canyon wall and every stage block, so rock catches the sun. `MapKit.rock_material` also pulls tints towards dusty sandstone so walls are less neon.
+
 ## 16 Dec 2026: desert plants on the open ground (art pass 2)
 - `Forest._place_desert_plants` scatters about 1,100 cacti, dry plants, logs and stumps (Kenney Nature Kit, CC0, `assets/nature/kenney_nature_kit/`) on the open valley floor where the forest is thin. Tune with `DESERT_SPACING` and `DESERT_CHANCE`. `tools/art_shots.gd` also takes shots beside them.
 
