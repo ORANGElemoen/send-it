@@ -53,3 +53,9 @@ download.
 
 Not taken: Quaternius Modular Sci-Fi MegaKit (on the store, CC0, but sci-fi corridors don't fit
 the warm canyon).
+
+## OpenGameArt additions (16 Dec)
+
+- `assets/sky/cloudy_skyboxes/canyon_haze.png`: Cloudy Skyboxes panorama 03 (CC0), used as the world sky in `canyon.gd`; procedural sky stays as a fallback. The other 49 skies are in `assets_incoming/opengameart/cloudy_skyboxes/`.
+- `assets/third_party/oga_rock_sounds/`: rock falling/breaking/hit clips and boulder sounds (CC0). Catalog ids `rock_fall`, `rock_break`, `rock_hit`, `boulder_drop`, `boulder_move`. `Audio.rockfall_burst()` is played now and then by `AmbientRockfall` in the open world; `Audio.rock_break_at(pos)` is ready for crumbling holds.
+- Looked at and not used: Kenney Nature Kit tents/cacti and the Saraskau camp set (flat toy look clashes with the Quaternius style and the camp's own tents). They stay in `assets_incoming/opengameart/`.

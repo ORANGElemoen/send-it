@@ -29,3 +29,21 @@ The Fantasy Props and Medieval Village rows above also cover the extra models in
 
 - **The Free Firearm Sound Library** (`assets/third_party/free_firearm_library/`), by Ben Jaszczak, Brian Nelson, Kevin Heras and Matthew Nanney. CC0 1.0 as listed on [OpenGameArt](https://opengameart.org/content/the-free-firearm-sound-library) (the downloaded archive has no licence file). Pistol: 1911 and CD takes. Rifle: AK-47 takes. Trimmed to single shots, saturated for body; the `_far` files are our filtered versions, not distance recordings.
 - Sonniss extras for guns: `bullet_hit_body` (344 Audio punch), `bullet_hit_rock` and `gun_dry_click` (Cinematic Sound Design, Epic Stock Media).
+
+## OpenGameArt downloads (staged in `assets_incoming/opengameart/`, not used in the game yet)
+
+| Asset | Author | Licence | Where |
+|---|---|---|---|
+| Nature Kit 2.1 | Kenney | CC0 1.0 | [OpenGameArt](https://opengameart.org/content/nature-kit) |
+| Low Poly Camping Assets | Saraskau | CC0 1.0 | [OpenGameArt](https://opengameart.org/content/low-poly-camping-assets) |
+| Cloudy Skyboxes (panorama set) | Screaming Brain Studios | CC0 1.0 | [OpenGameArt](https://opengameart.org/content/cloudy-skyboxes-0) |
+| Moving Boulder | themightyglider | CC0 1.0 | [OpenGameArt](https://opengameart.org/content/moving-boulder) |
+| 75 CC0 breaking / falling / hit sfx | rubberduck | CC0 1.0 | [OpenGameArt](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) |
+| Arid ground textures (red_earth_01 only, downscaled) | pansapiens | CC0 1.0 | [OpenGameArt](https://opengameart.org/content/arid-ground-textures) |
+
+## OpenGameArt assets in use
+
+| Asset | Used for |
+|---|---|
+| Cloudy Skyboxes, `Panorama_Sky_03` (Screaming Brain Studios, CC0) | Sky in `canyon.gd` (`assets/sky/cloudy_skyboxes/`) |
+| 75 CC0 breaking / falling / hit sfx, rock clips only (rubberduck, CC0) and Moving Boulder (themightyglider, CC0) | Ambient rockfall and loose-hold break sounds (`assets/third_party/oga_rock_sounds/`) |
