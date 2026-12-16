@@ -22,6 +22,7 @@ func _run() -> void:
 	TutorialProgress.path = "user://test_progress.cfg"
 	TutorialProgress.set_done(false)
 
+	root.get_node("Loading").min_seconds = 0.0  # no waiting on the loading screen in tests
 	# A new player boots into Getting Started.
 	change_scene_to_file("res://scenes/boot.tscn")
 	await _frames(30)
@@ -30,7 +31,7 @@ func _run() -> void:
 	_check(ver != null and ver.text.begins_with("v" + MainMenu.version_text()), "the menu shows the game version")
 	_check(MainMenu.version_text() != "0.0.0", "project settings define a version")
 	current_scene.start_game()
-	await _frames(120)
+	await _until(func() -> bool: return not root.get_node("Loading").active, 600)
 	_check(_scene_is("res://scenes/getting_started.tscn"), "Start takes a new player to Getting Started")
 	_gs = current_scene
 	await _frames(30)
@@ -160,12 +161,13 @@ func _run() -> void:
 	await _until(func() -> bool: return _scene_is("res://scenes/base_camp.tscn"), 600)
 	_check(_scene_is("res://scenes/base_camp.tscn"), "E at the van rides to Base Camp")
 	_check(TutorialProgress.is_done(), "finishing the tutorial is saved")
+	await _until(func() -> bool: return not root.get_node("Loading").active, 600)
 
 	# Returning players boot straight into Base Camp.
 	change_scene_to_file("res://scenes/boot.tscn")
 	await _frames(30)
 	current_scene.start_game()
-	await _frames(120)
+	await _until(func() -> bool: return not root.get_node("Loading").active, 600)
 	_check(_scene_is("res://scenes/base_camp.tscn"), "Start takes a returning player to Base Camp")
 
 	# Base Camp's pause menu offers the tutorial again.
@@ -173,6 +175,7 @@ func _run() -> void:
 	menu.open()
 	_check(menu.get("_tutorial_button").visible, "the pause menu in Base Camp offers Replay Tutorial")
 	menu.replay_tutorial()
+	await _until(func() -> bool: return _scene_is("res://scenes/getting_started.tscn"), 600)
 	await _frames(30)
 	_check(_scene_is("res://scenes/getting_started.tscn") and not paused, "Replay Tutorial opens Getting Started, unpaused")
 

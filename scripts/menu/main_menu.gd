@@ -1,8 +1,8 @@
 class_name MainMenu
 extends Control
 ## The first scene: Orange's canyon art with Start, Settings and Quit.
-## Start loads the tutorial on a first play and Base Camp after that, behind a
-## loading bar on the same art. Music comes from the Audio autoload by itself
+## Start loads the tutorial on a first play and Base Camp after that, through
+## the Loading screen. Music comes from the Audio autoload by itself
 ## (no player in the scene means menu music); call Audio.set_music_override
 ## here if it ever needs forcing.
 
@@ -21,8 +21,6 @@ var _menu: Control
 var _title_row: HBoxContainer
 var _buttons: VBoxContainer
 var _settings: SettingsScreen
-var _bar: ProgressBar
-var _loading_label: Label
 var _target := ""
 var _loading := false
 
@@ -46,30 +44,8 @@ func start_game() -> void:
 		return
 	_loading = true
 	_target = next_scene()
-	# Title and logo stay; only the buttons give way to the loading bar.
-	_buttons.visible = false
-	_bar.visible = true
-	_loading_label.visible = true
-	ResourceLoader.load_threaded_request(_target)
-	set_process(true)
-
-
-func _process(_delta: float) -> void:
-	if not _loading:
-		set_process(false)
-		return
-	var progress: Array = []
-	var status := ResourceLoader.load_threaded_get_status(_target, progress)
-	if not progress.is_empty():
-		_bar.value = lerpf(_bar.value, float(progress[0]) * 100.0, 0.3)
-	if status == ResourceLoader.THREAD_LOAD_LOADED:
-		_loading = false
-		_bar.value = 100.0
-		var packed := ResourceLoader.load_threaded_get(_target) as PackedScene
-		get_tree().change_scene_to_packed(packed)
-	elif status == ResourceLoader.THREAD_LOAD_FAILED:
-		_loading = false
-		get_tree().change_scene_to_file(_target)
+	# The shared loading screen (random artwork, tip, progress bar) takes over.
+	LoadingScreen.go_to(get_tree(), _target)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -165,23 +141,6 @@ func _build() -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center.add_child(_settings)
 	add_child(center)
-
-	_loading_label = MenuStyle.label("Loading...", 22, Color("fff3e0"))
-	_loading_label.visible = false
-	_loading_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_loading_label.position = Vector2(90, -120)
-	add_child(_loading_label)
-	_bar = ProgressBar.new()
-	_bar.visible = false
-	_bar.show_percentage = false
-	_bar.custom_minimum_size = Vector2(0, 10)
-	_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_bar.offset_left = 90
-	_bar.offset_right = -90
-	_bar.offset_top = -80
-	_bar.offset_bottom = -70
-	add_child(_bar)
-	set_process(false)
 
 
 func _button(parent: Control, text: String, action: Callable) -> Button:

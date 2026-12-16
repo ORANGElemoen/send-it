@@ -135,9 +135,11 @@ func _run() -> void:
 	var dusty := _npc(&"dusty")
 	await _walk_to(dusty)
 	_camp.talk_to(dusty)
+	root.get_node("Loading").min_seconds = 0.0
 	box.choose(0)
 	await _frames(int(1.5 * Engine.physics_ticks_per_second))
-	await process_frame
+	while root.get_node("Loading").active:
+		await _frames(5)
 	_check(current_scene != null and current_scene.scene_file_path == "res://scenes/main.tscn",
 		"the shuttle drives to the canyon (%s)" % (current_scene.scene_file_path if current_scene else "none"))
 

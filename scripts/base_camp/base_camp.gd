@@ -129,7 +129,7 @@ func ride_to_canyon() -> void:
 	_quests.clear_run()
 	var tw := create_tween()
 	tw.tween_property(_fade, "color:a", 1.0, 0.8)
-	tw.tween_callback(func() -> void: get_tree().change_scene_to_file(OPEN_WORLD_SCENE))
+	tw.tween_callback(func() -> void: LoadingScreen.go_to(get_tree(), OPEN_WORLD_SCENE, false, LoadingScreen.ART_WORLD))
 
 
 ## E at your pitch: go into your tent, or a reminder that Juniper sells them.
@@ -144,7 +144,7 @@ func use_tent() -> void:
 	player.input_enabled = false
 	var tw := create_tween()
 	tw.tween_property(_fade, "color:a", 1.0, 0.4)
-	tw.tween_callback(func() -> void: get_tree().change_scene_to_file(TENT_SCENE))
+	tw.tween_callback(func() -> void: LoadingScreen.go_to(get_tree(), TENT_SCENE, true))
 func open_shop(npc_id: StringName) -> void:
 	player.input_enabled = false
 	hud.set_talking(true)

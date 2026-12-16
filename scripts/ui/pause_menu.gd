@@ -99,7 +99,7 @@ func leave_to_camp() -> void:
 		Quests.clear_run()
 		Inventory.lose_pack()
 	close()
-	get_tree().change_scene_to_file(BASE_CAMP_SCENE)
+	LoadingScreen.go_to(get_tree(), BASE_CAMP_SCENE)
 
 
 ## Getting Started is offered from Base Camp only, never mid-expedition.
@@ -114,7 +114,7 @@ func _ask_tutorial() -> void:
 
 func replay_tutorial() -> void:
 	close()
-	get_tree().change_scene_to_file(TUTORIAL_SCENE)
+	LoadingScreen.go_to(get_tree(), TUTORIAL_SCENE)
 
 
 func _ask_quit() -> void:

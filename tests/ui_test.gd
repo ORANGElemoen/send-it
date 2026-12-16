@@ -102,8 +102,11 @@ func _run() -> void:
 	inv.begin_expedition()
 	menu.open()
 	_check(menu._camp_button.visible, "the canyon offers a ride back to camp")
+	root.get_node("Loading").min_seconds = 0.0
 	menu.leave_to_camp()
 	await _frames(20)
+	while root.get_node("Loading").active:
+		await _frames(5)
 	_check(not paused and current_scene.scene_file_path == "res://scenes/base_camp.tscn", "ride back lands in Base Camp, unpaused")
 	_check(not inv.in_expedition, "leaving early ends the expedition")
 
