@@ -120,6 +120,7 @@ func _build() -> void:
 	tag.add_theme_color_override(&"font_outline_color", Color(0.2, 0.08, 0.04, 0.9))
 	tag.add_theme_constant_override(&"outline_size", 6)
 	v.add_child(tag)
+	_add_version_label()
 	# Title up top, buttons at the foot, the climber left clear in between.
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -168,3 +169,19 @@ func _button(parent: Control, text: String, action: Callable) -> Button:
 	b.pressed.connect(action)
 	parent.add_child(b)
 	return b
+
+
+## "v0.1.0 prototype" in the bottom-right corner (version lives in project settings).
+func _add_version_label() -> void:
+	var ver := MenuStyle.label("v%s prototype" % version_text(), 16, MenuStyle.ACCENT_SOFT)
+	ver.name = "VersionLabel"
+	ver.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	ver.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	ver.offset_right = -16
+	ver.offset_bottom = -10
+	add_child(ver)
+
+
+static func version_text() -> String:
+	return str(ProjectSettings.get_setting("application/config/version", "0.0.0"))
