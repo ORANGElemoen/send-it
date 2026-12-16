@@ -87,6 +87,8 @@ extends Resource
 ## below you (metres); further and the piton rips out. Grip you have after the catch.
 @export_range(2, 40, 0.5) var piton_max_fall: float = 14.0
 @export_range(0, 100, 1) var piton_catch_grip: float = 35.0
+## X next to one of your pitons (this close, metres) pulls it back out.
+@export_range(0.3, 3, 0.1) var piton_reach: float = 1.3
 ## Pitons only catch you within this sideways distance (metres).
 @export_range(1, 20, 0.5) var piton_max_side: float = 6.0
 

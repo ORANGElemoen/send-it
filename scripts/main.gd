@@ -36,9 +36,17 @@ func _ready() -> void:
 	climber.started_climbing.connect(func() -> void: running = true)
 	climber.grabbed.connect(_on_grabbed)
 	climber.slipped.connect(_on_slipped)
-	climber.piton_placed.connect(func(_pos: Vector3) -> void: hud.flash("Piton in. A slip now stops here", Color("c9d1d9")))
+	climber.piton_placed.connect(func(_pos: Vector3) -> void:
+		var left: int = Inventory.carried_count(&"pitons")
+		hud.flash("Piton in (%d left). A slip now stops here. X again pulls it out" % left, Color("c9d1d9"))
+		Quests.report_event(&"piton_placed"))
+	climber.piton_recovered.connect(func(_pos: Vector3) -> void:
+		hud.flash("Piton back in your pack (%d)" % Inventory.carried_count(&"pitons"), Color("c9d1d9"))
+		Quests.report_event(&"piton_placed", -1))
 	climber.piton_failed.connect(func(reason: String) -> void: hud.flash(reason, Color("ff6b3d")))
-	climber.piton_caught.connect(func(_pos: Vector3) -> void: hud.flash("The piton held!", Color("9fe0a0")))
+	climber.piton_caught.connect(func(_pos: Vector3) -> void:
+		hud.flash("The piton held!", Color("9fe0a0"))
+		Quests.report_event(&"piton_caught"))
 	player.landed.connect(_on_landed)
 	player.landed_on_pad.connect(func(fall_m: float) -> void:
 		if fall_m > 2.0:
@@ -192,6 +200,8 @@ func _settle_race() -> void:
 	elif world.race_bot.started and bonus > 0:
 		Inventory.add_money(bonus)
 		hud.flash("You beat the rival to the top! +%d Bolts" % bonus, Color("f2c14e"))
+	if world.race_bot.started and not world.race_bot.finished:
+		Quests.report_event(&"race_won")
 
 
 func _celebrate() -> void:
