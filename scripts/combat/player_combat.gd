@@ -814,7 +814,7 @@ func _axe_target(reach: float) -> Climber:
 ## Never knocks yourself off: the last bit of grip is yours to keep.
 func _pay_grip() -> void:
 	if player.climbing and not combat.tuning.infinite_grip:
-		climber.grip = maxf(climber.grip - combat.tuning.wall_attack_cost, minf(climber.grip, 1.0))
+		climber.drain_grip(combat.tuning.wall_attack_cost, 1.0)
 
 
 func _hand_pos() -> Vector3:

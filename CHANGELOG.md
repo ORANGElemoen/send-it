@@ -1,5 +1,10 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: better chalk and food tiers stack on top
+- Liquid chalk refills grip and lays a spare full bar on top (2 bars); the chalk bucket lays three (4 bars). `Climber.grip_reserve` is spent first (`drain_grip()`, also used by hits and axe swings), the grip ring draws one outer ring per spare bar with an "x2/x3/x4" count. Usable at full grip until you are coated to that tier.
+- Trail mix refills stamina and adds up to 30 bonus stamina over your max (`Vitals.stamina_bonus`, spent first, cap 60): a pale blue "+30" and a thin bar on the stamina row.
+- Tuning: `liquid_chalk_extra_bars`, `chalk_bucket_extra_bars`, `trail_mix_bonus_stamina`, `bonus_stamina_max`. Test: `tests/boost_test.gd`.
+
 ## 16 Dec 2026: day-night cycle with night lighting
 - `DayNight` (`scripts/daynight/`, made by `Canyon` next to the sun) runs a 24 hour clock: `day_length_minutes` (20) real minutes per day, start hour 9. The sun arcs and warms at dawn and dusk, a cool moon light takes over, ambient light and fog go deep blue. The sky is `night_sky.gdshader`: the same hazy panorama by day, stars and a moon at night. The clock is static, so it carries over between scenes. Base Camp is not on the cycle yet.
 - `NightLight.tag(light)` marks any light as a night light (switched on at dusk, off at dawn, optional flicker, distance fade). Used by: lanterns on the Abandoned Camp tents, on the Red Spire and Extraction Tower rest ledges and in the Lookout Hut; the camp fire (stronger at night); every rival's headlamp (`NightLight.headlamp`, a bulb, beam and glow); the fireflies.

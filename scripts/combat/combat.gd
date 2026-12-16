@@ -136,7 +136,7 @@ func hit(c: Climber, kind: StringName, from: Vector3, by: Climber = null, damage
 		return true
 	var damage := damage_for(kind)
 	damage *= damage_scale
-	c.grip = maxf(c.grip - damage, 0.0)  # the climber slips by itself at zero
+	c.drain_grip(damage)  # the climber slips by itself at zero
 	if kind == AXE:
 		var side := signf((body_pos(c) - from).dot(c.right))
 		c.velocity.x += (side if side != 0.0 else 1.0) * tuning.axe_shove

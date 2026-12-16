@@ -186,10 +186,22 @@ class GripMeter extends Control:
 			if climber.active:
 				centre += Vector2(sin(_t * 60.0), cos(_t * 47.0)) * 2.0
 		var rad := 24.0
-		draw_circle(centre, rad + 7.0, Color(0.1, 0.085, 0.15, 0.55))
+		# Spare grip from liquid chalk / buckets: one extra ring outside per bar.
+		var spare := climber.reserve_bars()
+		var rings := ceili(spare - 0.001)
+		var pad := 7.0 + rings * 6.0
+		draw_circle(centre, rad + pad, Color(0.1, 0.085, 0.15, 0.55))
 		draw_arc(centre, rad, 0, TAU, 64, Color(1, 1, 1, 0.12), 5.0, true)
 		if ratio > 0.0:
 			draw_arc(centre, rad, -PI * 0.5, -PI * 0.5 + TAU * ratio, 64, col, 5.0, true)
+		for i in rings:
+			var fill := clampf(spare - i, 0.0, 1.0)
+			var rr := rad + 6.0 * (i + 1)
+			draw_arc(centre, rr, 0, TAU, 64, Color(1, 1, 1, 0.1), 4.0, true)
+			var shade := UiStyle.CREAM.lerp(UiStyle.GRIP, 0.25 * i)
+			draw_arc(centre, rr, -PI * 0.5, -PI * 0.5 + TAU * fill, 64, shade, 4.0, true)
+		if rings > 0:
+			UiStyle.text(self, centre + Vector2(-(rad + pad) - 32.0, 5), "x%d" % (rings + 1), 14, UiStyle.CREAM, HORIZONTAL_ALIGNMENT_RIGHT, 28)
 		var cap := Vitals.grip_cap()
 		if cap < 0.99:
 			var a := -PI * 0.5 + TAU * cap
