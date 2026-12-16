@@ -121,6 +121,9 @@ func _process(delta: float) -> void:
 		_all.erase(self)
 		_grid_dirty = true
 		crumbled_away.emit()
+		var audio := get_node_or_null(^"/root/Audio")
+		if audio != null:
+			audio.call(&"rock_break_at", global_position)
 
 
 ## Holds within `radius` of `pos`, in no particular order.

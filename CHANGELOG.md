@@ -1,5 +1,8 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: crumbling holds make a sound
+- A loose hold giving way plays `Audio.rock_break_at` (a crack and a clatter, positioned at the hold).
+
 ## 16 Dec 2026: the tower race (same PR branch)
 - The Extraction Tower now has a rival that races you up it (`CombatWorld.race_bot`, climbs at `race_rival_speed` 0.7). Topping out before it pays `race_bonus_bolts` (100) on extraction; if it got there first there is no bonus. Covered in `tests/loop_test.gd`; `combat_test` expects one more rival.
 
