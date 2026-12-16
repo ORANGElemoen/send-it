@@ -347,7 +347,7 @@ func _slot(c: int, i: int, s: Dictionary, locked: bool) -> Control:
 		if i == Inventory.selected:
 			style["ring"] = UiStyle.STAMINA
 	var b := SlotButton.make(c, i, s, style)
-	b.can_drop = func(data: Dictionary) -> bool: return _can_take(data, c)
+	b.can_drop = func(data: Dictionary) -> bool: return _can_take(data, c, i)
 	b.on_drop = _on_slot_drop
 	if s.is_empty():
 		return b
@@ -357,17 +357,19 @@ func _slot(c: int, i: int, s: Dictionary, locked: bool) -> Control:
 
 
 ## Can the item being dragged go into container c?
-func _can_take(data: Dictionary, c: int) -> bool:
+func _can_take(data: Dictionary, c: int, to_slot := -1) -> bool:
 	var from := int(data.get("area", -1))
 	if from == EXT:
 		return _ext_open and c != Inventory.STASH and Inventory.room_for(c, StringName(data.id)) > 0
 	if from < 0 or from > Inventory.BELT:
 		return false
-	if from == c:
-		return c == Inventory.BELT  # reordering the belt
 	if not Inventory.stash_reachable() and (from == Inventory.STASH or c == Inventory.STASH):
 		return false
-	return c == Inventory.BELT or Inventory.room_for(c, StringName(data.id)) > 0
+	if from == c:
+		return to_slot != int(data.get("index", -1))  # moving or swapping inside one container
+	# Into an empty slot, onto the same item or onto a different one (swap): let the
+	# inventory decide; it says if it can't.
+	return c == Inventory.BELT or to_slot >= 0 or Inventory.room_for(c, StringName(data.id)) > 0
 
 
 func _on_slot_drop(data: Dictionary, onto: SlotButton) -> void:
@@ -375,7 +377,8 @@ func _on_slot_drop(data: Dictionary, onto: SlotButton) -> void:
 	if int(data.area) == EXT:
 		take_ext(int(data.index), -1, onto.area)
 		return
-	Inventory.move_to_slot(int(data.area), int(data.index), onto.area, onto.index)
+	if not Inventory.move_to_slot(int(data.area), int(data.index), onto.area, onto.index):
+		_on_use_feedback("Can't put that there", false)
 	_refresh()
 
 
