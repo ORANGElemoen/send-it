@@ -1,5 +1,11 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: press E to pick things up, real backpack (same PR branch)
+- Nothing is picked up by walking over it any more. `Interactor` (`scripts/systems/interactor.gd`, added by `Expedition.attach` and Base Camp) shows "E  Pick up ..." for the nearest interactable (group `interactables`: dropped items, rocks, guns, the backpack) and runs its `interact_tap` / `interact_hold`.
+- The death bag is now the Saraskau hiking backpack (CC0, `assets/props/camping/`, recoloured teal, orange and yellow). E opens it as a panel in place of the stash column of the inventory screen (`InventoryScreen.open_container`): right-click an item (short load bar), left-click for Take / To belt / To pouch / To pack / Take some, or drag. Hold E (outside or inside the panel) takes everything that fits (`Inventory.receive`: weapons to the belt, the rest to the pack). What doesn't fit stays in the bag; an empty bag disappears.
+- The panel takes any `{id, count}` list, so chests can reuse it later.
+- Tests: new `tests/interact_test.gd`; `inventory_test`, `loop_test`, `tutorial_test`, `combat_test` now press E. Tutorial text says "press E".
+
 ## 16 Dec 2026: quick inventory (P4-1, P4-2, P4-3)
 - Left-click an item in the inventory opens a menu: Use, To belt / pouch / pack / stash, Split, Drop. Split has a slider and sends that many to another container, a new stack in the same one, or the ground (`Inventory.move_amount`, `split_stack`).
 - Right-click sends a stack where it belongs after a short load bar (`Inventory.quick_target`, `quick_move`; guns and tools go to the belt, stash and pack swap). Never moves the ice axe; works only when the stash is reachable.

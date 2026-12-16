@@ -46,6 +46,7 @@ func _ready() -> void:
 	_bag = InventoryScreen.new()
 	_bag.player = player
 	add_child(_bag)
+	Interactor.attach(self, player, _bag)
 	# The stash is your tent's chest: out here you can't reach it.
 	get_node(^"/root/Inventory").set(&"stash_open", false)
 	Expedition.apply_skills(climber)

@@ -238,12 +238,12 @@ func _step_info(s: int) -> Array:
 			return ["Ice axe", "Walk up to the training dummy and click to swing your ice axe (%s works too). On a wall, a hit drains the other climber's grip." % _key(&"axe_swing"),
 				_caps([&"attack", &"axe_swing"] as Array[StringName])]
 		Step.ROCK:
-			return ["Throw a rock", ("Rocks aren't in your kit, you find them. Walk over the glowing rocks on the floor to pick them up, "
-				+ "then press %s to throw one at the dummy. You can throw while climbing too.") % _key(&"throw_rock"),
+			return ["Throw a rock", ("Rocks aren't in your kit, you find them. Walk up to the glowing rocks on the floor and press %s to pick them up, "
+				+ "then press %s to throw one at the dummy. You can throw while climbing too.") % [_key(&"interact"), _key(&"throw_rock")],
 				PackedStringArray(_keys(&"throw_rock"))]
 		Step.FLARE:
-			return ["Flare pistol", ("Walk over the glowing flare pistol to pick it up, then press its belt number. "
-				+ "Hold %s to aim and click to fire. You need both feet planted to aim.") % _key(&"aim"),
+			return ["Flare pistol", ("Walk up to the glowing flare pistol and press %s to pick it up, then press its belt number. "
+				+ "Hold %s to aim and click to fire. You need both feet planted to aim.") % [_key(&"interact"), _key(&"aim")],
 				_caps([&"aim", &"attack"] as Array[StringName])]
 		Step.PACK:
 			return ["Your pack", ("Press %s to open your inventory: pack, chalk pouch and belt. "

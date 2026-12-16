@@ -35,7 +35,7 @@ The Fantasy Props and Medieval Village rows above also cover the extra models in
 | Asset | Author | Licence | Where |
 |---|---|---|---|
 | Nature Kit 2.1 | Kenney | CC0 1.0 | [OpenGameArt](https://opengameart.org/content/nature-kit) |
-| Low Poly Camping Assets | Saraskau | CC0 1.0 | [OpenGameArt](https://opengameart.org/content/low-poly-camping-assets) |
+| Low Poly Camping Assets | Saraskau | CC0 1.0 | [OpenGameArt](https://opengameart.org/content/low-poly-camping-assets) (the backpack is used for the death bag: `assets/props/camping/`) |
 | Cloudy Skyboxes (panorama set) | Screaming Brain Studios | CC0 1.0 | [OpenGameArt](https://opengameart.org/content/cloudy-skyboxes-0) |
 | Moving Boulder | themightyglider | CC0 1.0 | [OpenGameArt](https://opengameart.org/content/moving-boulder) |
 | 75 CC0 breaking / falling / hit sfx | rubberduck | CC0 1.0 | [OpenGameArt](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) |

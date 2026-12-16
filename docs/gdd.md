@@ -271,7 +271,7 @@ solo vs squads. Claude's leanings are noted as [Suggestion] above where relevant
 
 ## Death and retry [Built 16 Dec]
 - Going down drops your pack and belt as a **bag** where you fell, with a tall amber beam. The 2-slot pouch and the stash are always safe.
-- Press `/` to try again: the bag is still there. Walk onto it to get everything back (what doesn't fit stays). Go down again with a loaded pack before you recover it and the old bag is lost for good. The bag is kept in memory only.
+- Press `/` to try again: the bag is still there. It is a 3D hiking backpack: press E to open it next to your inventory (see everything inside; right-click an item, left-click for a menu, or drag it across) or hold E to take it all. Walking over it does nothing. What doesn't fit stays in the bag. Go down again with a loaded pack before you recover it and the old bag is lost for good. The bag is kept in memory only.
 - A retry after going down starts with a **starter kit** (chalk, energy bar, bandage), once per trip (until you extract or visit Base Camp), so you are never empty-handed.
 - Leaving with B before extracting abandons the pack (no bag, no kit).
 

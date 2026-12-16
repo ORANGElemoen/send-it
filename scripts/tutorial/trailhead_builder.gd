@@ -31,7 +31,7 @@ const RAMP_END_Z := -37.5
 ## Where you stand to throw and shoot, and the dummy.
 const RANGE_Z := -44.0
 const DUMMY_POS := Vector3(0, 0, -55.0)
-## Rocks to pick up (walk over them) and the flare pistol, at the range.
+## Rocks to pick up (press E on them) and the flare pistol, at the range.
 const ROCK_SPOTS: Array[Vector3] = [Vector3(-3.2, 0, RANGE_Z + 1.6), Vector3(-2.2, 0, RANGE_Z + 2.4),
 	Vector3(1.9, 0, RANGE_Z + 2.4), Vector3(2.5, 0, RANGE_Z + 1.6)]
 const FLARE_PISTOL_SPOT := Vector3(3.6, 0, RANGE_Z + 0.5)

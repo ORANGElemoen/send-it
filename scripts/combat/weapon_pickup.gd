@@ -1,6 +1,6 @@
 class_name WeaponPickup
 extends Node3D
-## Something lying on the ground that you pick up by walking over it: a throwing
+## Something lying on the ground that you pick up by pressing E on it: a throwing
 ## rock, or a flare pistol (which bobs and glows so you spot it). Hands itself
 ## to PlayerCombat.pick_up(); if that says no (full), it stays where it is.
 
@@ -25,6 +25,7 @@ var _gone_t := -1.0
 
 
 func _ready() -> void:
+	add_to_group(&"interactables")
 	_t = randf() * TAU
 	if GunDB.is_gun(item_id) or GunDB.gun_for_ammo(item_id) != &"":
 		_visual = _gun_visual()
@@ -55,16 +56,30 @@ func _physics_process(delta: float) -> void:
 	if _glows():
 		_visual.position.y = 0.45 + sin(_t * 2.0) * 0.08
 		_visual.rotation.y += delta * 1.2
-	if player == null or combat == null or not visible:
+
+
+func can_interact() -> bool:
+	return visible and _gone_t < 0.0
+
+
+func interact_prompt() -> String:
+	var nm := ItemDB.display_name(item_id) if ItemDB.has(item_id) else String(item_id).capitalize().replace("_", " ")
+	return "Pick up %s" % nm
+
+
+## E: hand it to PlayerCombat.pick_up(); if that says no (full), it stays.
+func interact_tap(_who: Node3D, _screen: Node) -> void:
+	if combat == null or not visible:
 		return
-	var feet := player.global_position
-	if feet.distance_to(global_position) < 1.0 and combat.pick_up(item_id, count):
+	if combat.pick_up(item_id, count):
 		CombatSfx.play(self, &"clink" if _glows() else &"crunch", global_position, -8.0, 1.4)
 		if respawn_sec > 0.0:
 			visible = false
 			_gone_t = respawn_sec
 		else:
 			queue_free()
+	else:
+		Inventory.use_feedback.emit("No room for %s" % interact_prompt().trim_prefix("Pick up ").to_lower(), false)
 
 
 ## Guns and ammo boxes bob and glow so you spot them; rocks just lie there.
