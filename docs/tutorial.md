@@ -15,10 +15,10 @@ place names: the props show what each spot is for, and one card on the left says
 | 3 | Jump the log | fallen log across the gully | jumped and landed past it |
 | 4 | Grab the rock | 4.5 m practice wall, easy route "First Steps" | climbing |
 | 5 | Climb to the top | same (grip ring explained) | standing on top |
-| 6 | Your belt | ramp down to the range | picked a hotbar slot |
-| 7 | Ice axe | training dummy | axe hit the dummy |
-| 8 | Throw a rock | line of stones on the floor | rock hit the dummy |
-| 9 | Flare pistol | same | flare hit the dummy |
+| 6 | Your belt | ramp down to the range | pressed a belt key or the wheel (slot 1 is always the ice axe; 2 and 3 use chalk and bandage) |
+| 7 | Ice axe | training dummy | axe hit the dummy (left click or V) |
+| 8 | Throw a rock | rocks to pick up on the range floor | rock hit the dummy (F or G) |
+| 9 | Flare pistol | glowing flare pistol to pick up on the range | flare hit the dummy (hold right click to aim, left click to fire) |
 | 10 | Your pack | anywhere | opened the inventory |
 | 11 | Ride to Base Camp | Dusty's van | pressed E at the van |
 
@@ -46,7 +46,6 @@ place names: the props show what each spot is for, and one card on the left says
 
 - Replay it any time from Base Camp: Esc, then **Replay Tutorial**.
 
-## Open
-- The combat controls are changing in another branch (rocks thrown with their own key while
-  climbing, axe fixed in belt slot 1, flare gun a pickup aimed with right mouse). Steps 6-9 get
-  updated once that lands.
+- Rocks and the flare pistol are not in your kit any more (combat controls rework): they are
+  `WeaponPickup`s on the range floor (`ROCK_SPOTS`, `FLARE_PISTOL_SPOT` in the builder) that come
+  back after a while, added by `TutorialCombat` like the canyon's.

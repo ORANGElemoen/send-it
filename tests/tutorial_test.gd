@@ -62,12 +62,17 @@ func _run() -> void:
 		"walked over the top and down the ramp (%s)" % player.global_position)
 	player.debug_move = Vector2.ZERO
 
-	# The belt, then the dummy.
-	inv.select_slot(1)
+	# The belt: slot 1 is the axe, 2 is chalk (used on the spot).
+	_check(inv.equipped_item() == &"climbing_axe", "belt slot 1 holds the ice axe")
+	var key := InputEventAction.new()
+	key.action = &"hotbar_2"
+	key.pressed = true
+	_gs._unhandled_input(key)
 	await _until(func() -> bool: return _gs.step >= steps["AXE"], 60)
-	_check(_gs.step == steps["AXE"], "picking a belt slot moves on to the ice axe")
+	_check(_gs.step == steps["AXE"], "pressing a belt key moves on to the ice axe")
 	var dummy: TargetDummy = _gs.dummy
 	var pc: PlayerCombat = _gs.combat_world.player_combat
+	_check(pc.rocks == 0 and not inv.has_item(&"flare_pistol"), "rocks and the flare pistol aren't in the starter kit")
 	player.teleport(dummy.global_position + Vector3(0, 0.05, 1.4))
 	player.velocity = Vector3.ZERO
 	await _frames(20)
@@ -77,6 +82,14 @@ func _run() -> void:
 	await _until(func() -> bool: return _gs.step >= steps["ROCK"], 60)
 	_check(_gs.step == steps["ROCK"], "axe hit moves on to rocks")
 	await _frames(int(Engine.physics_ticks_per_second * 1.2))  # hit cooldown
+
+	# Rocks and the pistol are on the range floor: walk over them.
+	_check(_gs.combat_world.pickups.size() == TrailheadBuilder.ROCK_SPOTS.size() + 1, "the range has rocks and a flare pistol to pick up")
+	for spot in TrailheadBuilder.ROCK_SPOTS:
+		player.teleport(spot + Vector3(0, 0.05, 0))
+		player.velocity = Vector3.ZERO
+		await _frames(8)
+	_check(pc.rocks == TrailheadBuilder.ROCK_SPOTS.size(), "walking over the rocks picks them up (%d)" % pc.rocks)
 	player.teleport(Vector3(0, 0.05, TrailheadBuilder.RANGE_Z - 0.5))
 	player.velocity = Vector3.ZERO
 	await _frames(20)
@@ -84,10 +97,36 @@ func _run() -> void:
 	await _until(func() -> bool: return dummy.hits.has(Combat.ROCK), 400)
 	_check(dummy.hits.has(Combat.ROCK), "the rock hits the dummy")
 	await _until(func() -> bool: return _gs.step >= steps["FLARE"], 60)
+	_check(_gs.step == steps["FLARE"], "rock hit moves on to the flare pistol")
 	await _frames(int(Engine.physics_ticks_per_second * 1.2))
+	player.teleport(TrailheadBuilder.FLARE_PISTOL_SPOT + Vector3(0, 0.05, 0))
+	player.velocity = Vector3.ZERO
+	await _frames(8)
+	_check(inv.has_item(&"flare_pistol") and inv.has_item(&"flares"), "walking over the pistol picks it up with flares")
+	player.teleport(Vector3(0, 0.05, TrailheadBuilder.RANGE_Z - 0.5))
+	player.velocity = Vector3.ZERO
+	inv.select_slot(3)  # the pistol lands in the first free belt slot
+	pc.set_aiming(true, true)
+	# The shot goes along the crosshair: swing the camera onto the dummy (it
+	# catches up in _process, so give it real frames).
+	var rig: CameraRig = _gs.get_node("CameraRig")
+	rig._focus = rig._target_focus()
+	rig._distance = rig._target_distance()
+	for i in 8:
+		await _frames(6)
+		await process_frame
+		await process_frame
+		var ray: Array = pc._crosshair_ray()
+		var fwd: Vector3 = ray[1]
+		var to := (Combat.body_pos(dummy.climber) - (ray[0] as Vector3)).normalized()
+		rig.yaw += wrapf(atan2(-to.x, -to.z) - atan2(-fwd.x, -fwd.z), -PI, PI)
+		rig.pitch = clampf(rig.pitch + asin(to.y) - asin(fwd.y), rig.min_pitch, rig.max_pitch)
+	await _frames(6)
+	_check(pc.equipped == &"flare_pistol", "picked the pistol on the belt")
 	_check(pc.fire_gun(), "the flare pistol hits the dummy")
 	await _until(func() -> bool: return _gs.step >= steps["PACK"], 60)
 	_check(_gs.step == steps["PACK"], "flare hit moves on to the pack")
+	pc.set_aiming(false, true)
 
 	# Open and close the inventory.
 	var screen: Node = _find_inventory_screen()
