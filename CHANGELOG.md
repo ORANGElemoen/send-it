@@ -1,5 +1,11 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: loading screens between scenes
+- New autoload `Loading` (`scripts/ui/loading_screen.gd`, class `LoadingScreen`). `LoadingScreen.go_to(get_tree(), path)` loads the next scene on a background thread (`ResourceLoader.load_threaded_request`) behind artwork, the VERTEX logo, a progress bar and a rotating tip. It stays up at least `loading_min_seconds` (new "Loading screen" tuning group, 1.6 s) so the tip can be read, then fades out once the new scene has built.
+- Used for menu Start, the van to the canyon (Orange's `Loading Screen_Basecamp_to_World.png`), B in the canyon (the extraction picture `Loading Screen_Extraction.png` after a successful extraction, a random one if you leave early), tutorial to Base Camp, pause-menu ride back and Replay Tutorial. Tent doors use a short hop (0.4 s).
+- Artwork: drop any png/jpg/webp into `Vertex loading screens/` and it joins the random pool (artwork only, no text or bars). Files with "logo" in the name and the two named pictures are never picked at random. Tips are the `TIPS` list in `loading_screen.gd`.
+- The menu's own progress bar is gone; it uses this screen. New `tests/loading_test.gd`; the tutorial, ui and base camp tests wait for the screen.
+
 ## 16 Dec 2026: quick inventory (P4-1, P4-2, P4-3)
 - Left-click an item in the inventory opens a menu: Use, To belt / pouch / pack / stash, Split, Drop. Split has a slider and sends that many to another container, a new stack in the same one, or the ground (`Inventory.move_amount`, `split_stack`).
 - Right-click sends a stack where it belongs after a short load bar (`Inventory.quick_target`, `quick_move`; guns and tools go to the belt, stash and pack swap). Never moves the ice axe; works only when the stash is reachable.

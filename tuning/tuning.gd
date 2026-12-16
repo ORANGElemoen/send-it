@@ -20,6 +20,12 @@ extends Resource
 ## How long pulling up onto a ledge takes (seconds).
 @export_range(0.1, 2, 0.05) var mantle_time: float = 0.55
 
+@export_group("Loading screen")
+## The loading screen stays up at least this long so the tip can be read (seconds).
+@export_range(0, 6, 0.1) var loading_min_seconds: float = 1.6
+## How long each tip shows before the next one (seconds).
+@export_range(2, 15, 0.5) var loading_tip_seconds: float = 5.0
+
 @export_group("Leap")
 ## Longest leap along the wall.
 @export_range(0.5, 5, 0.1) var leap_distance: float = 2.0

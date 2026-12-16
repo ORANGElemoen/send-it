@@ -1,0 +1,97 @@
+extends SceneTree
+## Headless test for the loading screen. Run from the project folder:
+##   godot --headless --path . --script res://tests/loading_test.gd
+## Must print LOADING TEST PASSED.
+
+var _failures: PackedStringArray = []
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var loading: Node = root.get_node("Loading")
+	loading.min_seconds = 0.6
+	var arts: PackedStringArray = loading.art_paths()
+	_check(not arts.is_empty(), "loading artwork found in the art folder (%d)" % arts.size())
+	var stray := false
+	for p in arts:
+		if "logo" in p.to_lower() or p == LoadingScreen.ART_WORLD or p == LoadingScreen.ART_EXTRACTION:
+			stray = true
+	_check(not stray, "the logo and the one-moment pictures are not in the random pool")
+	_check(ResourceLoader.exists(LoadingScreen.ART_WORLD) and ResourceLoader.exists(LoadingScreen.ART_EXTRACTION), "the van and extraction pictures exist")
+	_check(loading.pick_art() != null, "a background is picked and loads")
+	_check(loading.tips.size() >= 5, "there are tips to rotate")
+	_check(not loading.active, "idle before use")
+
+	var seen := PackedFloat32Array()
+	var done_path := []
+	loading.finished.connect(func(p: String) -> void: done_path.append(p))
+	var base_camp := "res://scenes/base_camp.tscn"
+	loading.go(base_camp)
+	loading.go("res://scenes/main.tscn")  # a second call while loading is ignored
+	_check(loading.active, "the screen is active after go()")
+	await physics_frame
+	var shown: Control = loading.get_node("Root")
+	_check(shown.visible, "the overlay is showing")
+	_check(loading.current_tip() != "", "a tip is showing")
+	_check((loading.get_node("Root/Art") as TextureRect).texture != null, "background art is set")
+	_check(loading.get_node("Root/Logo") != null, "the VERTEX logo is on the screen")
+	var bar: ProgressBar = loading.get_node("Root/Bar")
+	var first_tip: String = loading.current_tip()
+	var start := Time.get_ticks_msec()
+	while loading.active and Time.get_ticks_msec() - start < 20000:
+		seen.append(bar.value)
+		await process_frame
+	_check(not loading.active, "the screen lifts when the scene is up")
+	_check(Time.get_ticks_msec() - start >= 550, "it holds for the minimum time")
+	_check(current_scene != null and current_scene.scene_file_path == base_camp, "Base Camp is the scene (not the ignored second call)")
+	_check(done_path == [base_camp], "finished was emitted once with the path")
+	var rising := true
+	for i in range(1, seen.size()):
+		if seen[i] + 0.01 < seen[i - 1]:
+			rising = false
+	_check(rising and seen.size() > 2, "the bar only ever fills (%d samples)" % seen.size())
+	_check(not shown.visible, "overlay hidden afterwards")
+
+	# Tips rotate.
+	loading.tip_seconds = 0.2
+	loading.min_seconds = 0.7
+	loading.go("res://scenes/tent_interior.tscn")
+	await create_timer(0.5).timeout
+	_check(loading.current_tip() != "" , "tip text present while loading")
+	var tips_seen := {}
+	start = Time.get_ticks_msec()
+	while loading.active and Time.get_ticks_msec() - start < 20000:
+		tips_seen[loading.current_tip()] = true
+		await process_frame
+	_check(tips_seen.size() >= 2, "tips rotate while waiting (%d seen)" % tips_seen.size())
+	print(first_tip)
+
+	# A named picture is used as asked.
+	loading.min_seconds = 0.0
+	loading.go("res://scenes/base_camp.tscn", false, LoadingScreen.ART_EXTRACTION)
+	await physics_frame
+	var art_tex := (loading.get_node("Root/Art") as TextureRect).texture
+	_check(art_tex == load(LoadingScreen.ART_EXTRACTION), "go() with art shows that picture")
+	start = Time.get_ticks_msec()
+	while loading.active and Time.get_ticks_msec() - start < 10000:
+		await process_frame
+
+	# A bad path falls back without hanging.
+	loading.min_seconds = 0.0
+	loading.go("res://scenes/does_not_exist.tscn")
+	start = Time.get_ticks_msec()
+	while loading.active and Time.get_ticks_msec() - start < 10000:
+		await process_frame
+	_check(not loading.active, "a missing scene does not hang the loading screen")
+
+	print("LOADING TEST PASSED" if _failures.is_empty() else "LOADING TEST FAILED: %s" % ", ".join(_failures))
+	quit(0 if _failures.is_empty() else 1)
+
+
+func _check(ok: bool, what: String) -> void:
+	print(("  ok   " if ok else "  FAIL ") + what)
+	if not ok:
+		_failures.append(what)
