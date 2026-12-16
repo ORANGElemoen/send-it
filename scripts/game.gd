@@ -33,6 +33,7 @@ func _enter_tree() -> void:
 	_keys("throw_rock", [KEY_F, KEY_G])
 	_keys("reload", [KEY_R])  # restart moved to / so R can reload
 	_keys("axe_swing", [KEY_V])
+	_keys("holster", [KEY_Z])  # put everything away: empty hands
 	# Inventory and quick-use (scripts/systems/).
 	_keys("inventory", [KEY_I])
 	_keys("world_map", [KEY_M])

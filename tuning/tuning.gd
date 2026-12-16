@@ -57,6 +57,10 @@ extends Resource
 ## Grip regained per second while standing.
 @export_range(0, 150, 1) var ledge_recover_per_sec: float = 25.0
 ## Extra load per kg carried: 0.04 means 10 kg is 40% more drain.
+## Grip drain on the wall with the ice axe in hand (below 1 = easier than empty hands).
+@export_range(0.5, 1.5, 0.05) var axe_hand_drain_mult: float = 0.85
+## Grip drain on the wall with a gun in hand (climb with empty hands or the axe!).
+@export_range(1, 3, 0.05) var gun_hand_drain_mult: float = 1.6
 @export_range(0, 0.15, 0.005) var weight_drain_per_kg: float = 0.04
 ## Below this share of grip the hands shake and the meter turns red.
 @export_range(0, 0.6, 0.01) var pump_warning: float = 0.3

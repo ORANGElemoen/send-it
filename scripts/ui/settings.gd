@@ -44,6 +44,7 @@ const ACTION_NAMES := {
 	&"return_to_camp": "Ride back to camp",
 	&"restart": "New run",
 	&"reload": "Reload",
+	&"holster": "Holster (empty hands)",
 	&"free_mouse": "Pause menu",
 	&"debug_panel": "Tuning panel",
 	&"cycle_look": "Change outfit",
