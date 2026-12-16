@@ -92,3 +92,8 @@
 - Docs updated to match; after the merge, tutorial, audio and ui tests re-run and pass.
 
 Earlier history is in git (`git log`) and in the PR list of ORANGElemoen/send-it.
+
+## 16 Dec polish
+- Profile saves are atomic with a .bak fallback; corrupt files are kept as .corrupt; slots without a count load as 1.
+- Climber standable check reuses one shape query (less garbage per frame).
+- README controls and CLAUDE.md corrected; win panel no longer mentions a van; orphan _tower.gd.uid removed.

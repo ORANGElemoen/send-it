@@ -762,7 +762,14 @@ func lose_pack(where: Variant = null) -> Array:
 func load_profile() -> void:
 	var cfg := ConfigFile.new()
 	_slots = [[], [], [], _empty_belt()]
-	if cfg.load(profile_path) != OK:
+	var err := cfg.load(profile_path)
+	if err != OK and FileAccess.file_exists(profile_path + ".bak"):
+		# Unreadable save (crash mid-write, hand edit): fall back to the last good copy.
+		push_warning("Profile unreadable (%d), restoring backup" % err)
+		err = cfg.load(profile_path + ".bak")
+	if err != OK:
+		if FileAccess.file_exists(profile_path):
+			DirAccess.copy_absolute(profile_path, profile_path + ".corrupt")
 		_new_profile()
 		return
 	Wallet.money = int(cfg.get_value("wallet", "money", tuning.starting_bolts))
@@ -772,12 +779,12 @@ func load_profile() -> void:
 	for c in 3:
 		for s: Dictionary in cfg.get_value("inventory", NAMES[c], []):
 			if ItemDB.has(StringName(s.get("id", ""))):
-				_slots[c].append({"id": StringName(s.id), "count": int(s.count)})
+				_slots[c].append({"id": StringName(s.id), "count": maxi(1, int(s.get("count", 1)))})
 	var belt: Array = cfg.get_value("inventory", "belt", [])
 	for i in mini(belt.size(), BELT_SLOTS):
 		var b: Dictionary = belt[i]
 		if ItemDB.has(StringName(b.get("id", ""))):
-			_slots[BELT][i] = {"id": StringName(b.id), "count": int(b.count)}
+			_slots[BELT][i] = {"id": StringName(b.id), "count": maxi(1, int(b.get("count", 1)))}
 	selected = clampi(int(cfg.get_value("inventory", "selected", 0)), 0, BELT_SLOTS - 1)
 	# Quitting the game mid-expedition counts as not making it out.
 	if bool(cfg.get_value("inventory", "in_expedition", false)):
@@ -797,7 +804,15 @@ func save_profile() -> void:
 	for c in 4:
 		cfg.set_value("inventory", NAMES[c], _slots[c].map(func(s: Dictionary) -> Dictionary:
 			return {} if s.is_empty() else {"id": str(s.id), "count": s.count}))
-	cfg.save(profile_path)
+	# Write to a temp file, keep the previous save as .bak, then swap, so a crash
+	# mid-save can never leave a half-written profile.
+	var tmp := profile_path + ".tmp"
+	if cfg.save(tmp) != OK:
+		push_warning("Could not save profile")
+		return
+	if FileAccess.file_exists(profile_path):
+		DirAccess.copy_absolute(profile_path, profile_path + ".bak")
+	DirAccess.rename_absolute(tmp, profile_path)
 
 
 ## Empties every container (tests and debugging). Money is untouched.
