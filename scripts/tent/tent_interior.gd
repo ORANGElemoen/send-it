@@ -134,7 +134,7 @@ func leave() -> void:
 	TentPitch.came_out = true
 	var tw := create_tween()
 	tw.tween_property(_fade, "color:a", 1.0, 0.4)
-	tw.tween_callback(func() -> void: LoadingScreen.go_to(get_tree(), CAMP_SCENE, true))
+	tw.tween_callback(func() -> void: LoadingScreen.go_to(get_tree(), CAMP_SCENE))
 
 
 # --- The room ----------------------------------------------------------------------

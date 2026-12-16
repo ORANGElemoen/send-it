@@ -16,6 +16,17 @@ const TUNING_PATH := "res://tuning/tuning.tres"
 ## Pictures made for one moment. They are never picked at random.
 const ART_WORLD := ART_DIR + "/Loading Screen_Basecamp_to_World.png"
 const ART_EXTRACTION := ART_DIR + "/Loading Screen_Extraction.png"
+const ART_BASE_CAMP := ART_DIR + "/Loading Screen_Basecamp.png"
+const ART_TENT := ART_DIR + "/Loading Screen_Basecamp_to_Tent.png"
+const ART_TUTORIAL := ART_DIR + "/Loading Screen_Tutorial.png"
+## Where each destination gets its own picture (unless a caller names one).
+const ART_FOR_SCENE := {
+	"res://scenes/base_camp.tscn": ART_BASE_CAMP,
+	"res://scenes/tent_interior.tscn": ART_TENT,
+	"res://scenes/getting_started.tscn": ART_TUTORIAL,
+	"res://scenes/main.tscn": ART_WORLD,
+}
+const SPECIAL: PackedStringArray = [ART_WORLD, ART_EXTRACTION, ART_BASE_CAMP, ART_TENT, ART_TUTORIAL]
 const FADE_IN := 0.2
 const FADE_OUT := 0.35
 const QUICK_HOLD := 0.4
@@ -83,7 +94,8 @@ func _ready() -> void:
 
 
 ## Start loading `path` behind the loading screen, then switch to it.
-## art = a specific picture (ART_WORLD, ART_EXTRACTION); empty picks one at random.
+## art = a specific picture (e.g. ART_EXTRACTION). Empty uses the destination's own
+## picture (ART_FOR_SCENE), or a random one for quick same-scene reloads.
 ## quick = a short hop (a tent door): it holds the screen only briefly.
 func go(path: String, quick: bool = false, art: String = "") -> void:
 	if active and not _fading_out:
@@ -95,6 +107,8 @@ func go(path: String, quick: bool = false, art: String = "") -> void:
 	_elapsed = 0.0
 	_tip_time = 0.0
 	_fading_out = false
+	if art == "" and not quick:
+		art = ART_FOR_SCENE.get(path, "")
 	_art.texture = (load(art) as Texture2D) if art != "" and ResourceLoader.exists(art) else pick_art()
 	_tip_index = _rng.randi() % maxi(tips.size(), 1)
 	_show_tip()
@@ -118,7 +132,7 @@ func art_paths() -> PackedStringArray:
 	var all := _all_images()
 	var out := PackedStringArray()
 	for p in all:
-		if not p in [ART_WORLD, ART_EXTRACTION]:
+		if not p in SPECIAL:
 			out.append(p)
 	return out if not out.is_empty() else all
 

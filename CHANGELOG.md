@@ -1,5 +1,9 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: a loading picture for every destination
+- Orange's three new pictures: entering the tent (`Loading Screen_Basecamp_to_Tent.png`), arriving at Base Camp from the tent, the canyon without extracting, the tutorial or the menu (`Loading Screen_Basecamp.png`), and entering the tutorial (`Loading Screen_Tutorial.png`). `LoadingScreen.ART_FOR_SCENE` maps each destination to its picture; the van ride and extraction pictures are unchanged.
+- Tent doors are no longer the 0.4 s quick hop (they hold the normal 1.6 s so the picture is seen). Quick same-scene reloads still use the random pool, and every named picture is kept out of it.
+
 ## 16 Dec 2026: piton rest (fix from Orange's playtest)
 - Orange: after placing a piton "it keeps pulling me back". Cause: a catch left 35 grip, climbing on drained it in about 3 m, and the next slip was caught by the same piton again, so you could loop below it with no way to recover. Now hanging still within reach of a piton gives grip back (`piton_rest_per_sec` 4), and the catch message says so. Test: `tests/piton_test.gd` (rest, and climbing past a piton).
 
