@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://byk2h5rkqkxsf"
+path="res://.godot/imported/04_Rival on the Ridge_PVP.mp3-a0f2def3718f5727d24df87b37dda483.mp3str"
+
+[deps]
+
+source_file="res://Vertex_audio_library/07_Soundtrack/04_Rival on the Ridge_PVP.mp3"
+dest_files=["res://.godot/imported/04_Rival on the Ridge_PVP.mp3-a0f2def3718f5727d24df87b37dda483.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

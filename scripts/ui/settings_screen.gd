@@ -85,6 +85,7 @@ func _build() -> void:
 	_tabs.custom_minimum_size = Vector2(0, 400)
 	outer.add_child(_tabs)
 	_tabs.add_child(_display_tab())
+	_tabs.add_child(_audio_tab())
 	_tabs.add_child(_controls_tab())
 	_tabs.add_child(_mouse_tab())
 	_tabs.add_child(_gameplay_tab())
@@ -122,6 +123,24 @@ func _display_tab() -> Control:
 	reset.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	reset.pressed.connect(_s.reset_options)
 	v.add_child(reset)
+	return v
+
+
+## Volume sliders for the Audio autoload (scripts/audio/audio_manager.gd).
+func _audio_tab() -> Control:
+	var v := _page("Audio")
+	var audio := get_node_or_null(^"/root/Audio")
+	if audio == null:
+		return v
+	for bus: StringName in [&"Master", &"Music", &"SFX", &"Ambience"]:
+		var sl := _slider(0.0, 1.0, 0.05)
+		var val := MenuStyle.label("", 18, MenuStyle.ACCENT_SOFT)
+		sl.set_value_no_signal(audio.call(&"get_volume", bus))
+		val.text = "%d%%" % roundi(sl.value * 100.0)
+		sl.value_changed.connect(func(x: float) -> void:
+			audio.call(&"set_volume", bus, x)
+			val.text = "%d%%" % roundi(x * 100.0))
+		v.add_child(_row(String(bus), sl, val))
 	return v
 
 

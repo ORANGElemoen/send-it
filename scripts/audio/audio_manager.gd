@@ -1,0 +1,493 @@
+extends Node
+## Autoload "Audio": every sound and soundtrack in the game lives here, so no
+## other script has to change to get sound. It watches the scene tree, hooks the
+## player, climber, rivals, Vitals and Inventory by itself, and plays files from
+## Vertex_audio_library (listed in audio_catalog.gd).
+##
+## Buses (made in code): Master > Music, SFX, Ambience. Volumes are saved in
+## user://audio.cfg and shown in Settings > Audio.
+##
+## Soundtrack, picked by what is happening (never flips faster than MIN_HOLD):
+##   menu         main menu, Base Camp, tent, anything without a player on the wall world
+##   explore      on foot in the world or the tutorial
+##   climb        on the wall
+##   rival        a rival is racing you or throwing rocks
+##   extraction   near the Extraction Tower
+##   elimination  you went down (stays until the scene changes)
+##
+## Hooks for other scripts:
+##   Audio.play_sfx(&"loot_pickup_common")        a sound id from audio_catalog.gd
+##   Audio.play_sfx_at(&"combat_player_hit", pos) positional
+##   Audio.set_music_override(&"menu")            force a track (clear_music_override() to release)
+##   Audio.set_volume(&"Music", 0.5)              0..1, saved
+
+signal volume_changed(bus: StringName, value: float)
+
+const CONFIG_PATH := "user://audio.cfg"
+const BUSES: Array[StringName] = [&"Music", &"SFX", &"Ambience"]
+const DEFAULT_VOLUME := {&"Master": 1.0, &"Music": 0.7, &"SFX": 1.0, &"Ambience": 0.6}
+## Shortest time a soundtrack plays before another may replace it (seconds).
+const MIN_HOLD := 8.0
+const FADE := 1.6
+const POOL := 10
+const STEP_WALK_M := 2.0
+const STEP_RUN_M := 2.7
+## Distances to the Extraction Tower and to a rival that change the music (m).
+const EXTRACTION_RANGE := 30.0
+const RIVAL_RANGE := 45.0
+const CAMP_RANGE := 40.0
+const RARE_VALUE := 150
+
+## Per-sound loudness trims (dB). Anything not listed plays at 0.
+const TRIM := {
+	&"footsteps_sand": -8.0, &"footsteps_rock": -8.0, &"sprint_sand": -8.0,
+	&"jump_land_sand": -4.0, &"climbing_hand_grip_rock": -6.0, &"climbing_chalk_apply": -3.0,
+	&"climbing_pull_up": -3.0, &"climbing_rope_tension": -6.0, &"combat_player_hit": -2.0,
+	&"environment_desert_birds": -8.0,
+}
+
+var _music_a: AudioStreamPlayer
+var _music_b: AudioStreamPlayer
+var _music_front: AudioStreamPlayer
+var _music_id := &""
+var _music_since := 0.0
+var _override := &""
+var _eliminated := false
+
+var _wind: AudioStreamPlayer
+var _camp: AudioStreamPlayer
+var _birds_left := 12.0
+var _camp_nodes: Array[Node3D] = []
+
+var _pool: Array[AudioStreamPlayer] = []
+var _cache: Dictionary = {}
+var _last_played: Dictionary = {}
+var _last_variant: Dictionary = {}
+
+var _player: Player
+var _climber: Climber
+var _bots: Array[RivalBot] = []
+var _step_dist := 0.0
+var _was_inventory := false
+var _beacon_done := false
+var _pending_pickup := -1
+var _tick := 0.0
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_make_buses()
+	_load_volumes()
+	for i in POOL:
+		var p := AudioStreamPlayer.new()
+		p.bus = &"SFX"
+		add_child(p)
+		_pool.append(p)
+	_music_a = _make_player(&"Music")
+	_music_b = _make_player(&"Music")
+	_wind = _make_player(&"Ambience")
+	_camp = _make_player(&"Ambience")
+	_wind.stream = _loop(_load_one(&"environment_canyon_wind"))
+	_camp.stream = _loop(_load_one(&"environment_abandoned_camp"))
+	_wind.volume_db = -80.0
+	_camp.volume_db = -80.0
+	get_tree().node_added.connect(_on_node_added)
+	# Autoloads that exist before any scene.
+	_connect_globals()
+
+
+func _make_player(bus: StringName) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.bus = bus
+	add_child(p)
+	return p
+
+
+# --- Buses and volume --------------------------------------------------------
+
+func _make_buses() -> void:
+	for b in BUSES:
+		if AudioServer.get_bus_index(b) == -1:
+			AudioServer.add_bus()
+			var idx := AudioServer.bus_count - 1
+			AudioServer.set_bus_name(idx, b)
+			AudioServer.set_bus_send(idx, &"Master")
+
+
+## 0..1, saved. Bus is Master, Music, SFX or Ambience.
+func set_volume(bus: StringName, value: float) -> void:
+	value = clampf(value, 0.0, 1.0)
+	var idx := AudioServer.get_bus_index(bus)
+	if idx == -1:
+		return
+	AudioServer.set_bus_volume_db(idx, linear_to_db(value) if value > 0.001 else -80.0)
+	AudioServer.set_bus_mute(idx, value <= 0.001)
+	volume_changed.emit(bus, value)
+	_save_volumes()
+
+
+func get_volume(bus: StringName) -> float:
+	var idx := AudioServer.get_bus_index(bus)
+	if idx == -1 or AudioServer.is_bus_mute(idx):
+		return 0.0
+	return db_to_linear(AudioServer.get_bus_volume_db(idx))
+
+
+func _load_volumes() -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(CONFIG_PATH)
+	for bus: StringName in DEFAULT_VOLUME:
+		var v := float(cfg.get_value("volume", String(bus), DEFAULT_VOLUME[bus]))
+		set_volume(bus, v)
+
+
+func _save_volumes() -> void:
+	var cfg := ConfigFile.new()
+	for bus: StringName in DEFAULT_VOLUME:
+		cfg.set_value("volume", String(bus), get_volume(bus))
+	cfg.save(CONFIG_PATH)
+
+
+# --- Loading -----------------------------------------------------------------
+
+## A random variation of a sound id (never the same one twice in a row), or null.
+func _load_one(id: StringName) -> AudioStream:
+	var files: Array = AudioCatalog.SFX.get(id, [])
+	if files.is_empty():
+		return null
+	var pick := randi() % files.size()
+	if files.size() > 1 and pick == int(_last_variant.get(id, -1)):
+		pick = (pick + 1) % files.size()
+	_last_variant[id] = pick
+	return _stream(String(files[pick]))
+
+
+func _stream(path: String) -> AudioStream:
+	if not _cache.has(path):
+		_cache[path] = ResourceLoader.load(path) as AudioStream if ResourceLoader.exists(path) else null
+	return _cache[path]
+
+
+## Makes a clip repeat. Works on the cached resource, so ask once.
+func _loop(s: AudioStream) -> AudioStream:
+	if s is AudioStreamWAV:
+		var w := s as AudioStreamWAV
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_begin = 0
+		w.loop_end = int(w.get_length() * w.mix_rate)
+	elif s is AudioStreamMP3:
+		(s as AudioStreamMP3).loop = true
+	return s
+
+
+# --- Sound effects -----------------------------------------------------------
+
+## Plays a sound id on the SFX bus. min_gap stops the same sound stacking up.
+func play_sfx(id: StringName, volume_db := 0.0, min_gap := 0.05, pitch_jitter := 0.05) -> void:
+	var now := Time.get_ticks_msec() * 0.001
+	if now - float(_last_played.get(id, -9.0)) < min_gap:
+		return
+	var s := _load_one(id)
+	if s == null:
+		return
+	_last_played[id] = now
+	var p := _free_player()
+	p.stream = s
+	p.volume_db = volume_db + float(TRIM.get(id, 0.0))
+	p.pitch_scale = 1.0 + randf_range(-pitch_jitter, pitch_jitter)
+	p.play()
+
+
+func play_sfx_at(id: StringName, where: Vector3, volume_db := 0.0) -> void:
+	var s := _load_one(id)
+	if s == null or not is_inside_tree():
+		return
+	var p := AudioStreamPlayer3D.new()
+	p.stream = s
+	p.bus = &"SFX"
+	p.volume_db = volume_db + float(TRIM.get(id, 0.0))
+	p.unit_size = 8.0
+	p.max_distance = 80.0
+	get_tree().root.add_child(p)
+	p.global_position = where
+	p.finished.connect(p.queue_free)
+	p.play()
+
+
+func _free_player() -> AudioStreamPlayer:
+	for p in _pool:
+		if not p.playing:
+			return p
+	return _pool[0]  # all busy: steal the oldest slot
+
+
+# --- Soundtrack --------------------------------------------------------------
+
+func play_music(id: StringName) -> void:
+	if id == _music_id:
+		return
+	var path: String = AudioCatalog.MUSIC.get(id, "")
+	var s := _stream(path) if path != "" else null
+	if s == null:
+		return
+	_loop(s)
+	if id == &"elimination" and s is AudioStreamMP3:
+		(s as AudioStreamMP3).loop = false
+	var incoming := _music_b if _music_front == _music_a else _music_a
+	var outgoing := _music_front
+	incoming.stream = s
+	incoming.volume_db = -60.0
+	incoming.play()
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(incoming, "volume_db", 0.0, FADE)
+	if outgoing != null and outgoing.playing:
+		tw.tween_property(outgoing, "volume_db", -60.0, FADE)
+		tw.chain().tween_callback(outgoing.stop)
+	_music_front = incoming
+	_music_id = id
+	_music_since = Time.get_ticks_msec() * 0.001
+
+
+func set_music_override(id: StringName) -> void:
+	_override = id
+	play_music(id)
+
+
+func clear_music_override() -> void:
+	_override = &""
+
+
+func current_music() -> StringName:
+	return _music_id
+
+
+func _wanted_music() -> StringName:
+	if _override != &"":
+		return _override
+	if _eliminated:
+		return &"elimination"
+	if _player == null or not is_instance_valid(_player):
+		return &"menu"
+	var path := ""
+	if get_tree().current_scene != null:
+		path = get_tree().current_scene.scene_file_path
+	if "base_camp" in path or "tent" in path or "menu" in path:
+		return &"menu"
+	if _near_extraction(EXTRACTION_RANGE):
+		return &"extraction"
+	if _rival_close():
+		return &"rival"
+	if _player.climbing:
+		return &"climb"
+	return &"explore"
+
+
+func _near_extraction(range_m: float) -> bool:
+	for node in get_tree().get_nodes_in_group("climb_faces"):
+		var face := node as ClimbFace
+		if face != null and face.is_extraction:
+			var d := face.global_position - _player.global_position
+			if Vector2(d.x, d.z).length() < range_m:
+				return true
+	return false
+
+
+## A rival that is awake, racing up its route and not yet at the top.
+func _rival_close() -> bool:
+	for bot in _bots:
+		if not is_instance_valid(bot) or bot.body == null or bot.finished or not bot.started or bot.is_asleep():
+			continue
+		if bot.body.global_position.distance_to(_player.global_position) < RIVAL_RANGE:
+			return true
+	return false
+
+
+# --- Hooks -------------------------------------------------------------------
+
+func _connect_globals() -> void:
+	# Autoloads are ready before us only if listed earlier; defer to be safe.
+	_connect_services.call_deferred()
+
+
+func _connect_services() -> void:
+	Vitals.damaged.connect(func(_a: float, _s: String) -> void:
+		if _player != null:
+			play_sfx(&"combat_player_hit", 0.0, 0.2))
+	Vitals.downed.connect(_on_downed)
+	Vitals.exhausted_changed.connect(func(on: bool) -> void:
+		if on and _player != null:
+			play_sfx(&"climbing_rope_tension", 0.0, 1.0))
+	Inventory.equipped_changed.connect(func(_id: StringName) -> void:
+		if _player != null:
+			play_sfx(&"inventory_equip_gear", -4.0, 0.15))
+	Inventory.item_added.connect(func(_id: StringName, _n: int) -> void:
+		_queue_pickup(false))
+	Inventory.item_used.connect(func(id: StringName) -> void:
+		if id == &"chalk":
+			play_sfx(&"climbing_chalk_apply", 0.0, 0.3))
+	Inventory.expedition_ended.connect(_on_expedition_ended)
+	Quests.route_sent.connect(func(_r: String, _d: int) -> void:
+		play_sfx(&"extraction_route_complete", -2.0, 0.5))
+
+
+func _on_node_added(node: Node) -> void:
+	if node is Player:
+		_hook_player.call_deferred(node)
+	elif node is RivalBot:
+		_bots.append(node)
+		node.warned.connect(func() -> void: play_sfx(&"combat_enemy_proximity", -2.0, 1.0))
+		node.threw_rock.connect(func() -> void:
+			play_sfx(&"combat_projectile_incoming", -3.0, 0.4))
+	elif node is Climber:
+		_hook_climber.call_deferred(node)
+	elif node.get_script() != null and String(node.get_script().resource_path).ends_with("stage_abandoned_camp.gd"):
+		_camp_nodes.append(node)
+
+
+func _hook_player(p: Player) -> void:
+	if not is_instance_valid(p) or p.is_bot:
+		return
+	_player = p
+	_step_dist = 0.0
+	_eliminated = false
+	_beacon_done = false
+	var live: Array[RivalBot] = []
+	for b in _bots:
+		if is_instance_valid(b):
+			live.append(b)
+	_bots = live
+	p.landed.connect(_on_landed)
+	p.climbing_changed.connect(_on_climbing_changed)
+
+
+func _hook_climber(c: Climber) -> void:
+	if not is_instance_valid(c) or c.player == null or c.player.is_bot:
+		return
+	_climber = c
+	c.grabbed.connect(func(_limb: int, _h: Hold) -> void:
+		play_sfx(&"climbing_hand_grip_rock", 0.0, 0.12))
+	c.slipped.connect(func() -> void: play_sfx(&"climbing_slip_rock", 0.0, 0.3))
+	c.loot_picked.connect(func(_n: String, _w: float, value: int) -> void:
+		_queue_pickup(value >= RARE_VALUE))
+
+
+func _on_landed(fall_m: float, hard: bool) -> void:
+	if fall_m < 0.4:
+		return
+	play_sfx(&"jump_land_sand", 0.0, 0.1)
+	if hard:
+		play_sfx(&"combat_player_fall", 0.0, 0.5)
+
+
+## Letting go of the wall onto the floor after a climb is a top-out: a pull-up.
+func _on_climbing_changed(climbing: bool) -> void:
+	if climbing:
+		return
+	await get_tree().create_timer(0.2).timeout
+	if _player != null and is_instance_valid(_player) and _player.is_on_floor() and _player.global_position.y > 2.0:
+		play_sfx(&"climbing_pull_up", 0.0, 0.5)
+
+
+func _on_downed() -> void:
+	if _eliminated:
+		return
+	_eliminated = true
+	play_sfx(&"combat_elimination", 0.0, 1.0)
+
+
+func _on_expedition_ended(extracted: bool, _summary: Dictionary) -> void:
+	if extracted:
+		await get_tree().create_timer(0.5).timeout
+		play_sfx(&"extraction_success", 0.0, 1.0)
+
+
+## Waits a moment so a loot pickup and its inventory event make one sound,
+## and a rare find wins.
+func _queue_pickup(rare: bool) -> void:
+	if _player == null:
+		return
+	var first := _pending_pickup == -1
+	_pending_pickup = maxi(_pending_pickup, 1 if rare else 0)
+	if first:
+		await get_tree().create_timer(0.06).timeout
+		play_sfx(&"loot_pickup_rare" if _pending_pickup == 1 else &"loot_pickup_common", -2.0, 0.1)
+		_pending_pickup = -1
+
+
+# --- Per frame ---------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	if _player != null and not is_instance_valid(_player):
+		_player = null
+		_climber = null
+	_footsteps(delta)
+	# Inventory just opened.
+	var open := InventoryScreen.any_open
+	if open and not _was_inventory:
+		play_sfx(&"inventory_backpack_open", -2.0, 0.2)
+	_was_inventory = open
+	_tick += delta
+	if _tick >= 0.25:
+		_update_mix(_tick)
+		_tick = 0.0
+
+
+func _footsteps(delta: float) -> void:
+	if _player == null or _player.climbing or not _player.is_on_floor() or not _player.input_enabled:
+		return
+	var speed := Vector2(_player.velocity.x, _player.velocity.z).length()
+	if speed < 0.8:
+		return
+	_step_dist += speed * delta
+	var sprinting := Input.is_action_pressed(&"sprint") and speed > 4.0
+	if _step_dist < (STEP_RUN_M if sprinting else STEP_WALK_M):
+		return
+	_step_dist = 0.0
+	var rock := _player.global_position.y > 2.5
+	if sprinting and not rock:
+		play_sfx(&"sprint_sand")
+	else:
+		play_sfx(&"footsteps_rock" if rock else &"footsteps_sand", -3.0 if _player.crouching else 0.0)
+
+
+## Music choice, wind, birds, camp bed and the extraction beacon (4 times a second).
+func _update_mix(dt: float) -> void:
+	var want := _wanted_music()
+	var now := Time.get_ticks_msec() * 0.001
+	if want != _music_id and (now - _music_since >= MIN_HOLD or want == &"elimination" or _override != &""):
+		play_music(want)
+	var scene := get_tree().current_scene
+	var outdoors := _player != null and scene != null and "tent" not in scene.scene_file_path
+	var wind_db := -16.0
+	if outdoors:
+		wind_db += clampf(_player.global_position.y / 30.0, 0.0, 1.0) * 10.0
+	_set_bed(_wind, outdoors, wind_db, dt)
+	var camp_gain := -80.0
+	if _player != null:
+		for c in _camp_nodes:
+			if is_instance_valid(c):
+				var d := c.global_position.distance_to(_player.global_position)
+				if d < CAMP_RANGE:
+					camp_gain = maxf(camp_gain, lerpf(-4.0, -30.0, d / CAMP_RANGE))
+	_set_bed(_camp, camp_gain > -80.0, camp_gain, dt)
+	if outdoors:
+		_birds_left -= dt
+		if _birds_left <= 0.0 and _player.global_position.y < 40.0:
+			play_sfx(&"environment_desert_birds", 0.0, 4.0, 0.03)
+			_birds_left = randf_range(14.0, 30.0)
+		if not _beacon_done and _near_extraction(EXTRACTION_RANGE * 1.5):
+			_beacon_done = true
+			play_sfx(&"extraction_beacon_activate", -2.0, 1.0)
+
+
+## Eases a looping bed up or down and stops it when silent.
+func _set_bed(p: AudioStreamPlayer, on: bool, target_db: float, dt: float) -> void:
+	if p.stream == null:
+		return
+	if on and not p.playing:
+		p.volume_db = -80.0
+		p.play()
+	var goal := target_db if on else -80.0
+	p.volume_db = move_toward(p.volume_db, goal, 40.0 * dt)
+	if not on and p.playing and p.volume_db <= -79.0:
+		p.stop()

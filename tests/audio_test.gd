@@ -1,0 +1,55 @@
+extends SceneTree
+## Headless test for the Audio autoload. Run from the project folder:
+##   godot --headless --path . --script res://tests/audio_test.gd
+## Must print AUDIO TEST PASSED.
+
+var _failures: PackedStringArray = []
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var audio: Node = root.get_node("Audio")
+	for bus in [&"Master", &"Music", &"SFX", &"Ambience"]:
+		_check(AudioServer.get_bus_index(bus) != -1, "bus %s exists" % bus)
+	# Every catalogued file loads.
+	var missing := 0
+	for id: StringName in AudioCatalog.SFX:
+		for path: String in AudioCatalog.SFX[id]:
+			if not ResourceLoader.exists(path):
+				missing += 1
+				print("missing: ", path)
+	for id: StringName in AudioCatalog.MUSIC:
+		if not ResourceLoader.exists(AudioCatalog.MUSIC[id]):
+			missing += 1
+			print("missing: ", AudioCatalog.MUSIC[id])
+	_check(missing == 0, "all catalogued files are imported (%d missing)" % missing)
+	audio.set_volume(&"Music", 0.4)
+	_check(absf(audio.get_volume(&"Music") - 0.4) < 0.01, "music volume sets")
+	audio.set_volume(&"Music", 0.7)
+	audio.play_sfx(&"loot_pickup_common")
+	audio.play_music(&"menu")
+	_check(audio.current_music() == &"menu", "menu music starts")
+	audio.set_music_override(&"climb")
+	_check(audio.current_music() == &"climb", "override switches track")
+	audio.clear_music_override()
+	# The wall world: hooks connect without errors and music picks a track.
+	var scene: Node = load("res://scenes/main.tscn").instantiate()
+	root.add_child(scene)
+	for i in 10:
+		await process_frame
+	audio.call(&"_update_mix", 0.25)
+	print("music on the wall world: ", audio.current_music())
+	_check(audio.current_music() != &"", "a track plays in the world")
+	print("AUDIO TEST PASSED" if _failures.is_empty() else "AUDIO TEST FAILED: %s" % ", ".join(_failures))
+	quit(0 if _failures.is_empty() else 1)
+
+
+func _check(ok: bool, what: String) -> void:
+	if ok:
+		print("ok   ", what)
+	else:
+		_failures.append(what)
+		print("FAIL ", what)
