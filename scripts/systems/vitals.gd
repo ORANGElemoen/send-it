@@ -83,7 +83,18 @@ func is_injured() -> bool:
 
 
 func is_heavy() -> bool:
-	return Inventory.carried_weight() >= tuning.heavy_pack_kg * _learning(&"heavy_pack_scale")
+	return Inventory.carried_weight() >= heavy_limit_kg()
+
+
+## Carried kilos at which sprinting stops: more with a better backpack, Pack Mule and carry shoes.
+func heavy_limit_kg() -> float:
+	return tuning.heavy_pack_kg * _learning(&"heavy_pack_scale") * (1.0 + Inventory.shoe_stat(&"carry"))
+
+
+## The weight your body feels: what you carry, eased by a better backpack. Drives how fast
+## grip and stamina drain.
+func felt_weight() -> float:
+	return Inventory.carried_weight() * _learning(&"pack_load_scale")
 
 
 ## The most grip you can have right now, as a share of max grip.
@@ -135,7 +146,7 @@ func add_bonus_stamina(amount: float) -> void:
 
 ## Max stamina, with the Deep Lungs skill from the learning bench.
 func max_stamina() -> float:
-	return tuning.max_stamina * _learning(&"stamina_scale")
+	return tuning.max_stamina * _learning(&"stamina_scale") * (1.0 + Inventory.shoe_stat(&"stamina"))
 
 
 ## A skill multiplier from the Learning autoload (1.0 if it isn't loaded).
@@ -234,7 +245,7 @@ func _physics_process(delta: float) -> void:
 	if second_wind_left > 0.0:
 		second_wind_left = maxf(second_wind_left - delta, 0.0)
 		_set_stamina(stamina + tuning.second_wind_regen_per_sec * delta)
-	var load := 1.0 + Inventory.carried_weight() * tuning.stamina_per_kg
+	var load := 1.0 + felt_weight() * tuning.stamina_per_kg
 	var on_floor := player.is_on_floor() and not player.climbing
 	var speed := Vector2(player.velocity.x, player.velocity.z).length()
 	var sprinting := on_floor and speed > (tuning.ground_jog_speed + tuning.ground_sprint_speed) * 0.5
@@ -248,6 +259,11 @@ func _physics_process(delta: float) -> void:
 		var regen := tuning.stamina_regen_per_sec * (tuning.injured_regen_share if is_injured() else 1.0)
 		_set_stamina(stamina + regen * delta)
 	player.can_sprint = not exhausted and not is_heavy()
+	player.speed_scale = 1.0 + Inventory.shoe_stat(&"speed") * tuning.shoe_speed_strength
+	# Grip shoes: standing on the ground tops up their extra rings (chalk can add more on top).
+	var rings := Inventory.shoe_stat(&"grip")
+	if rings > 0.0 and on_floor:
+		climber.grip_reserve = maxf(climber.grip_reserve, rings * climber.tuning.max_grip)
 	player.can_jump = not exhausted
 	# Low stamina and injuries cap grip.
 	if not climber.tuning.infinite_grip:
@@ -272,7 +288,7 @@ func on_hit(target: Climber, kind: StringName, _slipped: bool) -> void:
 
 
 func _sync_climber() -> void:
-	climber.carried_weight = Inventory.carried_weight()
+	climber.carried_weight = felt_weight()
 	climber.carried_value = Inventory.carried_value()
 
 

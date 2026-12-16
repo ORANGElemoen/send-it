@@ -96,9 +96,14 @@ func _build() -> void:
 	_money = _label("", 20, UiStyle.STAMINA)
 	head.add_child(_money)
 
+	# Ten cards a column is more than a screen: the columns scroll together.
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(CARD_W * 3 + 36 + 14, 540)
+	outer.add_child(scroll)
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 18)
-	outer.add_child(cols)
+	scroll.add_child(cols)
 	var tier_names := ["TIER 1   known", "TIER 2   %d Bolts each", "TIER 3   %d Bolts each"]
 	for t in 3:
 		var col := VBoxContainer.new()

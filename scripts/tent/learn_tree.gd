@@ -10,17 +10,20 @@ extends RefCounted
 ## Shop prices are here, next to the item they unlock.
 
 ## Tier 1: known from the start. These are always in Juniper's shop.
-const STARTER_ITEMS: Array[StringName] = [&"chalk", &"energy_bar", &"rope", &"bandage"]
+const STARTER_ITEMS: Array[StringName] = [&"chalk", &"energy_bar", &"rope", &"bandage", &"rental_shoes", &"trail_runners"]
 
 ## Juniper's price for every shop item, starter or learned.
 const PRICES: Dictionary[StringName, int] = {
 	&"chalk": 40, &"energy_bar": 25, &"rope": 120, &"bandage": 35,
+	&"rental_shoes": 90, &"trail_runners": 90,
+	&"alpine_pack": 450, &"crag_shoes": 220, &"fell_runners": 220, &"approach_shoes": 260,
+	&"comp_shoes": 480, &"peak_runners": 480, &"haul_boots": 520, &"send_kicks": 540,
 	&"liquid_chalk": 70, &"trail_mix": 45, &"steel_axe": 260, &"first_aid": 120,
 	&"chalk_bucket": 150, &"summit_ration": 110, &"titanium_axe": 600, &"big_pack": 900,
 }
 
 const TIER_2: Array[StringName] = [&"bp_liquid_chalk", &"bp_trail_mix", &"bp_steel_axe", &"bp_first_aid",
-	&"strong_grip_1", &"deep_lungs_1"]
+	&"strong_grip_1", &"deep_lungs_1", &"bp_alpine_pack", &"bp_crag_shoes", &"bp_fell_runners", &"bp_approach_shoes"]
 
 const NODES: Dictionary[StringName, Dictionary] = {
 	# --- Tier 2 ---
@@ -36,7 +39,23 @@ const NODES: Dictionary[StringName, Dictionary] = {
 		"name": "Strong Grip I", "icon": "ui_grip", "desc": "Grip drains 10% slower."},
 	&"deep_lungs_1": {"tier": 2, "kind": "skill", "needs": [],
 		"name": "Deep Lungs I", "icon": "ui_stamina", "desc": "15% more stamina."},
+	&"bp_alpine_pack": {"tier": 2, "kind": "blueprint", "item": &"alpine_pack", "needs": [],
+		"name": "Alpine pack", "icon": "ui_backpack", "desc": "Tier 2 backpack: 15 slots, lighter feeling load."},
+	&"bp_crag_shoes": {"tier": 2, "kind": "blueprint", "item": &"crag_shoes", "needs": [],
+		"name": "Crag climbing shoes", "icon": "crag_shoes", "desc": "One extra ring of grip."},
+	&"bp_fell_runners": {"tier": 2, "kind": "blueprint", "item": &"fell_runners", "needs": [],
+		"name": "Fell runners", "icon": "fell_runners", "desc": "14% faster on the ground."},
+	&"bp_approach_shoes": {"tier": 2, "kind": "blueprint", "item": &"approach_shoes", "needs": [],
+		"name": "Approach shoes", "icon": "approach_shoes", "desc": "Speed and stamina in one pair."},
 	# --- Tier 3 ---
+	&"bp_comp_shoes": {"tier": 3, "kind": "blueprint", "item": &"comp_shoes", "needs": [&"bp_crag_shoes"],
+		"name": "Comp climbing shoes", "icon": "comp_shoes", "desc": "One and a half extra rings of grip."},
+	&"bp_peak_runners": {"tier": 3, "kind": "blueprint", "item": &"peak_runners", "needs": [&"bp_fell_runners"],
+		"name": "Peak runners", "icon": "peak_runners", "desc": "20% faster on the ground."},
+	&"bp_haul_boots": {"tier": 3, "kind": "blueprint", "item": &"haul_boots", "needs": [&"bp_approach_shoes"],
+		"name": "Haul boots", "icon": "haul_boots", "desc": "Stamina and carrying power."},
+	&"bp_send_kicks": {"tier": 3, "kind": "blueprint", "item": &"send_kicks", "needs": [&"bp_crag_shoes", &"bp_fell_runners"],
+		"name": "Send kicks", "icon": "send_kicks", "desc": "Grip ring and speed in one pair."},
 	&"bp_chalk_bucket": {"tier": 3, "kind": "blueprint", "item": &"chalk_bucket", "needs": [&"bp_liquid_chalk"],
 		"name": "Chalk bucket", "icon": "chalk", "desc": "Refills your grip all the way."},
 	&"bp_summit_ration": {"tier": 3, "kind": "blueprint", "item": &"summit_ration", "needs": [&"bp_trail_mix"],
@@ -44,7 +63,7 @@ const NODES: Dictionary[StringName, Dictionary] = {
 	&"bp_titanium_axe": {"tier": 3, "kind": "blueprint", "item": &"titanium_axe", "needs": [&"bp_steel_axe"],
 		"name": "Titanium axe", "icon": "climbing_axe", "desc": "Light, hits hard and reaches further."},
 	&"bp_big_pack": {"tier": 3, "kind": "blueprint", "item": &"big_pack", "needs": TIER_2,
-		"name": "Big pack", "icon": "ui_backpack", "desc": "Buy it once: your pack holds 16 instead of 12."},
+		"name": "Expedition pack", "icon": "ui_backpack", "desc": "Tier 3 backpack: 18 slots, much lighter feeling load."},
 	&"strong_grip_2": {"tier": 3, "kind": "skill", "needs": [&"strong_grip_1"],
 		"name": "Strong Grip II", "icon": "ui_grip", "desc": "Grip drains another 10% slower."},
 	&"deep_lungs_2": {"tier": 3, "kind": "skill", "needs": [&"deep_lungs_1"],

@@ -74,6 +74,16 @@ static func build(id: StringName) -> Node3D:
 			&"summit_ration": _summit_ration(body)
 			&"chalk_bucket": _chalk_bucket(body)
 			&"big_pack": _big_pack(body)
+			&"alpine_pack": _alpine_pack(body)
+			&"rental_shoes": _shoe(body, &"climb", SAND, ORANGE)
+			&"crag_shoes": _shoe(body, &"climb", ORANGE, DARK)
+			&"comp_shoes": _shoe(body, &"climb", RED, GOLD)
+			&"trail_runners": _shoe(body, &"run", TEAL, SAND)
+			&"fell_runners": _shoe(body, &"run", ORANGE, TEAL_DARK)
+			&"peak_runners": _shoe(body, &"run", GOLD, DARK)
+			&"approach_shoes": _shoe(body, &"approach", TEAL_DARK, ORANGE)
+			&"haul_boots": _shoe(body, &"boot", NET, ORANGE)
+			&"send_kicks": _shoe(body, &"climb", TEAL, GOLD)
 			&"flashlight": _flashlight(body)
 			&"battery": _battery(body)
 			_: body.add_child((load(PROPS + "Bag.gltf") as PackedScene).instantiate())
@@ -357,6 +367,39 @@ static func _big_pack(p: Node3D) -> void:
 	for side in [-1.0, 1.0]:
 		_cyl(p, 0.052, 0.02, Vector3(0.1 * side, -0.21, 0.02), DARK, Vector3(0, 0, 90))
 	_torus(p, 0.008, 0.025, Vector3(0, 0.25, 0), DARK, Vector3(90, 0, 0))  # haul loop
+
+
+static func _alpine_pack(p: Node3D) -> void:
+	# A mid-size alpine pack: orange body, teal lid and side pockets, no sleeping mat yet.
+	_box(p, Vector3(0.22, 0.3, 0.15), Vector3.ZERO, ORANGE)
+	_sphere(p, 0.11, Vector3(0, 0.15, 0), TEAL, Vector3(1.0, 0.35, 0.68))  # lid
+	_box(p, Vector3(0.16, 0.1, 0.035), Vector3(0, -0.05, 0.09), Color("b8421f"))  # front pocket
+	for side in [-1.0, 1.0]:
+		_box(p, Vector3(0.035, 0.12, 0.1), Vector3(0.125 * side, -0.07, 0), TEAL_DARK)
+		_box(p, Vector3(0.025, 0.24, 0.01), Vector3(0.06 * side, 0.0, 0.077), DARK)  # straps
+	_torus(p, 0.007, 0.022, Vector3(0, 0.21, 0), DARK, Vector3(90, 0, 0))  # haul loop
+
+
+## A shoe seen from the side, toe to the right. style: climb (low, downturned toe, velcro),
+## run (thick sole, mesh), approach (low hiker) or boot (tall, laced to the ankle).
+## main is the upper's colour, trim the sole stripe and laces.
+static func _shoe(p: Node3D, style: StringName, main: Color, trim: Color) -> void:
+	var tall := 0.07 if style == &"boot" else 0.0
+	var sole_h := 0.045 if style == &"run" else 0.03
+	_box(p, Vector3(0.3, sole_h, 0.11), Vector3(0, -0.06, 0), DARK)  # sole
+	_box(p, Vector3(0.3, 0.012, 0.113), Vector3(0, -0.06 + sole_h * 0.5, 0), trim)  # stripe
+	_box(p, Vector3(0.16, 0.07 + tall, 0.1), Vector3(-0.07, -0.01 + tall * 0.5, 0), main)  # heel and ankle
+	_sphere(p, 0.07, Vector3(0.07, -0.02, 0), main, Vector3(1.5, 0.75, 0.75))  # toe box
+	if style == &"climb":
+		_sphere(p, 0.05, Vector3(0.14, -0.045, 0), DARK, Vector3(1.2, 0.5, 0.9))  # rubber toe rand
+		_box(p, Vector3(0.1, 0.02, 0.112), Vector3(0.0, 0.0, 0), trim)  # velcro strap
+		_box(p, Vector3(0.08, 0.02, 0.112), Vector3(-0.07, 0.025, 0), trim)
+	else:
+		for i in 3:
+			_box(p, Vector3(0.012, 0.012, 0.075), Vector3(0.0 + i * 0.03, 0.025 + tall * 0.2, 0), trim)  # laces
+		_box(p, Vector3(0.06, 0.03, 0.105), Vector3(-0.1, 0.035 + tall, 0), trim)  # ankle collar
+	if style == &"run":
+		_box(p, Vector3(0.12, 0.02, 0.112), Vector3(-0.05, -0.02, 0), WHITE)  # side swoosh
 
 
 static func _headlamp(p: Node3D) -> void:

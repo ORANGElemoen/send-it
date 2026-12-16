@@ -372,8 +372,21 @@ extends Resource
 @export_range(0, 0.5, 0.01) var deep_lungs_per_level: float = 0.15
 ## Pack Mule: how much more you carry before a pack counts as heavy.
 @export_range(0, 1, 0.05) var pack_mule_bonus: float = 0.25
-## Extra pack slots from the big pack.
-@export_range(0, 12, 1) var big_pack_slots: int = 4
+## Backpack tiers. Tier 1 is the pack you start with (pack_slots, heavy_pack_kg). Tier 2 (Alpine
+## pack) and tier 3 (Expedition pack, the old "big pack") are bought once at Juniper's and replace it.
+## Extra slots on top of pack_slots:
+@export_range(0, 12, 1) var alpine_pack_slots: int = 3
+@export_range(0, 12, 1) var big_pack_slots: int = 6
+## How much more you carry before the pack counts as heavy (1.35 = 35% more kg).
+@export_range(1, 3, 0.05) var alpine_pack_heavy_scale: float = 1.35
+@export_range(1, 3, 0.05) var big_pack_heavy_scale: float = 1.8
+## How heavy your load feels for grip and stamina drain (0.85 = 15% lighter). A better pack
+## carries the same kilos easier.
+@export_range(0.3, 1, 0.05) var alpine_pack_load: float = 0.85
+@export_range(0.3, 1, 0.05) var big_pack_load: float = 0.7
+## Shoes: what each pair gives is listed per shoe in ItemDB ("shoe" entry). This scales every
+## speed bonus at once (1 = as listed, 0 = shoes never make you faster).
+@export_range(0.5, 2, 0.05) var shoe_speed_strength: float = 1.0
 ## Liquid chalk and the chalk bucket refill your grip, then lay spare grip on top as
 ## extra bars (the grip ring shows them as outer rings). Spare grip is spent first.
 @export_range(0, 100, 1) var liquid_chalk_grip: float = 60.0

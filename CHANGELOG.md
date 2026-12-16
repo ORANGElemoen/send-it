@@ -1,5 +1,10 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: backpack tiers and equippable shoes
+- **Backpacks**, bought once at Juniper's, best one counts: tier 1 starter (12 slots, heavy at 18 kg), tier 2 Alpine pack (+3 slots, heavy limit x1.35, load feels 15% lighter, learn at the bench, 450 Bolts), tier 3 Expedition pack (the old big pack: +6 slots, x1.8, 30% lighter, 900 Bolts). "Feels lighter" scales grip and stamina drain (`Vitals.felt_weight()`). Tuning group "Tent and learning".
+- **Shoes**: one worn pair (right-click, or Wear in the item menu; FEET row under the pouch). Worn shoes survive going down. Grip shoes (Rental / Crag / Comp: +0.5 / +1 / +1.5 grip rings, topped up whenever you stand on the ground), speed shoes (Trail / Fell / Peak runners: +8 / 14 / 20%), combos: Approach shoes (speed + stamina), Haul boots (stamina + carry), Send kicks (grip + speed). Stats live in `ItemDB` ("shoe"); `Inventory.shoes`, `wear_from()`, `take_off_shoes()`, `shoe_stat()`. Tier 1 pairs are always sold, tiers 2 and 3 need bench blueprints.
+- Learning bench columns now scroll. 10 new models and icons. Test: `tests/gear_test.gd`, shots: `tools/gear_shots.gd`.
+
 ## 16 Dec 2026: summit ration (tier 3 food, second wind)
 - New tier 3 food `summit_ration` (Juniper, 110 Bolts, blueprint needs Trail mix): refills stamina fully, adds 40 bonus stamina and a 30 s **second wind**: passive stamina regen (4/s, also on the wall; a pale blue "SECOND WIND 30s" chip shows). Tuning: `summit_ration_bonus_stamina`, `second_wind_regen_per_sec`, `second_wind_seconds`. Model in `loot_model.gd`, icon rendered. Test: `tests/boost_test.gd`.
 
@@ -170,3 +175,4 @@ Earlier history is in git (`git log`) and in the PR list of ORANGElemoen/send-it
 - Start wall (Canyon) and map stages also build a frame at a time behind the loading screen (first-frame block 1.4 s to 0.8 s here); the loading screen waits for main.gd to finish wiring.
 - Tests can no longer touch real saves: SavePaths.resolve gives headless runs user://test_* copies of every save file (profile, settings, audio, map, records, learning, progress).
 - Falling through the floor after the van trip (Orange, 16 Dec): not reproduced here. Hardening: the old floor stays until a ray proves the terrain collision is live; main.gd rescues a player who drops below y -60 to the last solid ground; two-trip no-falling test in loading_test.
+- World load floor swap is now strictly ground-verified: a ray must hit the terrain's own Collision_x_z chunk at the player (old floor excluded) before the old floor is retired; no timeout fallback. If it takes long the loading screen lifts after ~4 s of physics and the old floor stays, a watcher keeps retrying and rebuilds the nearby chunk collision, and a WARNING with OS, Godot version, physics engine and chunk details is logged. loading_test asserts terrain.collision_verified.
