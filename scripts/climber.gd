@@ -736,19 +736,24 @@ func _climbable(hit: Dictionary) -> bool:
 	return n.y > -0.5 and n.y < tuning.walk_min_normal_y() and not (hit["collider"] as Node).is_in_group(NO_CLIMB)
 
 
+## Reused by _standable so it does not allocate a shape and query every call.
+var _stand_query: PhysicsShapeQueryParameters3D
+
+
 ## Flat enough to stand on, with room to stand.
 func _standable(hit: Dictionary) -> bool:
 	if (hit["normal"] as Vector3).y < tuning.walk_min_normal_y():
 		return false
-	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.25
-	capsule.height = 1.5
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = capsule
-	query.transform.origin = (hit["position"] as Vector3) + Vector3.UP
-	query.collision_mask = 1
-	query.exclude = [player.get_rid()]
-	return player.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+	if _stand_query == null:
+		var capsule := CapsuleShape3D.new()
+		capsule.radius = 0.25
+		capsule.height = 1.5
+		_stand_query = PhysicsShapeQueryParameters3D.new()
+		_stand_query.shape = capsule
+		_stand_query.collision_mask = 1
+		_stand_query.exclude = [player.get_rid()]
+	_stand_query.transform = Transform3D(Basis.IDENTITY, (hit["position"] as Vector3) + Vector3.UP)
+	return player.get_world_3d().direct_space_state.intersect_shape(_stand_query, 1).is_empty()
 
 
 static func _flat(v: Vector3) -> Vector3:

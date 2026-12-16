@@ -14,12 +14,12 @@ Found during the 16 Dec 2026 audit (commit 310f364). Severity: HIGH blocks a bui
 | 6 | FIXED 16 Dec (retry kit; R became `/`) | After dying, R reloads with an empty pack and only the axe. R while alive and not extracted destroys the pack with no confirmation (B asks). | main.gd:60 | Use B or the pause menu instead. |
 | 7 | FIXED 16 Dec (saved to user://quests.cfg) | Quest state is not saved, so completed quests re-offer and rewards can be farmed each session. | quest_log.gd:7 | None. |
 | 8 | PARTLY FIXED | The F1 panel Save button now refuses to write outside the editor (it said nothing useful before). The panel still opens in release builds. `debug_panel.gd` saves to `res://tuning/tuning.tres` (read-only in an export) and is bound to F1 and Tab in release builds. | debug_panel.gd:140 | Gate behind `OS.has_feature("editor")`. |
-| 9 | MEDIUM | Corrupt `profile.cfg` becomes a fresh profile and overwrites the stash on next save. A slot entry without `count` errors at inventory.gd:553. | inventory.gd:544-553 | Keep a manual backup of `user://profile.cfg`. |
+| 9 | FIXED 16 Dec (atomic write, .bak restore, count guard) | Corrupt `profile.cfg` becomes a fresh profile and overwrites the stash on next save. A slot entry without `count` errors at inventory.gd:553. | inventory.gd:544-553 | Keep a manual backup of `user://profile.cfg`. |
 | 10 | MEDIUM | `Vitals.on_hit` only knows `axe` and `gun`; pistol and rifle hits would apply rock damage. Latent (rivals do not shoot). | vitals.gd | None needed yet. |
-| 11 | MEDIUM | README weapon controls are wrong (it says LMB rock, RMB axe, F flare). Real: LMB use item, RMB aim flare pistol, F or G throw rock, V axe. | game.gd:26-35 | Trust the Settings > Controls screen. |
+| 11 | FIXED | README weapon controls are wrong (it says LMB rock, RMB axe, F flare). Real: LMB use item, RMB aim flare pistol, F or G throw rock, V axe. | game.gd:26-35 | Trust the Settings > Controls screen. |
 | 12 | MEDIUM | Orange's laptop log showed `audio_manager.gd:314 Identifier not found: Vitals` (compile error). Not reproduced here on 310f364 with a clean import; may be a stale checkout or script cache. Needs a repeat on the laptop after pulling and reimporting. | Orange's log, 16 Dec | Close the editor, delete `.godot/`, reimport. |
-| 13 | LOW | `CLAUDE.md` points to `docs/workflow.md`, which does not exist, and lists only 8 of 11 tests. | CLAUDE.md | |
-| 14 | LOW | Win panel says "ride the van back" but B returns to camp; the canyon has no van. | hud.gd:142 | |
+| 13 | FIXED | `CLAUDE.md` points to `docs/workflow.md`, which does not exist, and lists only 8 of 11 tests. | CLAUDE.md | |
+| 14 | FIXED | Win panel says "ride the van back" but B returns to camp; the canyon has no van. | hud.gd:142 | |
 | 15 | LOW | Orphan `_tower.gd.uid` at repo root. Loading-screen art is unused. About 51 MB of KayKit and outfit packs are shipped but unplaced. | repo root, CREDITS.md | |
 | 16 | LOW | `Climber._standable` allocates a CapsuleShape3D per call; `take_loot` scans the loot group every frame. | climber.gd | |
 | 17 | LOW | Five catalogued sounds are never played: extraction_countdown, climbing_iceaxe_impact_rock, inventory_item_inspect, ui_accept, ui_deny. | audio_manager.gd | |
