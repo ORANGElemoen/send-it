@@ -225,7 +225,7 @@ static func _quest_menu(giver: StringName, intro: String, back: String) -> Dicti
 		choices.append({"text": "Hand in: %s" % quests.info(id)["title"], "next": "quests", "action": "turn_in:%s" % id})
 	for id: StringName in quests.quests_from(giver, quests.State.AVAILABLE):
 		var q: Dictionary = quests.info(id)
-		lines.append("- %s: %s (reward %d Bolts)" % [q["title"], q["text"], q["reward_money"]])
+		lines.append("- %s: %s (reward %s)" % [q["title"], q["text"], _reward_text(q)])
 		choices.append({"text": "Take: %s" % q["title"], "next": "quests", "action": "accept:%s" % id})
 	for id: StringName in quests.quests_from(giver, quests.State.ACTIVE):
 		var q: Dictionary = quests.info(id)
@@ -234,6 +234,15 @@ static func _quest_menu(giver: StringName, intro: String, back: String) -> Dicti
 		lines.append("Nothing new right now. Come back after your next climb.")
 	choices.append({"text": "Back", "next": back})
 	return {"text": "\n".join(lines), "choices": choices}
+
+
+## "120 Bolts and 2 Pitons".
+static func _reward_text(q: Dictionary) -> String:
+	var parts: PackedStringArray = ["%d Bolts" % int(q.get("reward_money", 0))]
+	var items: Dictionary = q.get("reward_items", {})
+	for id: StringName in items:
+		parts.append("%d %s" % [int(items[id]), String(ItemDB.display_name(id))])
+	return " and ".join(parts)
 
 
 static func _bye() -> Dictionary:

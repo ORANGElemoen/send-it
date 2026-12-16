@@ -102,6 +102,7 @@ func take() -> int:
 	var inv := get_node_or_null(^"/root/Inventory")
 	if inv == null:
 		return items.size()
+	var had_items := not items.is_empty()
 	var left: Array = []
 	for s: Dictionary in items:
 		var got: int = inv.call(&"add_item", s.id, int(s.count))
@@ -112,6 +113,9 @@ func take() -> int:
 	items = left
 	inv.call(&"set_death_bag", left, global_position)
 	if left.is_empty():
+		var quests := get_node_or_null(^"/root/Quests")
+		if had_items and quests != null:
+			quests.call(&"report_event", &"bag_recovered")
 		queue_free()
 	return left.size()
 
