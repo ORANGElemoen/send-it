@@ -163,6 +163,7 @@ func _on_extracted() -> void:
 		return
 	finished = true
 	running = false
+	_settle_race()
 	# Pack to the stash, found Bolts to the wallet, then the quests.
 	var haul := Inventory.end_expedition()
 	Quests.report_extract()
@@ -174,6 +175,20 @@ func _on_extracted() -> void:
 		_save_best(best_time)
 	_celebrate()
 	hud.show_win(run_time, best_time, new_best, float(haul.get("weight", 0.0)), int(haul.get("value", 0)))
+
+
+## The Extraction Tower has a rival climbing it. Topping out before it does earns
+## a bonus; if it got there first there is no prize (you can still extract).
+func _settle_race() -> void:
+	var world := get_node_or_null(^"CombatWorld") as CombatWorld
+	if world == null or world.race_bot == null:
+		return
+	var bonus := climber.tuning.race_bonus_bolts
+	if world.race_bot.finished:
+		hud.flash("The rival got to the top first. No race bonus", Color("ff6b3d"))
+	elif world.race_bot.started and bonus > 0:
+		Inventory.add_money(bonus)
+		hud.flash("You beat the rival to the top! +%d Bolts" % bonus, Color("f2c14e"))
 
 
 func _celebrate() -> void:

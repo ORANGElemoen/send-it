@@ -272,3 +272,8 @@ solo vs squads. Claude's leanings are noted as [Suggestion] above where relevant
 - Press `/` to try again: the bag is still there. Walk onto it to get everything back (what doesn't fit stays). Go down again with a loaded pack before you recover it and the old bag is lost for good. The bag is kept in memory only.
 - A retry after going down starts with a **starter kit** (chalk, energy bar, bandage), once per trip (until you extract or visit Base Camp), so you are never empty-handed.
 - Leaving with B before extracting abandons the pack (no bag, no kit).
+
+## The tower race [Built 16 Dec, soft version]
+- A rival now climbs the Extraction Tower too. It waits at the foot until you come near or start climbing, then races you up at `race_rival_speed` (0.7 m/s, slower than other rivals so a good run wins).
+- Top out before it and extracting pays a **race bonus** (`race_bonus_bolts`, 100). If it got there first there is no bonus, but you can still extract. It still throws rocks at you on the way, like any rival.
+- Orange picked rivals over a timer (coordinator call while Orange was away, 16 Dec); a soft raid timer is still an open option. Tune both in F1 (Race, Rival groups).

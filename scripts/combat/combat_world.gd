@@ -20,6 +20,8 @@ var player_combat: PlayerCombat
 var pickups: Array[WeaponPickup] = []
 var feel: CombatFeel
 var bots: Array[RivalBot] = []
+## The rival that races you up the Extraction Tower (also in `bots`).
+var race_bot: RivalBot
 ## The weapons text line; the systems HUD turns it off and shows weapons in its hotbar.
 var show_info := true
 
@@ -53,13 +55,15 @@ func _ready() -> void:
 func _start(player: Player) -> void:
 	combat.register(_climber)
 	player_combat.setup(combat, _climber, player, _hud.flash)
-	# The start wall, then every other route except the way out: nobody camps
-	# the extraction.
+	# The start wall, then every route. The one on the way out is a race: it only
+	# starts when you come near or climb it, and topping out first earns a bonus.
 	_add_rival("the start wall", Vector3(0, 0, 0), Vector3.BACK, 14.0)
 	for node in get_tree().get_nodes_in_group("climb_faces"):
 		var face := node as ClimbFace
-		if not face.is_extraction:
-			_add_rival(face.route_name, face.global_position, face.global_basis.z.normalized(), face.height)
+		var bot := _add_rival(face.route_name, face.global_position, face.global_basis.z.normalized(), face.height)
+		if face.is_extraction:
+			race_bot = bot
+			bot.climber.tuning.climb_speed = _climber.tuning.race_rival_speed
 	_scatter_pickups(player)
 
 
@@ -110,7 +114,7 @@ func _add_pickup(player: Player, item_id: StringName, at: Vector3, respawn: floa
 	pickups.append(p)
 
 
-func _add_rival(route: String, foot: Vector3, out: Vector3, height: float) -> void:
+func _add_rival(route: String, foot: Vector3, out: Vector3, height: float) -> RivalBot:
 	var holder := Node3D.new()
 	holder.name = "Rival%d" % (bots.size() + 1)
 	var climber: Climber = CLIMBER_SCENE.instantiate()
@@ -139,6 +143,7 @@ func _add_rival(route: String, foot: Vector3, out: Vector3, height: float) -> vo
 		_hud.flash("A rival grabbed the %s" % item, ORANGE))
 	bot.warned.connect(func() -> void: _hud.flash("ROCK! Move sideways", ORANGE))
 	bots.append(bot)
+	return bot
 
 
 func _process(_delta: float) -> void:

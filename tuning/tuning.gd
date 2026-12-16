@@ -219,6 +219,14 @@ extends Resource
 ## The rival throws at you when you're below it within this many metres.
 @export_range(1, 20, 0.5) var rival_throw_range: float = 7.0
 
+@export_group("Race")
+## A rival also climbs the Extraction Tower. Top out before it does and you earn this
+## many Bolts (paid on extraction). 0 turns the prize off; the rival still races you.
+@export_range(0, 1000, 10) var race_bonus_bolts: int = 100
+## How fast the tower rival climbs (m/s); you climb at climb_speed. Slower than the
+## other rivals, so a good run beats it. Press / after changing it.
+@export_range(0.2, 4, 0.05) var race_rival_speed: float = 0.7
+
 @export_group("Health")
 @export_range(10, 500, 5) var max_health: float = 100.0
 ## Falls longer than this (metres) hurt.

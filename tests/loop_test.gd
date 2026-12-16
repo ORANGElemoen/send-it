@@ -78,6 +78,7 @@ func _run() -> void:
 	parent.queue_free()
 	await _in_game(inv)
 	_quests_save()
+	await _race(inv)
 
 	inv.reset_profile()
 	inv.death_bag = {}
@@ -129,6 +130,38 @@ func _in_game(inv: Node) -> void:
 		await physics_frame
 	_check(inv.count_in(inv.PACK, &"geode") == 1, "walking onto the bag gives the geode back")
 	again.queue_free()
+	await physics_frame
+
+
+## The Extraction Tower has a racing rival: beat it up the wall for a bonus.
+func _race(inv: Node) -> void:
+	inv.reset_profile()
+	var main: Node = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	for i in 30:
+		await physics_frame
+	var world: Node = main.get_node("CombatWorld")
+	var bot: Node = world.race_bot
+	_check(bot != null and not bot.started, "a rival waits at the foot of the Extraction Tower")
+	_check(is_equal_approx(bot.climber.tuning.climb_speed, world.combat.tuning.race_rival_speed), "it climbs at the race speed")
+	var bonus: int = world.combat.tuning.race_bonus_bolts
+	# You top out while it is racing you, and it hasn't finished: bonus.
+	bot.started = true
+	bot.finished = false
+	var money: int = inv.get_money()
+	main._settle_race()
+	_check(inv.get_money() == money + bonus, "topping out first pays the race bonus (+%d)" % (inv.get_money() - money))
+	# It got there first: nothing.
+	bot.finished = true
+	money = inv.get_money()
+	main._settle_race()
+	_check(inv.get_money() == money, "if the rival got there first there is no bonus")
+	# Sneaking up the back while it sleeps isn't a race.
+	bot.started = false
+	bot.finished = false
+	main._settle_race()
+	_check(inv.get_money() == money, "no race, no bonus")
+	main.queue_free()
 	await physics_frame
 
 

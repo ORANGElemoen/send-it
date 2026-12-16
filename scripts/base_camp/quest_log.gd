@@ -126,7 +126,9 @@ func save_progress() -> void:
 	var tmp := path + ".tmp"
 	if cfg.save(tmp) != OK:
 		return
-	DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(path))
+	var err := DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(path))
+	if err != OK:
+		cfg.save(path)  # couldn't swap the files (some platforms): write it directly
 
 
 func state(id: StringName) -> State:

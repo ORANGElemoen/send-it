@@ -1,5 +1,8 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: the tower race (same PR branch)
+- The Extraction Tower now has a rival that races you up it (`CombatWorld.race_bot`, climbs at `race_rival_speed` 0.7). Topping out before it pays `race_bonus_bolts` (100) on extraction; if it got there first there is no bonus. Covered in `tests/loop_test.gd`; `combat_test` expects one more rival.
+
 ## 16 Dec 2026: quests are saved (same PR branch)
 - Quest progress is written to `user://quests.cfg` (through a temp file) every time a quest changes and read at start, so finished quests stay finished and rewards can't be collected again after a restart. Headless test runs use their own file. Fixes KNOWN_ISSUES 7. Covered in `tests/loop_test.gd`.
 

@@ -35,8 +35,9 @@ func _run() -> void:
 	_pc = _world.player_combat
 	_combat = _world.combat
 	var faces := get_nodes_in_group("climb_faces").size()
-	_check(_world.bots.size() == faces, "a rival at the start wall and each route except the extraction (%d)" % _world.bots.size())
-	_check(_combat.climbers().size() == faces + 1, "you and the rivals are registered")
+	_check(_world.bots.size() == faces + 1, "a rival at the start wall and each route, the tower's one is the race (%d)" % _world.bots.size())
+	_check(_world.race_bot != null and _world.bots.has(_world.race_bot), "the Extraction Tower has a racing rival")
+	_check(_combat.climbers().size() == faces + 2, "you and the rivals are registered")
 	_player.debug_move = Vector2.ZERO
 	_combat.tuning.rival_start_delay = 0.0
 
