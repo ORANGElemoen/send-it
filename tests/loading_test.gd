@@ -79,6 +79,24 @@ func _run() -> void:
 	while loading.active and Time.get_ticks_msec() - start < 10000:
 		await process_frame
 
+	# Each destination has its own picture; quick reloads draw from the pool.
+	for scene: String in LoadingScreen.ART_FOR_SCENE:
+		var pic: String = LoadingScreen.ART_FOR_SCENE[scene]
+		_check(ResourceLoader.exists(pic), "picture exists for %s" % scene)
+	loading.min_seconds = 0.0
+	for scene in ["res://scenes/base_camp.tscn", "res://scenes/getting_started.tscn", "res://scenes/tent_interior.tscn"]:
+		loading.go(scene)
+		await physics_frame
+		_check((loading.get_node("Root/Art") as TextureRect).texture == load(LoadingScreen.ART_FOR_SCENE[scene]), "%s shows its own picture" % scene.get_file())
+		start = Time.get_ticks_msec()
+		while loading.active and Time.get_ticks_msec() - start < 15000:
+			await process_frame
+	var poolish := true
+	for p in LoadingScreen.SPECIAL:
+		if p in loading.art_paths():
+			poolish = false
+	_check(poolish, "named pictures are kept out of the random pool")
+
 	# A bad path falls back without hanging.
 	loading.min_seconds = 0.0
 	loading.go("res://scenes/does_not_exist.tscn")

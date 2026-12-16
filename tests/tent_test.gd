@@ -15,6 +15,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	root.get_node("Loading").min_seconds = 0.0  # no waiting on the loading screen in tests
 	_inv = root.get_node("Inventory")
 	_inv.profile_path = "user://test_tent_profile.cfg"
 	_inv.reset_profile()

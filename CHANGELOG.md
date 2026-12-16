@@ -1,5 +1,9 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: a loading picture for every destination
+- Orange's three new pictures: entering the tent (`Loading Screen_Basecamp_to_Tent.png`), arriving at Base Camp from the tent, the canyon without extracting, the tutorial or the menu (`Loading Screen_Basecamp.png`), and entering the tutorial (`Loading Screen_Tutorial.png`). `LoadingScreen.ART_FOR_SCENE` maps each destination to its picture; the van ride and extraction pictures are unchanged.
+- Tent doors are no longer the 0.4 s quick hop (they hold the normal 1.6 s so the picture is seen). Quick same-scene reloads still use the random pool, and every named picture is kept out of it.
+
 ## 16 Dec 2026: day-night cycle with night lighting
 - `DayNight` (`scripts/daynight/`, made by `Canyon` next to the sun) runs a 24 hour clock: `day_length_minutes` (20) real minutes per day, start hour 9. The sun arcs and warms at dawn and dusk, a cool moon light takes over, ambient light and fog go deep blue. The sky is `night_sky.gdshader`: the same hazy panorama by day, stars and a moon at night. The clock is static, so it carries over between scenes. Base Camp is not on the cycle yet.
 - `NightLight.tag(light)` marks any light as a night light (switched on at dusk, off at dawn, optional flicker, distance fade). Used by: lanterns on the Abandoned Camp tents, on the Red Spire and Extraction Tower rest ledges and in the Lookout Hut; the camp fire (stronger at night); every rival's headlamp (`NightLight.headlamp`, a bulb, beam and glow); the fireflies.
