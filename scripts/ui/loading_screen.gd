@@ -47,6 +47,8 @@ static func go_to(tree: SceneTree, path: String, quick: bool = false, art: Strin
 
 var active: bool = false
 var tips: PackedStringArray = TIPS
+## Share of the bar for reading the scene file; the world build fills the rest.
+const LOAD_SHARE := 0.25
 var min_seconds: float = 1.6
 var tip_seconds: float = 5.0
 
@@ -60,6 +62,8 @@ var _elapsed := 0.0
 var _tip_time := 0.0
 var _tip_index := 0
 var _fading_out := false
+var _building := false
+var _build_target := 0.0
 var _fade: Tween
 var _serial := 0  # a new go() during the fade-out takes over
 var _rng := RandomNumberGenerator.new()
@@ -150,6 +154,9 @@ func current_tip() -> String:
 
 
 func _process(delta: float) -> void:
+	if _building:
+		_bar.value = lerpf(_bar.value, _build_target * 100.0, minf(delta * 8.0, 1.0))
+		return
 	if not active or _fading_out:
 		return
 	_elapsed += delta
@@ -163,12 +170,12 @@ func _process(delta: float) -> void:
 	var shown := float(progress[0]) if not progress.is_empty() else 0.0
 	# The bar also fills with time, so it never sits dead while we hold for min_seconds.
 	var timed := clampf(_elapsed / maxf(_hold, 0.01), 0.0, 1.0)
-	_bar.value = lerpf(_bar.value, minf(shown, timed) * 100.0, 0.25)
+	# Reading the scene file is the first quarter of the bar; building the world is the rest.
+	_bar.value = lerpf(_bar.value, minf(shown, timed) * LOAD_SHARE * 100.0, 0.25)
 	if status == ResourceLoader.THREAD_LOAD_FAILED or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		push_warning("Loading: threaded load of %s failed, loading it directly" % _path)
 		_switch(null)
 	elif status == ResourceLoader.THREAD_LOAD_LOADED and _elapsed >= _hold:
-		_bar.value = 100.0
 		_switch(ResourceLoader.load_threaded_get(_path) as PackedScene)
 
 
@@ -186,6 +193,28 @@ func _switch(packed: PackedScene) -> void:
 	await get_tree().process_frame
 	if mine != _serial:
 		return
+	# A world that builds itself in slices: show its real progress and wait for it.
+	var scene := get_tree().current_scene
+	var terrain: Node = null
+	if scene != null:
+		var found := scene.find_children("*", "WorldTerrain", true, false)
+		terrain = found[0] if not found.is_empty() else null
+	if terrain != null and bool(terrain.get("building")):
+		_building = true
+		_build_target = LOAD_SHARE
+		set_process(true)
+		terrain.connect(&"progress", func(f: float, _t: String) -> void:
+			_build_target = lerpf(LOAD_SHARE, 1.0, f))
+		await terrain.built
+		_build_target = 1.0
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_bar.value = 100.0
+		_building = false
+		if mine != _serial:
+			return
+	else:
+		_bar.value = 100.0
 	_fade = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	_fade.tween_property(_root, "modulate:a", 0.0, FADE_OUT)
 	await _fade.finished

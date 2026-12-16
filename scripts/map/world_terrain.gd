@@ -103,8 +103,28 @@ var _pads: Array[Vector4] = []
 var _built := false
 
 
+## Emitted as the world is built behind a loading screen (fraction 0..1).
+signal progress(fraction: float, text: String)
+signal built
+## True while the world is still being made in slices (only behind a loading screen).
+var building := false
+
+
 func _ready() -> void:
-	build()
+	var loading := get_node_or_null(^"/root/Loading")
+	if loading != null and bool(loading.get("active")) and not Engine.is_editor_hint():
+		# Build a slice per frame so the loading bar can move and the screen never freezes.
+		building = true
+		build(true)
+	else:
+		build()
+
+
+func _step(yielding: bool, fraction: float, text: String) -> void:
+	if not yielding:
+		return
+	progress.emit(fraction, text)
+	await get_tree().process_frame
 
 
 ## Ground height at a world position (bilinear between grid points).
@@ -184,22 +204,27 @@ func trail_points(index: int, steps := 24) -> PackedVector2Array:
 	return pts
 
 
-func build() -> void:
+## Builds the whole world. With yielding = true (behind a loading screen) it waits a
+## frame between slices and reports progress; otherwise it finishes at once.
+func build(yielding: bool = false) -> void:
 	for child in get_children():
 		child.queue_free()
 	_setup_noise()
 	_collect_pads()
 	var t0 := Time.get_ticks_msec()
-	_compute_heights()
+	await _compute_heights(yielding)
+	await _step(yielding, 0.3, "Finding the caves")
 	_find_caves()
 	var t1 := Time.get_ticks_msec()
-	_build_chunks()
+	await _build_chunks(yielding)
 	_build_edge_walls()
 	var t2 := Time.get_ticks_msec()
+	await _step(yielding, 0.62, "Planting trees")
 	forest = Forest.new()
 	forest.name = "Forest"
 	add_child(forest)
 	forest.build(self)
+	await _step(yielding, 0.85, "Hiding things in the rocks")
 	_build_caves()
 	lost_gear = LostGear.new()
 	lost_gear.name = "LostGear"
@@ -211,12 +236,17 @@ func build() -> void:
 	add_child(traders)
 	if not Engine.is_editor_hint():
 		traders.build(self, forest, lost_gear)
+	await _step(yielding, 0.95, "Camp gear and traders")
 	_built = true
 	var ground := get_node_or_null(ground_path) as Node3D
 	if ground != null:
 		ground.visible = false  # the terrain is the floor now
 		ground.position.y = -300.0  # and its endless plane mustn't cap the caves' dark pitches
 	print_verbose("WorldTerrain: heights %d ms, meshes %d ms, forest %d ms (%d trees)" % [t1 - t0, t2 - t1, Time.get_ticks_msec() - t2, forest.tree_count])
+	building = false
+	if yielding:
+		progress.emit(1.0, "Ready")
+	built.emit()
 
 
 func _setup_noise() -> void:
@@ -252,7 +282,7 @@ func _collect_pads() -> void:
 			_pads.append_array((child as MapStage).terrain_pads())
 
 
-func _compute_heights() -> void:
+func _compute_heights(yielding: bool = false) -> void:
 	heights.resize((CELLS + 1) * (CELLS + 1))
 	var x0 := CENTER.x - SIZE * 0.5
 	var z0 := CENTER.y - SIZE * 0.5
@@ -260,6 +290,8 @@ func _compute_heights() -> void:
 		var z := z0 + iz * CELL
 		for ix in CELLS + 1:
 			heights[iz * (CELLS + 1) + ix] = _raw(x0 + ix * CELL, z)
+		if yielding and iz % 40 == 39:
+			await _step(true, 0.3 * float(iz) / CELLS, "Shaping the mountain")
 
 
 func _mountain_r(x: float, z: float) -> float:
@@ -413,12 +445,14 @@ func _find_caves() -> void:
 					holes[iz * CELLS + ix] = 1
 
 
-func _build_chunks() -> void:
+func _build_chunks(yielding: bool = false) -> void:
 	var mat := _terrain_material()
 	var per_side := CELLS / CHUNK
 	for cz in per_side:
 		for cx in per_side:
 			_build_chunk(cx, cz, mat)
+		if yielding and cz % 2 == 1:
+			await _step(true, 0.3 + 0.32 * float(cz) / per_side, "Laying the ground")
 
 
 ## Vertices and triangles for one chunk, sampling every `step`th grid point.

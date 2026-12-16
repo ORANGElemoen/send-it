@@ -87,6 +87,7 @@ func _run() -> void:
 		await process_frame
 	_check(not loading.active, "a missing scene does not hang the loading screen")
 
+	await _test_world_progress(loading)
 	print("LOADING TEST PASSED" if _failures.is_empty() else "LOADING TEST FAILED: %s" % ", ".join(_failures))
 	quit(0 if _failures.is_empty() else 1)
 
@@ -95,3 +96,31 @@ func _check(ok: bool, what: String) -> void:
 	print(("  ok   " if ok else "  FAIL ") + what)
 	if not ok:
 		_failures.append(what)
+
+
+## Going to the world: the bar must move through the build (not fill at once and freeze),
+## the screen waits for the world, and no single frame hangs for seconds.
+func _test_world_progress(loading: Node) -> void:
+	print("world build progress")
+	loading.min_seconds = 0.0
+	var bar: ProgressBar = loading.get_node("Root/Bar")
+	loading.go("res://scenes/main.tscn")
+	var values := PackedFloat32Array()
+	var worst_gap := 0
+	var last := Time.get_ticks_msec()
+	var start := last
+	while loading.active and Time.get_ticks_msec() - start < 90000:
+		await process_frame
+		var now := Time.get_ticks_msec()
+		worst_gap = maxi(worst_gap, now - last)
+		last = now
+		values.append(bar.value)
+	_check(not loading.active, "the screen lifts once the world is built")
+	var mid := 0
+	for v in values:
+		if v > 30.0 and v < 99.0:
+			mid += 1
+	_check(mid >= 8, "the bar shows build progress between 30%% and 99%% (%d frames)" % mid)
+	var main_node := current_scene
+	_check(main_node != null and main_node.get("_wired") == true, "the world scene finished wiring up before the screen lifted")
+	_check(worst_gap < 2500, "no single frame hangs for seconds (worst %d ms)" % worst_gap)
