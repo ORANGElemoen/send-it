@@ -1,5 +1,9 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: deeper pitons and quests
+- Pitons: X next to your own piton pulls it back out (4 grip) and returns it; hammering and the catch make sounds (`climbing_iceaxe_impact_rock`, `climbing_rope_tension`); the flash shows how many pitons are left. New tuning `piton_reach`.
+- Quests: new "event" type with a saved counter and `Quests.report_event`. Four new quests: Anchor Point, Saved by the Peg, Go Back for It, Race Day. Rewards can include items (shown in the dialogue). Covered in `tests/loop_test.gd` and `tests/piton_test.gd`.
+
 ## 16 Dec 2026: loading screens between scenes
 - New autoload `Loading` (`scripts/ui/loading_screen.gd`, class `LoadingScreen`). `LoadingScreen.go_to(get_tree(), path)` loads the next scene on a background thread (`ResourceLoader.load_threaded_request`) behind artwork, the VERTEX logo, a progress bar and a rotating tip. It stays up at least `loading_min_seconds` (new "Loading screen" tuning group, 1.6 s) so the tip can be read, then fades out once the new scene has built.
 - Used for menu Start, the van to the canyon (Orange's `Loading Screen_Basecamp_to_World.png`), B in the canyon (the extraction picture `Loading Screen_Extraction.png` after a successful extraction, a random one if you leave early), tutorial to Base Camp, pause-menu ride back and Replay Tutorial. Tent doors use a short hop (0.4 s).
