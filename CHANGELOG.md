@@ -1,8 +1,17 @@
 # VERTEX: changelog
 
 ## 16 Dec 2026: killable rivals
-- Rivals have health (`rival_health`, 100). Bullets always cost health (`rival_health_per_grip` x the grip they'd drain); axe and rocks only on the ground; a long fall too. At zero the rival disappears, `Combat.set_dead` takes it out of every hit test, and it leaves a `RivalBag` (E opens it in the inventory panel, hold E takes all). It returns at the foot of its route after `rival_respawn_sec` once you're away.
-- Test: the end of `tests/combat_test.gd`.
+- Rivals have health (`rival_health`, 100). Bullets always cost health; axe and rocks only on the ground; a long fall too. At zero the rival disappears and leaves a `RivalBag` (E opens it in the inventory panel, hold E takes all). It returns at the foot of its route after `rival_respawn_sec` once you're away. Test: end of `tests/combat_test.gd`.
+
+## 16 Dec 2026: camp props and dustier rock (art pass 4)
+- Abandoned Camp uses the Saraskau camping models (`MapKit.camp_prop`, tents with collision, cauldron, chairs, sleeping bags, packs, a sign). The old box tents stay as a fallback if the model is missing.
+- All rock (cliffs, stage walls, terrain slopes) now uses `assets/terrain/rock_dusty.png`, the desert rock texture desaturated, so it reads as stone instead of orange paint.
+
+## 16 Dec 2026: rock relief on cliffs and stage walls (art pass 3)
+- `MapKit.add_rock_relief(mat)` builds a normal map once from the desert rock texture (`Image.bump_map_to_normal_map`) and adds it to the canyon wall and every stage block, so rock catches the sun. `MapKit.rock_material` also pulls tints towards dusty sandstone so walls are less neon.
+
+## 16 Dec 2026: desert plants on the open ground (art pass 2)
+- `Forest._place_desert_plants` scatters about 1,100 cacti, dry plants, logs and stumps (Kenney Nature Kit, CC0, `assets/nature/kenney_nature_kit/`) on the open valley floor where the forest is thin. Tune with `DESERT_SPACING` and `DESERT_CHANCE`. `tools/art_shots.gd` also takes shots beside them.
 
 ## 16 Dec 2026: press E to pick things up, real backpack (same PR branch)
 - Nothing is picked up by walking over it any more. `Interactor` (`scripts/systems/interactor.gd`, added by `Expedition.attach` and Base Camp) shows "E  Pick up ..." for the nearest interactable (group `interactables`: dropped items, rocks, guns, the backpack) and runs its `interact_tap` / `interact_hold`.
@@ -101,3 +110,4 @@ Earlier history is in git (`git log`) and in the PR list of ORANGElemoen/send-it
 - Profile saves are atomic with a .bak fallback; corrupt files are kept as .corrupt; slots without a count load as 1.
 - Climber standable check reuses one shape query (less garbage per frame).
 - README controls and CLAUDE.md corrected; win panel no longer mentions a van; orphan _tower.gd.uid removed.
+- Terrain LOD: chunks without cave holes draw a half-resolution mesh beyond 300 m (about a quarter of the triangles); collision unchanged.

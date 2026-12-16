@@ -49,3 +49,8 @@ The Fantasy Props and Medieval Village rows above also cover the extra models in
 | 75 CC0 breaking / falling / hit sfx, rock clips only (rubberduck, CC0) and Moving Boulder (themightyglider, CC0) | Ambient rockfall and loose-hold break sounds (`assets/third_party/oga_rock_sounds/`) |
 
 - Arid ground textures, red_earth_01 (pansapiens, CC0): `assets/terrain/arid_red_earth/`, open-world ground. https://opengameart.org/content/arid-ground-textures
+
+- Kenney Nature Kit (Kenney, CC0): cactus, dry plant, log and stump in `assets/nature/kenney_nature_kit/`, scattered on the open valley floor. https://opengameart.org/content/nature-kit
+
+- Low Poly Camping Assets (Saraskau, CC0): tent, chair, sleeping bag, backpack, cauldron, campfire, sign in `assets/props/saraskau_camping/` (Abandoned Camp). https://opengameart.org/content/low-poly-camping-assets
+- `assets/terrain/rock_dusty.png` is the Nature MegaKit desert rock texture downscaled to 1024 and desaturated (derived work, CC0).

@@ -89,7 +89,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"interact") and _near_pitch:
 		use_tent()
 	elif event.is_action_pressed(&"restart"):
-		get_tree().reload_current_scene()
+		LoadingScreen.go_to(get_tree(), get_tree().current_scene.scene_file_path, true)
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 

@@ -25,6 +25,11 @@ const PINES: Array[String] = ["Pine_1", "Pine_2", "Pine_3", "Pine_4"]
 const BROADLEAF: Array[String] = ["CommonTree_1", "CommonTree_2", "CommonTree_3", "CommonTree_4"]
 const UNDERGROWTH: Array[String] = ["Fern_1", "Grass_Common_Tall", "Grass_Common_Short", "Bush_Common_Flowers", "Mushroom_Common", "Flower_3_Group", "Flower_4_Group"]
 
+const DESERT: Array[String] = ["cactus_short", "cactus_tall", "plant_flatShort", "log", "stump_old", "plant_flatShort"]
+const DESERT_SPACING := 14.0
+const DESERT_CHANCE := 0.5
+const KENNEY := "res://assets/nature/kenney_nature_kit/"
+
 @export var seed_value: int = 5
 
 var tree_count := 0
@@ -56,6 +61,7 @@ func build(terrain: WorldTerrain) -> void:
 	_place_rocks()
 	_place_trees()
 	_place_undergrowth()
+	_place_desert_plants()
 	_flush()
 
 
@@ -155,6 +161,34 @@ func _place_undergrowth() -> void:
 				var xf := Transform3D(Basis(Vector3.UP, _rng.randf_range(0, TAU)).scaled(Vector3.ONE * s),
 					Vector3(x, _terrain.height_at(x, z) - 0.05, z))
 				_push(_detail, key, "u:" + model, xf)
+
+
+## Cacti, dry plants and dead logs on the open valley floor, where the forest
+## is thin, so the open ground isn't bare (Kenney Nature Kit, CC0).
+func _place_desert_plants() -> void:
+	var half := WorldTerrain.SIZE * 0.5 - 8.0
+	var x := WorldTerrain.CENTER.x - half
+	while x < WorldTerrain.CENTER.x + half:
+		var z := WorldTerrain.CENTER.y - half
+		while z < WorldTerrain.CENTER.y + half:
+			var px := x + _rng.randf_range(0.0, DESERT_SPACING * 0.9)
+			var pz := z + _rng.randf_range(0.0, DESERT_SPACING * 0.9)
+			var open := 1.0 - density_at(px, pz)
+			if _terrain.height_at(px, pz) < 20.0 and _rng.randf() < open * DESERT_CHANCE \
+					and _free(px, pz, 1.5) and _flat_enough(px, pz, 0.8):
+				var n := 1 + int(_rng.randf() < 0.5) + int(_rng.randf() < 0.25)
+				for i in n:
+					var qx := px + _rng.randf_range(-3.0, 3.0) * float(i > 0)
+					var qz := pz + _rng.randf_range(-3.0, 3.0) * float(i > 0)
+					if i > 0 and not (_free(qx, qz, 1.0) and _flat_enough(qx, qz, 0.8)):
+						continue
+					var model: String = DESERT[_rng.randi() % DESERT.size()]
+					var sc := _rng.randf_range(3.2, 5.0) if model.begins_with("cactus") else _rng.randf_range(2.5, 3.5)
+					var xf := Transform3D(Basis(Vector3.UP, _rng.randf_range(0, TAU)).scaled(Vector3.ONE * sc),
+						Vector3(qx, _terrain.height_at(qx, qz) - 0.05, qz))
+					_push(_detail, _chunk_key(qx, qz), "u:k_" + model, xf)
+			z += DESERT_SPACING
+		x += DESERT_SPACING
 
 
 ## Not on trails, stages, cave mouths, the start clearing or the edge walls.
@@ -296,7 +330,8 @@ var _mesh_cache := {}
 func _model_mesh(model: String) -> Mesh:
 	if _mesh_cache.has(model):
 		return _mesh_cache[model]
-	var packed := load(MapKit.KIT + model + ".gltf") as PackedScene
+	var path := KENNEY + model.substr(2) + ".glb" if model.begins_with("k_") else MapKit.KIT + model + ".gltf"
+	var packed := load(path) as PackedScene
 	var mesh: Mesh = null
 	if packed != null:
 		var node := packed.instantiate()

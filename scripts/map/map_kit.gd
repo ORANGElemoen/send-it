@@ -299,18 +299,74 @@ static func tent(parent: Node3D, pos: Vector3, rot_y: float, col: Color, length:
 		parent.add_child(body)
 
 
+const DUSTY_ROCK := "res://assets/terrain/rock_dusty.png"
+const CAMP := "res://assets/props/saraskau_camping/"
+
+
+## A camp prop from the Saraskau pack (CC0): model is "tent", "backpack",
+## "sleeping_bag", "chair", "Cauldron", "camp_fire" or "sign". Sits on the ground at
+## pos (its own bottom and centre are measured, the files have odd origins).
+## Returns null if the model is missing.
+static func camp_prop(parent: Node3D, model: String, pos: Vector3, rot_y: float, scl: float, collide: bool = false) -> Node3D:
+	var packed := load(CAMP + model + ".obj") as Mesh
+	if packed == null:
+		return null
+	var mi := MeshInstance3D.new()
+	mi.mesh = packed
+	var box := packed.get_aabb()
+	var root := Node3D.new()
+	root.position = pos
+	root.rotation.y = rot_y
+	root.scale = Vector3.ONE * scl
+	mi.position = Vector3(-box.get_center().x, -box.position.y, -box.get_center().z)
+	root.add_child(mi)
+	parent.add_child(root)
+	if collide and not Engine.is_editor_hint():
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		shape.shape = packed.create_convex_shape(true, true)
+		body.add_child(shape)
+		body.add_to_group(Climber.NO_CLIMB)  # canvas, not rock
+		body.position = mi.position
+		root.add_child(body)
+	return root
+
+
 static func rock_material(tint: Color) -> StandardMaterial3D:
 	var key := "rock" + tint.to_html()
 	if not _materials.has(key):
 		var mat := StandardMaterial3D.new()
-		mat.albedo_texture = load(KIT + "Rocks_Desert_Diffuse.png")
-		mat.albedo_color = tint
+		mat.albedo_texture = load(DUSTY_ROCK)
+		# The rock texture is already saturated orange: pull the tint towards a dusty
+		# sandstone so walls read as stone, not neon.
+		mat.albedo_color = tint.lerp(Color(0.8, 0.68, 0.6), 0.25)
 		mat.uv1_triplanar = true
 		mat.uv1_world_triplanar = true
 		mat.uv1_scale = Vector3.ONE * 0.25
 		mat.roughness = 1.0
+		add_rock_relief(mat)
 		_materials[key] = mat
 	return _materials[key]
+
+
+static var _rock_normal: Texture2D
+
+
+## Gives a triplanar rock material real bumps: a normal map made once from the
+## rock texture's own light and dark patches, so cliffs catch the sun instead of
+## reading as painted flat.
+static func add_rock_relief(mat: StandardMaterial3D) -> void:
+	if _rock_normal == null:
+		var tex := load(DUSTY_ROCK) as Texture2D
+		var img := tex.get_image()
+		if img.is_compressed():
+			img.decompress()
+		img.bump_map_to_normal_map(6.0)
+		img.generate_mipmaps()
+		_rock_normal = ImageTexture.create_from_image(img)
+	mat.normal_enabled = true
+	mat.normal_texture = _rock_normal
+	mat.normal_scale = 1.2
 
 
 static func flat(col: Color) -> StandardMaterial3D:
