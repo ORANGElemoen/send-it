@@ -44,7 +44,19 @@ func _run() -> void:
 	v.apply_item("stamina_big")
 	v.apply_item("stamina_big")
 	_check(v.stamina_bonus <= v.tuning.bonus_stamina_max + 0.01, "bonus is capped (%.0f)" % v.stamina_bonus)
+	# Summit ration: full refill, bonus, and a timed passive regen that works on the wall.
+	v.stamina_bonus = 0.0
+	v.stamina = 20.0
+	_check(v.apply_item("stamina_ration"), "summit ration works")
+	_check(is_equal_approx(v.stamina, v.max_stamina()) and is_equal_approx(v.stamina_bonus, 40.0), "ration refills + 40 bonus")
+	_check(is_equal_approx(v.second_wind_left, 30.0), "and starts a 30 s second wind")
+	v.stamina_bonus = 0.0
+	v.stamina = 50.0
+	await _frames(240)
+	_check(v.stamina > 50.0 + 4.0 * 1.5, "second wind regrows stamina (%.1f)" % v.stamina)
+	_check(v.second_wind_left < 29.0, "and counts down (%.1f)" % v.second_wind_left)
 	v.reset()
+	_check(v.second_wind_left == 0.0, "reset ends it")
 	_check(v.stamina_bonus == 0.0 and c.grip_reserve == 0.0, "reset clears both")
 	if _failures.is_empty():
 		print("BOOST TEST PASSED")

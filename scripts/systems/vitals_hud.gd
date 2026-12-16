@@ -408,6 +408,9 @@ class HudView extends Control:
 		elif Vitals.is_heavy():
 			chip = "HEAVY PACK  no sprinting"
 			col = UiStyle.ORANGE
+		elif Vitals.second_wind_left > 0.0:
+			chip = "SECOND WIND  %ds" % ceili(Vitals.second_wind_left)
+			col = BONUS_COL
 		if chip != "":
 			var cw := UiStyle.text_width(chip, 13) + 22
 			var cr := Rect2(Vector2(r.end.x - cw, r.position.y - 32), Vector2(cw, 24))
