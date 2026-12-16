@@ -13,6 +13,10 @@ extends Node3D
 
 signal grabbed(limb: int, hold: Hold)
 signal slipped
+## A piton went in (position), couldn't (reason), or caught a slip (position).
+signal piton_placed(pos: Vector3)
+signal piton_failed(reason: String)
+signal piton_caught(pos: Vector3)
 ## A hand's hold crumbled away under it.
 signal hold_crumbled(hold: Hold)
 signal loot_picked(item_name: String, weight_kg: float, value: int)
@@ -70,6 +74,8 @@ var _mantle_out := 0.0
 var _started := false
 var _anim_t := 0.0
 var _highlight: Hold = null
+## Pitons hammered in this run: {pos: Vector3, normal: Vector3}.
+var pitons: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -283,8 +289,73 @@ func tick(delta: float, input: Vector2) -> void:
 	_body_up = _body_up.slerp(up, 1.0 - exp(-14.0 * delta)).normalized()
 	player.global_position = torso() - _body_up * TORSO_HEIGHT
 	if grip <= 0.0:
+		if _catch_with_piton():
+			return
 		slipped.emit()
 		let_go()
+
+
+## Hammers a piton into the rock at your hands (X). Costs grip and one piton from
+## your pack. A slip then catches you at the highest piton below you.
+func place_piton() -> bool:
+	if not active or mantling or _leap_left > 0.0:
+		return false
+	var inv := get_node_or_null(^"/root/Inventory")
+	if inv == null or int(inv.call(&"carried_count", &"pitons")) <= 0:
+		piton_failed.emit("No pitons. Juniper sells them at Base Camp")
+		return false
+	if grip < tuning.piton_grip_cost + 3.0:
+		piton_failed.emit("Too pumped to hammer one in")
+		return false
+	var hit := _wall(torso() + normal * 0.2, -normal * 1.0)
+	if hit.is_empty():
+		piton_failed.emit("No good rock here")
+		return false
+	inv.call(&"consume_carried", &"pitons")
+	_spend(tuning.piton_grip_cost)
+	var pos: Vector3 = hit["position"] + Vector3.UP * 0.1
+	var node := Piton.spawn(player.get_parent(), pos, normal)
+	pitons.append({"pos": pos, "normal": normal, "node": node})
+	piton_placed.emit(pos)
+	return true
+
+
+## At zero grip: if a piton is below you (and not too far), hang on it instead of
+## falling. Returns true if it caught you.
+func _catch_with_piton() -> bool:
+	var chest := torso()
+	var best := -1
+	for i in pitons.size():
+		var p: Vector3 = pitons[i].pos
+		var drop := chest.y - p.y
+		if drop < 0.2 or Vector2(p.x - chest.x, p.z - chest.z).length() > tuning.piton_max_side:
+			continue
+		if best < 0 or p.y > (pitons[best].pos as Vector3).y:
+			best = i
+	if best < 0:
+		return false
+	var found: Dictionary = pitons[best]
+	var at: Vector3 = found.pos
+	if chest.y - at.y > tuning.piton_max_fall:
+		if is_instance_valid(found.get("node")):
+			(found.node as Node).queue_free()
+		pitons.remove_at(best)  # rips out
+		piton_failed.emit("The piton ripped out")
+		return false
+	var n: Vector3 = found.normal
+	_set_normal(n)
+	_center = at - Vector3.UP * 0.1 + n * BODY_DIST - up * 0.2
+	_offset = Vector3.ZERO
+	_body_up = up
+	velocity = Vector2.ZERO
+	_leap_left = 0.0
+	grip = tuning.piton_catch_grip
+	for i in 4:
+		_ends[i] = _ideal(i, Vector3.ZERO)
+		_plant(i, Vector3.ZERO)
+	player.global_position = torso() - _body_up * TORSO_HEIGHT
+	piton_caught.emit(at)
+	return true
 
 
 ## Called by the Player while standing.

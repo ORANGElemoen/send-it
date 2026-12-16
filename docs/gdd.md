@@ -43,6 +43,7 @@ and the limbs place themselves. (The old four-limb version is in git at `f39dd07
   they want to be (`hold_magnet`), or smear on bare rock.
 - **Leap:** Space plus a direction, up to `leap_distance`, aimed at a hold if there is one that
   way (it glows). Costs `leap_cost` grip. S + Space springs off backwards.
+- **Pitons [Built 16 Dec, borrowed from Jusant and PEAK]:** X while climbing hammers a piton in at your hands (costs `piton_grip_cost` 12 grip and one Pitons item, 60 Bolts at Juniper's, no learning needed). When your grip hits zero, the highest piton below you (within `piton_max_fall` 14 m and `piton_max_side` 6 m) catches you instead: you hang there with `piton_catch_grip` 35. Further than 14 m and it rips out. Letting go yourself (C) is never caught.
 - **Let go:** C. Steering at a wall while falling catches it, for grip (`catch_cost`).
 - **Pull up:** onto ledges and over the top, from the wall or from a jump on the ground.
 - **Grip:** one shared meter. Moving drains `climb_drain_per_sec` x hold multiplier x weight

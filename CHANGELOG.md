@@ -1,5 +1,9 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: piton checkpoints (same PR branch)
+- X on a wall hammers in a piton (grip cost, one Pitons item). A slip at zero grip is caught by the highest piton below you: you hang there with 35 grip instead of falling. More than 14 m above it, the piton rips out. Pitons are now tier 1 (buy them at Juniper's, no learning bench needed). New `Pitons` tuning group, `scripts/piton.gd`, `tests/piton_test.gd`.
+- Inspired by Jusant and PEAK (`loop-research/climbing-games.md`).
+
 ## 16 Dec 2026: death bag and starter kit (loop, same PR branch)
 - Going down now drops your pack as a bag with a tall amber beam where you fell (`scripts/systems/death_bag.gd`). It survives pressing `/` to try again; walk onto it to take the items back (what doesn't fit stays in the bag). Going down again with a loaded pack replaces it, so the old one is gone for good. Quitting the game also forgets it (not saved yet).
 - A retry after going down starts with a small starter kit (chalk, energy bar, bandage) once, only if the pack came back near empty (`Inventory.RETRY_KIT`). One kit per canyon trip: dying again before you extract or reach Base Camp gives no second kit (stops kit farming). The tutorial drops no bag.

@@ -74,6 +74,16 @@ extends Resource
 ## A crumbled hold grows back after this long (seconds).
 @export_range(5, 300, 5) var loose_respawn_sec: float = 30.0
 
+@export_group("Pitons")
+## Grip it costs to hammer a piton in (X while climbing).
+@export_range(0, 60, 1) var piton_grip_cost: float = 12.0
+## A slip catches you at your highest piton below you, if it is no further than this
+## below you (metres); further and the piton rips out. Grip you have after the catch.
+@export_range(2, 40, 0.5) var piton_max_fall: float = 14.0
+@export_range(0, 100, 1) var piton_catch_grip: float = 35.0
+## Pitons only catch you within this sideways distance (metres).
+@export_range(1, 20, 0.5) var piton_max_side: float = 6.0
+
 @export_group("Slopes")
 ## Steepest ground you can walk on (degrees). Anything steeper is climbed, so
 ## there's no slope that's neither: climbing onto gentler ground stands you up.

@@ -36,6 +36,9 @@ func _ready() -> void:
 	climber.started_climbing.connect(func() -> void: running = true)
 	climber.grabbed.connect(_on_grabbed)
 	climber.slipped.connect(_on_slipped)
+	climber.piton_placed.connect(func(_pos: Vector3) -> void: hud.flash("Piton in. A slip now stops here", Color("c9d1d9")))
+	climber.piton_failed.connect(func(reason: String) -> void: hud.flash(reason, Color("ff6b3d")))
+	climber.piton_caught.connect(func(_pos: Vector3) -> void: hud.flash("The piton held!", Color("9fe0a0")))
 	player.landed.connect(_on_landed)
 	player.landed_on_pad.connect(func(fall_m: float) -> void:
 		if fall_m > 2.0:

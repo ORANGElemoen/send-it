@@ -121,5 +121,6 @@ func hit(c: Climber, kind: StringName, from: Vector3, by: Climber = null, damage
 	if kind == AXE:
 		var side := signf((body_pos(c) - from).dot(c.right))
 		c.velocity.x += (side if side != 0.0 else 1.0) * tuning.axe_shove
-	hit_landed.emit(c, kind, c.grip <= 0.0)
+	# A piton below you catches the slip: not knocked off.
+	hit_landed.emit(c, kind, c.grip <= 0.0 and c.pitons.is_empty())
 	return true
