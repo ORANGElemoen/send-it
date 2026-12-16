@@ -1,5 +1,8 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: quests are saved (same PR branch)
+- Quest progress is written to `user://quests.cfg` (through a temp file) every time a quest changes and read at start, so finished quests stay finished and rewards can't be collected again after a restart. Headless test runs use their own file. Fixes KNOWN_ISSUES 7. Covered in `tests/loop_test.gd`.
+
 ## 16 Dec 2026: piton checkpoints (same PR branch)
 - X on a wall hammers in a piton (grip cost, one Pitons item). A slip at zero grip is caught by the highest piton below you: you hang there with 35 grip instead of falling. More than 14 m above it, the piton rips out. Pitons are now tier 1 (buy them at Juniper's, no learning bench needed). New `Pitons` tuning group, `scripts/piton.gd`, `tests/piton_test.gd`.
 - Inspired by Jusant and PEAK (`loop-research/climbing-games.md`).

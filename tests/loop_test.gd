@@ -77,6 +77,7 @@ func _run() -> void:
 	bag2.queue_free()
 	parent.queue_free()
 	await _in_game(inv)
+	_quests_save()
 
 	inv.reset_profile()
 	inv.death_bag = {}
@@ -129,6 +130,23 @@ func _in_game(inv: Node) -> void:
 	_check(inv.count_in(inv.PACK, &"geode") == 1, "walking onto the bag gives the geode back")
 	again.queue_free()
 	await physics_frame
+
+
+## Quest progress is saved: a handed-in quest stays done after a restart.
+func _quests_save() -> void:
+	var q: Node = root.get_node("Quests")
+	q.path = "user://test_quests_loop.cfg"
+	q.reset()
+	q._set_state(&"warm_up", q.State.DONE)
+	q._set_state(&"first_send", q.State.ACTIVE)
+	q.reset()  # as if the game had just started
+	_check(q.state(&"warm_up") == q.State.AVAILABLE, "a fresh start knows nothing")
+	q.load_progress()
+	_check(q.state(&"warm_up") == q.State.DONE and q.state(&"first_send") == q.State.ACTIVE, "quest progress comes back from the save")
+	_check(q.state(&"pack_mule") == q.State.LOCKED, "quests that need an unfinished one stay locked")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(q.path))
+	q.path = q.TEST_SAVE_PATH
+	q.reset()
 
 
 func _check(ok: bool, what: String) -> void:

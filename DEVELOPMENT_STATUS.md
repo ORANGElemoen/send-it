@@ -15,7 +15,7 @@ Tests: all 11 passed headless at the audit head except tutorial_test; after PRs 
 | Ice axe, rocks, flare pistol, guns | COMPLETE | |
 | AI rivals | PARTIAL | climb and throw rocks only |
 | Base Camp, NPCs, shops | COMPLETE | |
-| Quests | PARTIAL | logic works, no saving |
+| Quests | COMPLETE | saved to user://quests.cfg (16 Dec); finished quests stay finished |
 | Tutorial | COMPLETE | updated for the new controls (PR 25), test passes |
 | Tent, stash, learning bench | COMPLETE | |
 | Inventory | COMPLETE | drag only; right-click and menu requested |
