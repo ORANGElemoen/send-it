@@ -103,7 +103,7 @@ Bolts") in the pack until you extract, so it can be lost; put it in the pouch to
   **Hold to use** (Orange, 16 Dec): tapping Q, H or a belt number on a consumable only hints; hold it and a bar fills in the middle of the screen (chalk 0.5 s, food 1.2 s, bandage 2 s, first aid 4 s, tuning group Inventory); letting go cancels and keeps the item.
 - Inventory screen (Orange, 16 Dec): **left-click** an item for a menu (Use, To belt / pouch / pack / stash, Split, Drop); Split asks how many with a slider and puts that many in another container, a new stack, or on the ground. **Right-click** sends the stack where it belongs after a short load bar (stash and pack swap; weapons and tools go to the belt). Dragging still works.
 - 5-slot belt = hotbar at the bottom (keys 1-5, mouse wheel): ice axe, rocks, flare pistol,
-  chalk, bandage to start. HUD: compass at the top, health and stamina bottom-right, grip ring
+  chalk, bandage to start. HUD: compass at the top, a climbing watch at the top right (altitude, time, GPS bearing, day/night, headlamp, flare/chalk/medkit/piton counters), health and stamina bottom-right, grip ring
   on the right edge. Details in `docs/systems.md`.
 - Test wall has a "Cash tin" (150 Bolts) low on the left.
 

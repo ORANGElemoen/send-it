@@ -1,5 +1,11 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: the climbing watch HUD
+- The top-right route card is now the **climbing watch** (`scripts/ui/climb_watch.gd`, `ClimbWatch`, drawn by `Hud`): altitude, run time, best time, a GPS bearing, a time-of-day slot (sun or moon icon and clock), the headlamp (icon, charge bar, light left, spare batteries) and a counter row for flares, chalk, medkits and pitons (only what you carry). Add gadgets by adding a line to `ClimbWatch.COUNTERS`.
+- The day-night cycle hooks in by setting `ClimbWatch.clock_hours` (0..24); -1 hides the slot.
+- The headlamp's own bottom-right label is gone (it sat on the "HEAVY PACK no sprinting" chip). Its messages ("Headlamp battery flat") show as a line on the watch. The lamp joins group `headlamp`.
+- The hotbar item name and hint now show for 2.5 s after you pick a slot (or the item changes) and fade; hovering a slot with a free mouse shows it too.
+
 ## 16 Dec 2026: boulders match the cliffs (art pass 5)
 - MegaKit `Rock_*` boulders were bright yellow. `MapKit.stone_up` / `boulder_material` give them the dusty stone rock material in stages, the canyon and the forest's boulder batches. Combat test (all stage wall climbs) passes.
 ## 16 Dec 2026: killable rivals
