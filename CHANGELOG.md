@@ -3,6 +3,12 @@
 ## 16 Dec 2026: piton rest (fix from Orange's playtest)
 - Orange: after placing a piton "it keeps pulling me back". Cause: a catch left 35 grip, climbing on drained it in about 3 m, and the next slip was caught by the same piton again, so you could loop below it with no way to recover. Now hanging still within reach of a piton gives grip back (`piton_rest_per_sec` 4), and the catch message says so. Test: `tests/piton_test.gd` (rest, and climbing past a piton).
 
+## 16 Dec 2026: the climbing watch HUD
+- The top-right route card is now the **climbing watch** (`scripts/ui/climb_watch.gd`, `ClimbWatch`, drawn by `Hud`): altitude, run time, best time, a GPS bearing, a time-of-day slot (sun or moon icon and clock), the headlamp (icon, charge bar, light left, spare batteries) and a counter row for flares, chalk, medkits and pitons (only what you carry). Add gadgets by adding a line to `ClimbWatch.COUNTERS`.
+- The day-night cycle hooks in by setting `ClimbWatch.clock_hours` (0..24); -1 hides the slot.
+- The headlamp's own bottom-right label is gone (it sat on the "HEAVY PACK no sprinting" chip). Its messages ("Headlamp battery flat") show as a line on the watch. The lamp joins group `headlamp`.
+- The hotbar item name and hint now show for 2.5 s after you pick a slot (or the item changes) and fade; hovering a slot with a free mouse shows it too.
+
 ## 16 Dec 2026: remove the mint-green cacti
 - Orange: the Kenney cacti looked bad. Removed from `Forest.DESERT` and deleted from `assets/nature/kenney_nature_kit/`. Dry plants, logs and stumps stay.
 
@@ -15,6 +21,7 @@
 
 ## 16 Dec 2026: boulders match the cliffs (art pass 5)
 - MegaKit `Rock_*` boulders were bright yellow. `MapKit.stone_up` / `boulder_material` give them the dusty stone rock material in stages, the canyon and the forest's boulder batches. Combat test (all stage wall climbs) passes.
+
 ## 16 Dec 2026: killable rivals
 - Rivals have health (`rival_health`, 100). Bullets always cost health; axe and rocks only on the ground; a long fall too. At zero the rival disappears and leaves a `RivalBag` (E opens it in the inventory panel, hold E takes all). It returns at the foot of its route after `rival_respawn_sec` once you're away. Test: end of `tests/combat_test.gd`.
 
