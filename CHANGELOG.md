@@ -4,6 +4,13 @@
 - The trader window (Orange's feedback: it filled the screen and couldn't scroll) is now a titled panel, "WREN · Curio hunter": your pack on the left, a "for sale" table on the right. Drag or click a stack across (right click for one), the tile shows its price, the footer shows the total and what Base Camp would pay, then Sell. Also Clear table, Sell everything and Tuck Bolts in pouch. Grids scroll.
 - Traders now pay **more** than Base Camp (`trader_pay_rate` 1.15, +5/10/15% up the mountain, +20% for what they collect) instead of less. The risk is unchanged: the cash is Loose Bolts in the pack.
 
+## 16 Dec 2026: remove the mint-green cacti
+- Orange: the Kenney cacti looked bad. Removed from `Forest.DESERT` and deleted from `assets/nature/kenney_nature_kit/`. Dry plants, logs and stumps stay.
+
+## 16 Dec 2026: free slot placement (pack, pouch, stash)
+- Items stay in the slot you put them in: drag onto an empty slot to place it there, onto a different item to swap places, onto the same item to merge stacks. Nothing slides up to fill gaps. New items take the first empty slot. Positions are saved (`Inventory._place`, `_trim`; empty slots are kept in the profile). A swap that doesn't fit (a heavy item into the pouch) is refused and nothing moves.
+- Test: `inventory_test` "free slots".
+
 ## 16 Dec 2026: ground detail round every stage (art pass 6)
 - `MapStage._dress_ground` scatters pebbles and dry grass over each stage's flat pad (own random numbers, so no stage prop moves). Non-colliding, so routes and the combat test are unaffected. Fog and sky are left to the day-night cycle thread.
 
@@ -121,3 +128,4 @@ Earlier history is in git (`git log`) and in the PR list of ORANGElemoen/send-it
 - README controls and CLAUDE.md corrected; win panel no longer mentions a van; orphan _tower.gd.uid removed.
 - Terrain LOD: chunks without cave holes draw a half-resolution mesh beyond 300 m (about a quarter of the triangles); collision unchanged.
 - Loading into the world: the world is built in slices behind the loading screen; the bar shows real progress (first quarter reading the scene, rest the build) and the screen waits until the world is ready. Longest single freeze went from about 5 s to about 1.3 s on a slow CPU.
+- Forest is built in slices behind the loading screen too: longest build slice 930 ms to about 320 ms here. The first frame (instantiating the scene, Canyon and MapStages _ready, about 1.4 s here) is still one block.
