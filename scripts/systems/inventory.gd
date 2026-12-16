@@ -24,6 +24,8 @@ signal money_changed(total: int)
 ## Going down drops the pack as a bag others could loot (AI rivals, later players).
 ## items: [{id, count}], where: world position.
 signal pack_dropped(items: Array, where: Vector3)
+## You got the free retry kit after going down (items: [{id, count}]).
+signal retry_kit_given(items: Array)
 ## The hotbar selection changed: the item now in your hands (or &"" for empty hands).
 ## Combat listens to this to show and use the right weapon.
 signal equipped_changed(item_id: StringName)
@@ -43,12 +45,24 @@ const STARTER_PACK: Dictionary[StringName, int] = {&"energy_bar": 1, &"headlamp"
 ## pistol are found out in the world.
 const AXE := &"climbing_axe"
 const STARTER_BELT: Array[StringName] = [AXE, &"chalk", &"bandage"]
+## Handed out once when you head out again after going down with nothing, so a
+## retry is never empty-handed. Worth about 60 Bolts, never more than once per death.
+const RETRY_KIT: Dictionary[StringName, int] = {&"chalk": 1, &"energy_bar": 1, &"bandage": 1}
 const STARTER_STASH: Dictionary[StringName, int] = {&"chalk": 3, &"energy_bar": 2, &"water": 1, &"first_aid": 1}
 
 var tuning: Tuning = preload("res://tuning/tuning.tres")
 var profile_path := DEFAULT_PROFILE
 ## True between leaving Base Camp (or starting the test wall) and extracting or going down.
 var in_expedition := false
+## The pack you dropped when you last went down: {items: [{id, count}], where: Vector3},
+## or empty. Going down again with a full pack replaces it (the old bag is lost for good).
+## Kept in memory only, so it survives pressing / but not quitting the game.
+var death_bag: Dictionary = {}
+## Set when you go down; the next expedition starts with the retry kit.
+var retry_kit_pending := false
+## True from getting the kit until you extract or reach Base Camp, so dying over and
+## over in one canyon trip can't hand out kits again and again.
+var kit_outstanding := false
 
 ## False while you can't reach the stash: at Base Camp it lives in your tent's chest,
 ## so the camp sets this false and the tent interior sets it true.
@@ -487,6 +501,18 @@ func begin_expedition() -> void:
 	in_expedition = true
 	expedition_started.emit()
 	_changed()
+	if retry_kit_pending:
+		retry_kit_pending = false
+		kit_outstanding = true
+		var given: Array = []
+		for id: StringName in RETRY_KIT:
+			if items_in(PACK).size() >= 3:
+				break  # you came back with a stocked pack: no charity
+			var n := add_item(id, RETRY_KIT[id])
+			if n > 0:
+				given.append({"id": id, "count": n})
+		if not given.is_empty():
+			retry_kit_given.emit(given)
 
 
 ## Made it out (topped out the extraction route, or rode the van back):
@@ -496,6 +522,8 @@ func end_expedition() -> Dictionary:
 		return {}
 	var summary := {"value": carried_value(), "weight": carried_weight(), "items": _summary(PACK)}
 	in_expedition = false
+	kit_outstanding = false
+	retry_kit_pending = false
 	# Cash you carried out goes into the wallet.
 	var cash := 0
 	for c in [PACK, POUCH, BELT]:
@@ -515,16 +543,30 @@ func end_expedition() -> Dictionary:
 	return summary
 
 
+## Arrived at Base Camp: the starter kit can be handed out again after the next death.
+func back_at_camp() -> void:
+	kit_outstanding = false
+	retry_kit_pending = false
+
+
+## The bag was (partly) picked up: remember what is left in it, or forget it.
+func set_death_bag(left: Array, where: Vector3) -> void:
+	death_bag = {} if left.is_empty() else {"items": left, "where": where}
+
+
 func extract() -> Dictionary:
 	return end_expedition()
 
 
 ## Went down: the pack and belt are gone, the pouch and stash are safe. Returns what was lost.
-## Pass where it happened to drop the pack as a lootable bag (pack_dropped).
+## Pass where it happened to drop the pack as a lootable bag (pack_dropped, death_bag).
 func lose_pack(where: Variant = null) -> Array:
 	var lost := _summary(PACK) + _summary(BELT)
-	if where is Vector3 and not lost.is_empty():
-		pack_dropped.emit(lost, where)
+	if where is Vector3:
+		retry_kit_pending = not kit_outstanding
+		if not lost.is_empty():
+			death_bag = {"items": lost, "where": where}
+			pack_dropped.emit(lost, where)
 	var summary := {"value": value(PACK) + value(BELT), "weight": weight(PACK) + weight(BELT), "items": lost}
 	_slots[PACK] = []
 	_slots[BELT] = _empty_belt()

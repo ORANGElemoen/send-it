@@ -108,10 +108,12 @@ func _route_plate() -> void:
 const HOLD_SCENE := preload("res://scenes/hold.tscn")
 ## Per grade: vertical spacing between hand holds, and the chance of each hand
 ## hold type (jug, edge, crimp, sloper).
-const SPACING := {1: 0.34, 2: 0.42, 3: 0.5}
+const SPACING := {1: 0.38, 2: 0.5, 3: 0.58}
 const MIX := {1: [0.6, 0.4, 0.0, 0.0], 2: [0.15, 0.55, 0.2, 0.1], 3: [0.0, 0.35, 0.4, 0.25]}
-## A rest jug every this many metres on harder routes.
-const REST_EVERY := 6.0
+## Chance that a hand hold is loose (crumbles a moment after you take it).
+const LOOSE_CHANCE := {1: 0.0, 2: 0.08, 3: 0.16}
+## A pair of rest jugs (hang on both to get your breath) every this many metres.
+const REST_EVERY := {1: 6.0, 2: 9.0, 3: 12.0}
 
 
 ## Two zig-zagging columns of hand holds up the route, with foot chips
@@ -123,13 +125,18 @@ func _add_holds() -> void:
 	var mix: Array = MIX[grade]
 	var y := 0.35
 	var side := -1.0
-	var next_rest := REST_EVERY
+	var rest_every: float = REST_EVERY[grade]
+	var next_rest := rest_every
+	var rest_left := 0
 	while y < height - 0.15:
 		var wander := route_x(y)
 		var x := wander + side * rng.randf_range(0.2, 0.32)
 		var type := Hold.Type.JUG
-		if y >= next_rest:
-			next_rest += REST_EVERY
+		if y >= next_rest and rest_left == 0:
+			rest_left = 2
+			next_rest += rest_every
+		if rest_left > 0:
+			rest_left -= 1
 		else:
 			var r := rng.randf()
 			var acc := 0.0
@@ -138,6 +145,8 @@ func _add_holds() -> void:
 				if r <= acc:
 					type = t
 					break
+			if type != Hold.Type.JUG and rng.randf() < float(LOOSE_CHANCE[grade]):
+				type = Hold.Type.LOOSE
 		_hold(Vector3(x, y, 0.0), type)
 		# Foot chips low on the route, where the feet are.
 		_hold(Vector3(wander - side * rng.randf_range(0.05, 0.2), y - gap * 0.5, 0.0), Hold.Type.FOOT)

@@ -19,16 +19,17 @@ Dependencies: audio thread (WAVs), tutorial thread (test), combat thread (R and 
 | P1-4 | Tests for gaps: real fall damage, injured grip, R flow, pistol/rifle `Vitals.on_hit`, camera | new assertions pass |
 | P1-5 | Decide what R means: no unconfirmed pack loss; one "retry" rule | Orange agrees; test |
 
-## Phase 2: climbing (mostly done)
+## Phase 2: climbing (difficulty pass 16 Dec, plan C with Orange)
+PR 1 done: sparser holds, loose holds (Uncharted), stricter grip. Pitons done (16 Dec). Next: PR 3+ the loop (P3-1 to P3-4 below, plus a starter kit on retry). Research: `loop-research/` in the project files.
 Playtest by Orange for feel; add hold-type feedback if wanted; real-fall test. No rewrite planned.
 
 ## Phase 3: extraction loop
 | # | Task | Acceptance |
 |---|---|---|
-| P3-1 | Lootable death bag (listen to `pack_dropped`, spawn pickup with the lost items) | die, return to the spot, bag holds the items |
-| P3-2 | Sensible retry after death (starter kit or return to camp) | no empty-handed dead end |
-| P3-3 | Save quest state | quests survive restart; rewards not farmable |
-| P3-4 | Rivals race and loot (small step: one rival heads for the extraction) | observable in a test |
+| P3-1 DONE | Lootable death bag (listen to `pack_dropped`, spawn pickup with the lost items) | die, return to the spot, bag holds the items |
+| P3-2 DONE | Sensible retry after death (starter kit or return to camp) | no empty-handed dead end |
+| P3-3 DONE | Save quest state | quests survive restart; rewards not farmable |
+| P3-4 DONE (small step) | Rivals race and loot (small step: one rival heads for the extraction) | observable in a test |
 
 ## Phase 4: loot, inventory, progression (Orange's requests, prioritised)
 | # | Task | Acceptance |

@@ -162,6 +162,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		jump()
 	elif climbing and event.is_action_pressed(&"crouch"):
 		_climber.let_go()
+	elif climbing and event.is_action_pressed(&"place_piton"):
+		_climber.place_piton()
 
 
 func _physics_process(delta: float) -> void:

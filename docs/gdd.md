@@ -43,11 +43,14 @@ and the limbs place themselves. (The old four-limb version is in git at `f39dd07
   they want to be (`hold_magnet`), or smear on bare rock.
 - **Leap:** Space plus a direction, up to `leap_distance`, aimed at a hold if there is one that
   way (it glows). Costs `leap_cost` grip. S + Space springs off backwards.
+- **Pitons [Built 16 Dec, borrowed from Jusant and PEAK]:** X while climbing hammers a piton in at your hands (costs `piton_grip_cost` 12 grip and one Pitons item, 60 Bolts at Juniper's, no learning needed). When your grip hits zero, the highest piton below you (within `piton_max_fall` 14 m and `piton_max_side` 6 m) catches you instead: you hang there with `piton_catch_grip` 35. Further than 14 m and it rips out. Letting go yourself (C) is never caught.
 - **Let go:** C. Steering at a wall while falling catches it, for grip (`catch_cost`).
 - **Pull up:** onto ledges and over the top, from the wall or from a jump on the ground.
 - **Grip:** one shared meter. Moving drains `climb_drain_per_sec` x hold multiplier x weight
   factor; hanging still drains `hang_drain_share` of that. At zero you slip.
-- **Rest:** standing anywhere recovers quickly; hanging still on two jugs recovers slowly.
+- **Rest:** standing on a ledge recovers `ledge_recover_per_sec` (25); hanging still on two jugs recovers slowly (`jug_rest_per_sec`, 3). Harder routes have a pair of rest jugs every 9 to 12 m.
+- **Difficulty pass 16 Dec [Built]:** after Orange's playtest ("too easy") drain went 8 to 9 grip/s, jug rest 8 to 3, ledge recovery 35 to 25, hand holds are sparser (0.38 / 0.5 / 0.58 m per grade, so gaps become bare rock, which burns grip), and rests are rarer. `tests/climb_economy_test.gd` has a steady bot top every wall: the Extraction Tower now takes it down to about 19 grip (was 29), the 45 to 49 m walls to 14 to 18.
+- **Loose holds [Built]:** yellow, hands only, on grade 2 (8%) and 3 (16%) routes. One crumbles `loose_crumble_sec` (1.1) after a hand takes it, costs `loose_grip_hit` (10) grip and the hand falls to bare rock; it grows back after `loose_respawn_sec` (30). Idea borrowed from Uncharted: read the route, keep moving.
 
 | Under the hand | Drain x | Notes |
 |---|---|---|
@@ -56,6 +59,7 @@ and the limbs place themselves. (The old four-limb version is in git at `f39dd07
 | Sloper (purple) | 1.4 | Will get worse in weather [Suggestion] |
 | Crimp (pink-red) | 1.8 | Fast direct lines |
 | Bare rock | 2.6 | Go anywhere, but not for long |
+| Loose (yellow) | 1.0 | Crumbles after about 1 s, hands only |
 | Foot chip (dark grey) | n/a | Feet only |
 
 - **Weight:** each kg adds `weight_drain_per_kg` (4%) to the drain. Backpack grows with weight.
@@ -262,3 +266,14 @@ fun enough to drive repeated expeditions?
 Camera mode; players per expedition; map structure; sabotage rules; death and
 loot loss rules; fixed or rotating extraction routes; biomes beyond desert; progression type;
 solo vs squads. Claude's leanings are noted as [Suggestion] above where relevant.
+
+## Death and retry [Built 16 Dec]
+- Going down drops your pack and belt as a **bag** where you fell, with a tall amber beam. The 2-slot pouch and the stash are always safe.
+- Press `/` to try again: the bag is still there. Walk onto it to get everything back (what doesn't fit stays). Go down again with a loaded pack before you recover it and the old bag is lost for good. The bag is kept in memory only.
+- A retry after going down starts with a **starter kit** (chalk, energy bar, bandage), once per trip (until you extract or visit Base Camp), so you are never empty-handed.
+- Leaving with B before extracting abandons the pack (no bag, no kit).
+
+## The tower race [Built 16 Dec, soft version]
+- A rival now climbs the Extraction Tower too. It waits at the foot until you come near or start climbing, then races you up at `race_rival_speed` (0.7 m/s, slower than other rivals so a good run wins).
+- Top out before it and extracting pays a **race bonus** (`race_bonus_bolts`, 100). If it got there first there is no bonus, but you can still extract. It still throws rocks at you on the way, like any rival.
+- Orange picked rivals over a timer (coordinator call while Orange was away, 16 Dec); a soft raid timer is still an open option. Tune both in F1 (Race, Rival groups).

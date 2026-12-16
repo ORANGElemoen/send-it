@@ -9,13 +9,13 @@ Tests: all 11 passed headless at the audit head except tutorial_test; after PRs 
 | Boot, menu, scene flow | COMPLETE | |
 | Canyon world (terrain, mountain, forest, caves, boulders) | COMPLETE | framerate on laptop unmeasured |
 | Player movement and camera | COMPLETE / camera PARTIAL | camera untested |
-| Climbing (any steep surface, routes, leaps) | COMPLETE | |
+| Climbing (any steep surface, routes, leaps) | COMPLETE; difficulty pass 16 Dec (sparser holds, loose holds, stricter grip), awaiting Orange's playtest | |
 | Jump, fall, landing | PARTIAL | no real-fall test |
 | Stamina, health, grip | COMPLETE | injured cap untested |
 | Ice axe, rocks, flare pistol, guns | COMPLETE | |
 | AI rivals | PARTIAL | climb and throw rocks only |
 | Base Camp, NPCs, shops | COMPLETE | |
-| Quests | PARTIAL | logic works, no saving |
+| Quests | COMPLETE | saved to user://quests.cfg (16 Dec); finished quests stay finished |
 | Tutorial | COMPLETE | updated for the new controls (PR 25), test passes |
 | Tent, stash, learning bench | COMPLETE | |
 | Inventory | COMPLETE | drag only; right-click and menu requested |
@@ -23,8 +23,8 @@ Tests: all 11 passed headless at the audit head except tutorial_test; after PRs 
 | Loot | COMPLETE | |
 | Extraction and rewards kept | COMPLETE | |
 | Death: pack loss | COMPLETE | |
-| Death: lootable bag | NOT IMPLEMENTED | |
-| Respawn / restart | PARTIAL | restart moved to `/` (PR 26); R now reload; death retry still empty-handed |
+| Death: lootable bag | COMPLETE (16 Dec, `loop_test`); in memory only, lost if you quit | |
+| Respawn / restart | PARTIAL | restart moved to `/` (PR 26); R now reload; death retry gets a starter kit (16 Dec) |
 | Debug panel | PARTIAL | F1, backtick or Tab (PR 26); only exists in the canyon scene; saving to res:// is blocked outside the editor; panel itself still opens in builds |
 | Save and load | PARTIAL | works, not corruption-safe |
 | Pause, settings, key rebinding | COMPLETE | |

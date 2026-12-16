@@ -36,14 +36,23 @@ func _ready() -> void:
 	climber.started_climbing.connect(func() -> void: running = true)
 	climber.grabbed.connect(_on_grabbed)
 	climber.slipped.connect(_on_slipped)
+	climber.piton_placed.connect(func(_pos: Vector3) -> void: hud.flash("Piton in. A slip now stops here", Color("c9d1d9")))
+	climber.piton_failed.connect(func(reason: String) -> void: hud.flash(reason, Color("ff6b3d")))
+	climber.piton_caught.connect(func(_pos: Vector3) -> void: hud.flash("The piton held!", Color("9fe0a0")))
 	player.landed.connect(_on_landed)
 	player.landed_on_pad.connect(func(fall_m: float) -> void:
 		if fall_m > 2.0:
 			hud.flash("Crash pad: soft landing", Color("9fe0a0")))
 	climber.loot_picked.connect(_on_loot_picked)
 	_build_summit()
+	Inventory.pack_dropped.connect(_on_pack_dropped)
+	Inventory.retry_kit_given.connect(_on_retry_kit)
 	# Money, inventory, health and stamina (scripts/systems/).
 	Expedition.attach(self, player, climber)
+	# The pack you dropped last time you went down is still where you fell.
+	var bag := DeathBag.spawn_saved(self)
+	if bag != null:
+		hud.flash("Your pack is waiting where you fell, at the light. %d m away" % int(bag.global_position.distance_to(player.global_position)), Color("ffb347"))
 	# Autoload to autoload: connect once, not on every ride out.
 	if not Vitals.downed.is_connected(Quests.clear_run):
 		Vitals.downed.connect(Quests.clear_run)
@@ -95,6 +104,17 @@ func _on_grabbed(_limb: int, hold: Hold) -> void:
 	_chalk_puff(hold.global_position + Vector3(0, 0, 0.1), 10 if hold.type == Hold.Type.CRIMP else 6)
 
 
+## You went down: the pack lies where you fell (a newer bag replaces an older one).
+func _on_pack_dropped(items: Array, where: Vector3) -> void:
+	for old in get_tree().get_nodes_in_group(&"death_bags"):
+		old.queue_free()
+	DeathBag.spawn(self, items, where)
+
+
+func _on_retry_kit(_items: Array) -> void:
+	hud.flash("Starter kit: a little something to get you going again", Color("9fe0a0"))
+
+
 func _on_slipped() -> void:
 	hud.flash("Out of grip!", Color("ff6b3d"))
 
@@ -143,6 +163,7 @@ func _on_extracted() -> void:
 		return
 	finished = true
 	running = false
+	_settle_race()
 	# Pack to the stash, found Bolts to the wallet, then the quests.
 	var haul := Inventory.end_expedition()
 	Quests.report_extract()
@@ -154,6 +175,20 @@ func _on_extracted() -> void:
 		_save_best(best_time)
 	_celebrate()
 	hud.show_win(run_time, best_time, new_best, float(haul.get("weight", 0.0)), int(haul.get("value", 0)))
+
+
+## The Extraction Tower has a rival climbing it. Topping out before it does earns
+## a bonus; if it got there first there is no prize (you can still extract).
+func _settle_race() -> void:
+	var world := get_node_or_null(^"CombatWorld") as CombatWorld
+	if world == null or world.race_bot == null:
+		return
+	var bonus := climber.tuning.race_bonus_bolts
+	if world.race_bot.finished:
+		hud.flash("The rival got to the top first. No race bonus", Color("ff6b3d"))
+	elif world.race_bot.started and bonus > 0:
+		Inventory.add_money(bonus)
+		hud.flash("You beat the rival to the top! +%d Bolts" % bonus, Color("f2c14e"))
 
 
 func _celebrate() -> void:

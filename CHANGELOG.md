@@ -1,5 +1,34 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: crumbling holds make a sound
+- A loose hold giving way plays `Audio.rock_break_at` (a crack and a clatter, positioned at the hold).
+
+## 16 Dec 2026: the tower race (same PR branch)
+- The Extraction Tower now has a rival that races you up it (`CombatWorld.race_bot`, climbs at `race_rival_speed` 0.7). Topping out before it pays `race_bonus_bolts` (100) on extraction; if it got there first there is no bonus. Covered in `tests/loop_test.gd`; `combat_test` expects one more rival.
+
+## 16 Dec 2026: quests are saved (same PR branch)
+- Quest progress is written to `user://quests.cfg` (through a temp file) every time a quest changes and read at start, so finished quests stay finished and rewards can't be collected again after a restart. Headless test runs use their own file. Fixes KNOWN_ISSUES 7. Covered in `tests/loop_test.gd`.
+
+## 16 Dec 2026: piton checkpoints (same PR branch)
+- X on a wall hammers in a piton (grip cost, one Pitons item). A slip at zero grip is caught by the highest piton below you: you hang there with 35 grip instead of falling. More than 14 m above it, the piton rips out. Pitons are now tier 1 (buy them at Juniper's, no learning bench needed). New `Pitons` tuning group, `scripts/piton.gd`, `tests/piton_test.gd`.
+- Inspired by Jusant and PEAK (`loop-research/climbing-games.md`).
+
+## 16 Dec 2026: death bag and starter kit (loop, same PR branch)
+- Going down now drops your pack as a bag with a tall amber beam where you fell (`scripts/systems/death_bag.gd`). It survives pressing `/` to try again; walk onto it to take the items back (what doesn't fit stays in the bag). Going down again with a loaded pack replaces it, so the old one is gone for good. Quitting the game also forgets it (not saved yet).
+- A retry after going down starts with a small starter kit (chalk, energy bar, bandage) once, only if the pack came back near empty (`Inventory.RETRY_KIT`). One kit per canyon trip: dying again before you extract or reach Base Camp gives no second kit (stops kit farming). The tutorial drops no bag.
+- Leaving with B drops no bag and gives no kit.
+- New `tests/loop_test.gd`. Fixes KNOWN_ISSUES 5 and 6.
+- Research behind it: `loop-research/extraction-loops.md` (Hunt, Tarkov, Dark Souls bloodstain).
+
+## 16 Dec 2026: climbing difficulty pass (PR 1 of plan C)
+- Why: Orange playtested the Windows build, found climbing too easy and the loop loose. Diagnosis: grip never ran out (rest ledge every 8 m refilled 35/s, hanging on jugs refilled 8/s, holds 0.34 to 0.5 m apart).
+- Tuning: `climb_drain_per_sec` 8 to 9, `jug_rest_per_sec` 8 to 3, `ledge_recover_per_sec` 35 to 25.
+- Routes: hand holds sparser per grade (0.38 / 0.5 / 0.58 m), rest jugs come as a pair every 6 / 9 / 12 m instead of one jug every 6 m.
+- New: yellow loose holds (`Hold.Type.LOOSE`, group "Loose holds" in Tuning). They crumble about 1.1 s after a hand takes them, cost 10 grip, and grow back after 30 s. 8% of hand holds on grade 2 routes, 16% on grade 3.
+- New test `tests/climb_economy_test.gd`: a steady bot tops every wall, the hardest walls use most of the grip, and loose holds crumble and regrow. Steady-bot lowest grip: Extraction Tower 19 (was 29), High Wall 14 (was 16), Summit Headwall 18 (was 32).
+- Caves: the Dark Pitch face was 8 m wide, which made its route wander twice as steeply, so the steady bot ran out of grip; it is 4 m wide now with rest ledges every 6 m.
+- Research reports behind the plan: `loop-research/` in the project files.
+
 ## 16 Dec 2026: logo placement fixes (Orange's playtest)
 - Truck: the logo was floating 0.3 m off the side (the bed side is not where the model's bounding box says). Measured the door skin with rays (flat at 1.14 m out) and put the logo on both cab doors, 0.7 m, mid-truck.
 - Getting Started: the painted wall panel is now a wooden notice board (posts, frame, little roof) with the logo on it, standing in front of the wall beside the route.

@@ -4,7 +4,8 @@ extends Node
 ## Quests come from NPCs in Base Camp. Gameplay reports what happened
 ## (a route sent, loot carried out) and quests that are met become "ready";
 ## you hand them in to the NPC who gave them for the reward.
-## Progress lasts for this play session only (no save file yet).
+## Progress is saved in user://quests.cfg (headless test runs use a test file), so
+## a finished quest stays finished and its reward can't be collected twice.
 
 signal quest_changed(id: StringName)
 ## A route was topped out. `difficulty` is 0 (V0, green circle) and up.
@@ -68,6 +69,11 @@ const QUESTS := {
 ## Display names of quest givers.
 const GIVERS := {&"mags": "Old Mags", &"juniper": "Juniper"}
 
+const SAVE_PATH := "user://quests.cfg"
+const TEST_SAVE_PATH := "user://test_quests.cfg"
+
+## Where quest progress is saved. Tests can point this somewhere else.
+var path := SAVE_PATH
 var _state: Dictionary = {}
 ## Loot names picked up on the current run (cleared when it ends).
 var run_loot: Array[String] = []
@@ -75,7 +81,10 @@ var run_value := 0
 
 
 func _ready() -> void:
+	if DisplayServer.get_name() == "headless":
+		path = TEST_SAVE_PATH  # test runs never touch the real save
 	reset()
+	load_progress()
 	_hook_inventory.call_deferred()  # after every autoload is in the tree
 
 
@@ -91,6 +100,35 @@ func reset() -> void:
 		_state[id] = State.AVAILABLE if not QUESTS[id].has("requires") else State.LOCKED
 	run_loot.clear()
 	run_value = 0
+
+
+## Reads saved progress over the fresh state. Unknown quests and odd values are ignored.
+func load_progress() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(path) != OK:
+		return
+	for id: StringName in QUESTS:
+		var saved: Variant = cfg.get_value("quests", String(id), null)
+		if saved is int and int(saved) >= State.AVAILABLE and int(saved) <= State.DONE:
+			_state[id] = int(saved) as State
+	# Quests unlocked by finished ones are open even if the save predates them.
+	for id: StringName in QUESTS:
+		var req: StringName = QUESTS[id].get("requires", &"")
+		if state(id) == State.LOCKED and req != &"" and state(req) == State.DONE:
+			_state[id] = State.AVAILABLE
+
+
+## Writes progress to disk (through a temp file, so a crash can't leave half a save).
+func save_progress() -> void:
+	var cfg := ConfigFile.new()
+	for id: StringName in QUESTS:
+		cfg.set_value("quests", String(id), int(state(id)))
+	var tmp := path + ".tmp"
+	if cfg.save(tmp) != OK:
+		return
+	var err := DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(path))
+	if err != OK:
+		cfg.save(path)  # couldn't swap the files (some platforms): write it directly
 
 
 func state(id: StringName) -> State:
@@ -213,6 +251,7 @@ func _set_state(id: StringName, s: State) -> void:
 		return
 	_state[id] = s
 	quest_changed.emit(id)
+	save_progress()
 
 
 ## Grade names for a difficulty: V-grade plus the trail-style mark.

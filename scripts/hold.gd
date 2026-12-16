@@ -5,9 +5,10 @@ extends Node3D
 ## Place holds on the wall plane (z = 0); they stick out towards the camera.
 ## JUG: big, easy to grab, drains slowly. EDGE: normal. CRIMP: tiny, needs a
 ## precise release and drains fast. SLOPER: round, drains fairly fast.
-## FOOT: a small chip only feet can use.
+## FOOT: a small chip only feet can use. LOOSE: yellow, hands only; it
+## crumbles a moment after a hand takes it, so keep moving.
 
-enum Type { JUG, EDGE, CRIMP, SLOPER, FOOT }
+enum Type { JUG, EDGE, CRIMP, SLOPER, FOOT, LOOSE }
 
 const COLORS := {
 	Type.JUG: Color("2fb89a"),
@@ -15,6 +16,7 @@ const COLORS := {
 	Type.CRIMP: Color("e0457b"),
 	Type.SLOPER: Color("8a7be0"),
 	Type.FOOT: Color("5e5a57"),
+	Type.LOOSE: Color("f2c230"),
 }
 ## How forgiving a hold is to grab: multiplies Tuning.snap_radius.
 const SNAP_SCALE := {
@@ -23,6 +25,7 @@ const SNAP_SCALE := {
 	Type.CRIMP: 0.6,
 	Type.SLOPER: 1.0,
 	Type.FOOT: 0.9,
+	Type.LOOSE: 1.0,
 }
 
 @export var type: Type = Type.EDGE:
@@ -59,10 +62,18 @@ static var _grid: Dictionary[Vector3i, Array] = {}
 static var _grid_dirty := true
 
 var _mesh: MeshInstance3D
+## LOOSE holds: seconds until it gives way (< 0 = nobody is on it), and whether
+## it has. A crumbled hold can't be grabbed until it grows back.
+var _crumble_left := -1.0
+var crumbled := false
+var _regrow_left := 0.0
+
+signal crumbled_away
 
 
 func _enter_tree() -> void:
-	_all.append(self)
+	if not crumbled:
+		_all.append(self)
 	_grid_dirty = true
 
 
@@ -74,6 +85,45 @@ func _exit_tree() -> void:
 func _ready() -> void:
 	add_to_group("holds")
 	_build()
+	set_process(false)
+
+
+## A hand took this hold. Only LOOSE holds care: they start to crumble.
+func touched(crumble_sec: float, regrow_sec: float) -> void:
+	if type != Type.LOOSE or crumbled or _crumble_left >= 0.0:
+		return
+	_crumble_left = crumble_sec
+	_regrow_left = regrow_sec
+	set_process(true)
+
+
+func _process(delta: float) -> void:
+	if crumbled:
+		_regrow_left -= delta
+		if _regrow_left <= 0.0:
+			crumbled = false
+			_crumble_left = -1.0
+			visible = true
+			if _mesh != null:
+				_mesh.position.x = 0.0
+			if not _all.has(self):
+				_all.append(self)
+			_grid_dirty = true
+			set_process(false)
+		return
+	_crumble_left -= delta
+	# Shake before it goes, so you can see it coming.
+	if _mesh != null:
+		_mesh.position.x = sin(Time.get_ticks_msec() * 0.06) * 0.012 * clampf(1.0 - _crumble_left, 0.0, 1.0)
+	if _crumble_left <= 0.0:
+		crumbled = true
+		visible = false
+		_all.erase(self)
+		_grid_dirty = true
+		crumbled_away.emit()
+		var audio := get_node_or_null(^"/root/Audio")
+		if audio != null:
+			audio.call(&"rock_break_at", global_position)
 
 
 ## Holds within `radius` of `pos`, in no particular order.
@@ -150,6 +200,12 @@ func _build() -> void:
 			_mesh.mesh = m
 			_mesh.scale = Vector3(1, 0.8, 0.7)
 			_mesh.position = Vector3(0, 0, 0.02)
+		Type.LOOSE:
+			var m := BoxMesh.new()
+			m.size = Vector3(0.2, 0.06, 0.1)
+			_mesh.mesh = m
+			_mesh.position = Vector3(0, 0, 0.05)
+			_mesh.rotation_degrees = Vector3(0, 0, 8)
 		Type.FOOT:
 			var m := BoxMesh.new()
 			m.size = Vector3(0.08, 0.035, 0.06)

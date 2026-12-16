@@ -30,6 +30,7 @@ const ACTION_NAMES := {
 	&"walk_slow": "Walk slowly",
 	&"jump": "Jump / leap",
 	&"crouch": "Crouch / let go",
+	&"place_piton": "Hammer in a piton",
 	&"interact": "Talk / interact",
 	&"inventory": "Inventory",
 	&"world_map": "World map",

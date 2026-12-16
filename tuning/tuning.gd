@@ -43,13 +43,13 @@ extends Resource
 @export_group("Grip")
 @export_range(10, 300, 1) var max_grip: float = 100.0
 ## Grip lost per second while climbing on EDGE holds.
-@export_range(0, 80, 0.5) var climb_drain_per_sec: float = 8.0
+@export_range(0, 80, 0.5) var climb_drain_per_sec: float = 9.0
 ## Share of that drain while hanging still.
 @export_range(0, 1, 0.01) var hang_drain_share: float = 0.4
 ## Grip regained per second while hanging still with both hands on big holds.
-@export_range(0, 50, 0.5) var jug_rest_per_sec: float = 8.0
+@export_range(0, 50, 0.5) var jug_rest_per_sec: float = 3.0
 ## Grip regained per second while standing.
-@export_range(0, 150, 1) var ledge_recover_per_sec: float = 35.0
+@export_range(0, 150, 1) var ledge_recover_per_sec: float = 25.0
 ## Extra load per kg carried: 0.04 means 10 kg is 40% more drain.
 @export_range(0, 0.15, 0.005) var weight_drain_per_kg: float = 0.04
 ## Below this share of grip the hands shake and the meter turns red.
@@ -65,6 +65,24 @@ extends Resource
 @export_range(0, 4, 0.05) var sloper_drain: float = 1.4
 ## Bare rock, with no hold under the hand.
 @export_range(0, 6, 0.05) var rock_drain: float = 2.6
+
+@export_group("Loose holds")
+## Yellow holds crumble this long after a hand takes them (seconds).
+@export_range(0.3, 4, 0.05) var loose_crumble_sec: float = 1.1
+## Grip you lose when the hold you're on gives way.
+@export_range(0, 60, 1) var loose_grip_hit: float = 10.0
+## A crumbled hold grows back after this long (seconds).
+@export_range(5, 300, 5) var loose_respawn_sec: float = 30.0
+
+@export_group("Pitons")
+## Grip it costs to hammer a piton in (X while climbing).
+@export_range(0, 60, 1) var piton_grip_cost: float = 12.0
+## A slip catches you at your highest piton below you, if it is no further than this
+## below you (metres); further and the piton rips out. Grip you have after the catch.
+@export_range(2, 40, 0.5) var piton_max_fall: float = 14.0
+@export_range(0, 100, 1) var piton_catch_grip: float = 35.0
+## Pitons only catch you within this sideways distance (metres).
+@export_range(1, 20, 0.5) var piton_max_side: float = 6.0
 
 @export_group("Slopes")
 ## Steepest ground you can walk on (degrees). Anything steeper is climbed, so
@@ -200,6 +218,14 @@ extends Resource
 @export_range(0, 3, 0.05) var rival_warn_sec: float = 0.8
 ## The rival throws at you when you're below it within this many metres.
 @export_range(1, 20, 0.5) var rival_throw_range: float = 7.0
+
+@export_group("Race")
+## A rival also climbs the Extraction Tower. Top out before it does and you earn this
+## many Bolts (paid on extraction). 0 turns the prize off; the rival still races you.
+@export_range(0, 1000, 10) var race_bonus_bolts: int = 100
+## How fast the tower rival climbs (m/s); you climb at climb_speed. Slower than the
+## other rivals, so a good run beats it. Press / after changing it.
+@export_range(0.2, 4, 0.05) var race_rival_speed: float = 0.7
 
 @export_group("Health")
 @export_range(10, 500, 5) var max_health: float = 100.0
