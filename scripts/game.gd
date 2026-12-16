@@ -37,6 +37,10 @@ func _enter_tree() -> void:
 	# Inventory and quick-use (scripts/systems/).
 	_keys("inventory", [KEY_I])
 	_keys("world_map", [KEY_M])
+	# Quest tracker: Caps Lock minimises or expands it; K picks a quest, hold Backspace to abandon.
+	_keys("quest_toggle", [KEY_CAPSLOCK])
+	_keys("quest_next", [KEY_K])
+	_keys("quest_abandon", [KEY_BACKSPACE])
 	_keys("quick_chalk", [KEY_Q])
 	_keys("quick_heal", [KEY_H])
 	_keys("headlamp", [KEY_L])

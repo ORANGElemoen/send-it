@@ -8,6 +8,8 @@ extends Node
 ## a finished quest stays finished and its reward can't be collected twice.
 
 signal quest_changed(id: StringName)
+## You gave a quest up from the tracker. It is offered again by its NPC.
+signal quest_abandoned(id: StringName)
 ## A route was topped out. `difficulty` is 0 (V0, green circle) and up.
 signal route_sent(route_name: String, difficulty: int)
 
@@ -220,6 +222,16 @@ func accept(id: StringName) -> bool:
 	_progress[id] = 0
 	_set_state(id, State.ACTIVE)
 	refresh()
+	return true
+
+
+## Give up an active (or ready) quest. Its progress resets and its NPC offers it again.
+func abandon(id: StringName) -> bool:
+	if state(id) != State.ACTIVE and state(id) != State.READY:
+		return false
+	_progress[id] = 0
+	_set_state(id, State.AVAILABLE)
+	quest_abandoned.emit(id)
 	return true
 
 
