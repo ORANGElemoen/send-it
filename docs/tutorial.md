@@ -15,10 +15,10 @@ place names: the props show what each spot is for, and one card on the left says
 | 3 | Jump the log | fallen log across the gully | jumped and landed past it |
 | 4 | Grab the rock | 4.5 m practice wall, easy route "First Steps" | climbing |
 | 5 | Climb to the top | same (grip ring explained) | standing on top |
-| 6 | Your belt | ramp down to the range | changed what's in your hand (slot 1 is the axe) |
-| 7 | Ice axe | training dummy | axe hit the dummy (left click) |
-| 8 | Throw a rock | rocks by the table to pick up, line of stones to throw from (F) | rock hit the dummy |
-| 9 | Flare pistol | pickup by the weapon rack; right mouse aim, left click | flare hit the dummy |
+| 6 | Your belt | ramp down to the range | picked a hotbar slot |
+| 7 | Ice axe | training dummy | axe hit the dummy |
+| 8 | Throw a rock | line of stones on the floor | rock hit the dummy |
+| 9 | Flare pistol | same | flare hit the dummy |
 | 10 | Your pack | anywhere | opened the inventory |
 | 11 | Ride to Base Camp | Dusty's van | pressed E at the van |
 
@@ -47,5 +47,6 @@ place names: the props show what each spot is for, and one card on the left says
 - Replay it any time from Base Camp: Esc, then **Replay Tutorial**.
 
 ## Open
-- Steps 6-9 follow the current combat controls (axe fixed in belt slot 1, rocks picked up and thrown
-  with F, flare gun a pickup aimed with right mouse, left click uses what is in hand).
+- The combat controls are changing in another branch (rocks thrown with their own key while
+  climbing, axe fixed in belt slot 1, flare gun a pickup aimed with right mouse). Steps 6-9 get
+  updated once that lands.

@@ -204,20 +204,18 @@ func _step_info(s: int) -> Array:
 				PackedStringArray([_key(&"move_forward"), _key(&"jump"), _key(&"crouch")])]
 		Step.BELT:
 			return ["Your belt", "Walk down the ramp to the range. The belt at the bottom holds your tools: "
-				+ "press 1 to 5 or roll the mouse wheel to pick one. Slot 1 is always your ice axe.",
+				+ "press 1 to 5 or roll the mouse wheel to pick one.",
 				PackedStringArray(["1", "2", "3", "4", "5", "Wheel"])]
 		Step.AXE:
-			return ["Ice axe", ("Press 1 to take out your ice axe, walk up to the training dummy and press %s to swing. "
-				+ "Left click uses whatever is in your hand. On a wall, a hit drains the other climber's grip.") % _key(&"attack"),
-				PackedStringArray(["1", _key(&"attack")])]
+			return ["Ice axe", "Walk up to the training dummy and press %s to swing. On a wall, a hit drains the other climber's grip." % _key(&"axe_swing"),
+				PackedStringArray([_key(&"axe_swing")])]
 		Step.ROCK:
-			return ["Throw a rock", ("Walk over the rocks by the table to pick them up, back off to the line of stones "
-				+ "and press %s. On a wall you can always break one off the rock.") % _key(&"throw_rock"),
+			return ["Throw a rock", ("Back off to the line of stones and press %s. Rocks fly at whoever is in front of you. "
+				+ "You pick up more just walking on the ground.") % _key(&"throw_rock"),
 				PackedStringArray(_keys(&"throw_rock"))]
 		Step.FLARE:
-			return ["Flare pistol", ("Pick up the flare pistol by the weapon rack, select it on your belt, hold %s to aim "
-				+ "at the dummy and press %s to fire. You can only aim with both feet planted, on the ground or a ledge.") % [_key(&"aim"), _key(&"attack")],
-				PackedStringArray([_key(&"aim"), _key(&"attack")])]
+			return ["Flare pistol", "Press %s to fire. You can only aim it with both feet planted, on the ground or a ledge." % _key(&"fire_gun"),
+				PackedStringArray([_key(&"fire_gun")])]
 		Step.PACK:
 			return ["Your pack", ("Press %s to open your inventory: pack, chalk pouch and belt. "
 				+ "%s chalks your hands, %s patches you up.") % [_key(&"inventory"), _key(&"quick_chalk"), _key(&"quick_heal")],
