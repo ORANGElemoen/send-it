@@ -145,6 +145,8 @@ func grip_rate() -> float:
 	var still := velocity.length() < 0.15
 	if still and big_holds == 2:
 		return tuning.jug_rest_per_sec
+	if still and _near_piton():
+		return tuning.piton_rest_per_sec
 	load *= tuning.slope_drain(normal)
 	return -tuning.climb_drain_per_sec * drain_scale * hand_drain_mult * load * weight_factor() * (tuning.hang_drain_share if still else 1.0)
 
@@ -331,6 +333,15 @@ func place_piton() -> bool:
 	pitons.append({"pos": pos, "normal": normal, "node": node})
 	piton_placed.emit(pos)
 	return true
+
+
+## True while you hang within reach of one of your pitons (you can rest on it).
+func _near_piton() -> bool:
+	var chest := torso()
+	for p in pitons:
+		if chest.distance_to(p.pos as Vector3) <= tuning.piton_reach:
+			return true
+	return false
 
 
 ## Pulls the nearest of your own pitons out if it is within reach and gives it back.

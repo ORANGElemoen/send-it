@@ -28,13 +28,15 @@ func role() -> String:
 	return str(def.get("role", ""))
 
 
-## Share of an item's value this trader pays: the base rate, plus a little more up
-## the mountain, plus a bonus for the kind of thing they collect.
+## Share of an item's value this trader pays (1.0 = what Base Camp pays): the base
+## rate, plus a little more up the mountain, plus a bonus for the kind of thing they
+## collect. Out here it is above 1, the reward for carrying loot and risking it.
+## Pass an empty id for the rate without the specialty bonus.
 func pay_rate(item_id: StringName, tuning: Tuning) -> float:
 	var rate := tuning.trader_pay_rate + float(def.get("rate_bonus", 0.0))
-	if int(def.get("likes", -1)) == int(ItemDB.kind(item_id)):
+	if item_id != &"" and int(def.get("likes", -1)) == int(ItemDB.kind(item_id)):
 		rate += tuning.trader_specialty_bonus
-	return minf(rate, 1.0)
+	return rate
 
 
 ## Bolts paid for one of this item (at least 1 for anything worth something).
@@ -49,6 +51,15 @@ func can_talk_from(pos: Vector3, tuning: Tuning) -> bool:
 	var d := global_position - pos
 	d.y = 0.0
 	return d.length() <= tuning.trader_talk_radius
+
+
+## The kind of thing this trader collects, for the window's sub-title.
+func likes_text() -> String:
+	match int(def.get("likes", -1)):
+		ItemDB.Kind.GEAR: return "gear"
+		ItemDB.Kind.VALUABLE: return "valuables"
+		ItemDB.Kind.CONSUMABLE: return "food and medicine"
+	return "nothing in particular"
 
 
 func greeting() -> String:

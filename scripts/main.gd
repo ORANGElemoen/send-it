@@ -34,6 +34,9 @@ func _ready() -> void:
 	var terrain := get_node_or_null(^"Terrain") as WorldTerrain
 	if terrain != null and terrain.building:
 		await terrain.built
+	# The start wall and stages are built a frame at a time too.
+	while _world_parts_building():
+		await get_tree().process_frame
 	best_time = _load_best()
 	Quests.clear_run()
 	hud.setup(climber, player)
@@ -51,7 +54,7 @@ func _ready() -> void:
 		Quests.report_event(&"piton_placed", -1))
 	climber.piton_failed.connect(func(reason: String) -> void: hud.flash(reason, Color("ff6b3d")))
 	climber.piton_caught.connect(func(_pos: Vector3) -> void:
-		hud.flash("The piton held!", Color("9fe0a0"))
+		hud.flash("The piton held! Hang still to get your grip back, then climb on", Color("9fe0a0"))
 		Quests.report_event(&"piton_caught"))
 	player.landed.connect(_on_landed)
 	player.landed_on_pad.connect(func(fall_m: float) -> void:
@@ -86,6 +89,16 @@ func _process(delta: float) -> void:
 	hud.update_stats(height_m(), run_time, best_time)
 	if player.is_on_floor() and not player.climbing and player.global_position.y > 5.0:
 		_check_top()
+
+
+func _world_parts_building() -> bool:
+	var canyon := get_node_or_null(^"Canyon")
+	if canyon != null and bool(canyon.get("building")):
+		return true
+	for st in get_tree().get_nodes_in_group("map_stages"):
+		if bool(st.get("building")):
+			return true
+	return false
 
 
 func _unhandled_input(event: InputEvent) -> void:

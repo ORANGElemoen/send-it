@@ -91,6 +91,9 @@ extends Resource
 ## below you (metres); further and the piton rips out. Grip you have after the catch.
 @export_range(2, 40, 0.5) var piton_max_fall: float = 14.0
 @export_range(0, 100, 1) var piton_catch_grip: float = 35.0
+## Hanging still within piton_reach of one of your pitons gives back this much grip a
+## second, so you can rest on it and climb on instead of being caught again and again.
+@export_range(0, 30, 0.5) var piton_rest_per_sec: float = 4.0
 ## X next to one of your pitons (this close, metres) pulls it back out.
 @export_range(0.3, 3, 0.1) var piton_reach: float = 1.3
 ## Pitons only catch you within this sideways distance (metres).
@@ -319,9 +322,10 @@ extends Resource
 @export_range(0.1, 12, 0.1) var use_time_first_aid: float = 4.0
 
 @export_group("Roaming traders")
-## What a trader out on the map pays for your things, as a share of their value
-## (Base Camp pays all of it). Each trader adds or takes away a bit of this.
-@export_range(0.1, 1.0, 0.05) var trader_pay_rate: float = 0.6
+## What a trader out on the map pays for your things, as a share of what Base
+## Camp pays (1.0 = the same). Above 1: the reward for selling in the wild, where
+## the cash is in your pack and can be lost. Each trader adds a bit to this.
+@export_range(0.5, 2.0, 0.05) var trader_pay_rate: float = 1.15
 ## Extra share a trader pays for the kind of thing they collect.
 @export_range(0.0, 0.5, 0.05) var trader_specialty_bonus: float = 0.2
 ## How close you stand to talk to a trader, in metres.
