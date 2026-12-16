@@ -44,6 +44,7 @@ func _ready() -> void:
 	_catcher.visible = false
 	any_open = false
 	Inventory.changed.connect(_refresh)
+	Inventory.changed.connect(_close_menu)  # the menu holds slot numbers: don't let them go stale
 	Inventory.item_dropped.connect(_on_item_dropped)
 	Inventory.use_feedback.connect(_on_use_feedback)
 
@@ -76,10 +77,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			if event.is_action_pressed(act):
 				_hold.cancel()
 				var s: Dictionary = Inventory.slots(Inventory.BELT)[i]
-				if not s.is_empty() and ItemDB.kind(s.id) == ItemDB.Kind.CONSUMABLE and not is_open:
-					# Consumables: tap says how to use it, holding the key uses it.
-					if not _hold.begin(Inventory.BELT, i, act):
-						Inventory.select_slot(i)
+				if not s.is_empty() and ItemDB.kind(s.id) == ItemDB.Kind.CONSUMABLE \
+						and str(ItemDB.info(s.id).get("use", "")) != "":
+					# Consumables: holding the key uses it (begin says why if it can't).
+					_hold.begin(Inventory.BELT, i, act)
 				else:
 					Inventory.select_slot(i)
 				get_viewport().set_input_as_handled()
@@ -90,8 +91,6 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Starts the hold bar for the first carried item of this id.
 func _hold_item(item_id: StringName, act: StringName) -> void:
-	if is_open:
-		return
 	var at := Inventory.find_on_body(item_id)
 	if at.x < 0:
 		Inventory.use_feedback.emit("No %s on you" % ItemDB.display_name(item_id).to_lower(), false)
@@ -360,6 +359,10 @@ func quick_move_slot(c: int, i: int, tile: SlotButton = null) -> void:
 	if to < 0:
 		_on_use_feedback(_why_stuck(c, i), false)
 		return
+	if not is_open:
+		return
+	var id: StringName = Inventory.slots(c)[i].id
+	var count: int = Inventory.slots(c)[i].count
 	_loading = true
 	var secs := Inventory.tuning.quick_move_seconds
 	if tile != null and is_instance_valid(tile) and secs > 0.0 and DisplayServer.get_name() != "headless":
@@ -369,8 +372,10 @@ func quick_move_slot(c: int, i: int, tile: SlotButton = null) -> void:
 			await get_tree().process_frame
 			t += get_process_delta_time()
 	_loading = false
-	# Still the same item? (Something may have moved while the bar ran.)
-	if Inventory.quick_target(c, i) != to:
+	# Still open and still the same stack? (Something may have moved while the bar ran.)
+	var list := Inventory.slots(c)
+	if not is_open or i >= list.size() or (list[i] as Dictionary).is_empty() \
+			or list[i].id != id or int(list[i].count) != count or Inventory.quick_target(c, i) != to:
 		_refresh()
 		return
 	_selected = Vector2i(-1, -1)

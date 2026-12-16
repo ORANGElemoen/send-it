@@ -423,7 +423,11 @@ func split_stack(c: int, slot_index: int, count: int) -> bool:
 	s.count = int(s.count) - count
 	var piece := {"id": s.id, "count": count}
 	if c == BELT:
-		_slots[c][_slots[c].find({})] = piece
+		var free := _slots[c].find({})
+		if free < 0:
+			s.count = int(s.count) + count
+			return false
+		_slots[c][free] = piece
 	else:
 		_slots[c].append(piece)
 	_changed()
@@ -548,7 +552,7 @@ func use_seconds(item_id: StringName) -> float:
 			return tuning.use_time_bandage
 		"heal_big":
 			return tuning.use_time_first_aid
-	return 0.0
+	return 1.0
 
 
 ## First slot on your body (belt, pouch, pack) holding this item, as Vector2i(container, slot),

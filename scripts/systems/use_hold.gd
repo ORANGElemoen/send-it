@@ -75,8 +75,10 @@ func tick(delta: float) -> void:
 		var c := container
 		var i := slot
 		_stop()
-		Inventory.use_slot(c, i)
-		finished.emit(id)
+		if Inventory.use_slot(c, i):
+			finished.emit(id)
+		else:
+			cancelled.emit(id)
 		return
 	queue_redraw()
 
@@ -86,6 +88,10 @@ func progress() -> float:
 
 
 func _process(delta: float) -> void:
+	# Let go of the key (even if a menu ate the release) or pause: cancel.
+	if action != StringName() and (not Input.is_action_pressed(action) or get_tree().paused):
+		cancel()
+		return
 	tick(delta)
 
 
