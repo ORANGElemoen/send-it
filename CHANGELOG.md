@@ -1,5 +1,8 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: ground detail round every stage (art pass 6)
+- `MapStage._dress_ground` scatters pebbles and dry grass over each stage's flat pad (own random numbers, so no stage prop moves). Non-colliding, so routes and the combat test are unaffected. Fog and sky are left to the day-night cycle thread.
+
 ## 16 Dec 2026: boulders match the cliffs (art pass 5)
 - MegaKit `Rock_*` boulders were bright yellow. `MapKit.stone_up` / `boulder_material` give them the dusty stone rock material in stages, the canyon and the forest's boulder batches. Combat test (all stage wall climbs) passes.
 ## 16 Dec 2026: killable rivals
