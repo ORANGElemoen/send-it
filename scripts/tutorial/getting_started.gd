@@ -100,7 +100,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"interact") and _near_van() and not player.climbing:
 		ride_to_base_camp()
 	elif event.is_action_pressed(&"restart"):
-		get_tree().reload_current_scene()
+		LoadingScreen.go_to(get_tree(), get_tree().current_scene.scene_file_path, true)
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED \
 			and not InventoryScreen.any_open:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
