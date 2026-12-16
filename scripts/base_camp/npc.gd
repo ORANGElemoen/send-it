@@ -25,6 +25,8 @@ const GROUP := &"camp_npcs"
 @export var idle_animation := "Idle"
 ## How close you need to be to talk, in metres.
 @export var talk_radius := 2.8
+## Hide the name tag beyond this distance, in metres (0 = always show).
+@export var tag_range := 0.0
 
 var _model: Node3D
 var _tag: Label3D
@@ -59,6 +61,8 @@ func _ready() -> void:
 	_tag.modulate = Color("fff3e0")
 	_tag.outline_modulate = Color(0.1, 0.08, 0.15, 0.9)
 	_tag.no_depth_test = false
+	if tag_range > 0.0:
+		_tag.visibility_range_end = tag_range
 	add_child(_tag)
 
 	# Solid, but not something to climb.

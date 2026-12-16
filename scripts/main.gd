@@ -57,6 +57,8 @@ func _ready() -> void:
 	Inventory.retry_kit_given.connect(_on_retry_kit)
 	# Money, inventory, health and stamina (scripts/systems/).
 	Expedition.attach(self, player, climber)
+	# Traders and resting climbers out on the map: E to talk or sell.
+	TraderDesk.attach(self, player, hud)
 	# The pack you dropped last time you went down is still where you fell.
 	var bag := DeathBag.spawn_saved(self)
 	if bag != null:
