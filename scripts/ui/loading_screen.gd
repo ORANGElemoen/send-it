@@ -60,6 +60,7 @@ var _elapsed := 0.0
 var _tip_time := 0.0
 var _tip_index := 0
 var _fading_out := false
+var _fade: Tween
 var _serial := 0  # a new go() during the fade-out takes over
 var _rng := RandomNumberGenerator.new()
 
@@ -98,8 +99,10 @@ func go(path: String, quick: bool = false, art: String = "") -> void:
 	_root.visible = true
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	tw.tween_property(_root, "modulate:a", 1.0, FADE_IN)
+	if _fade != null:
+		_fade.kill()
+	_fade = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_fade.tween_property(_root, "modulate:a", 1.0, FADE_IN)
 	ResourceLoader.load_threaded_request(path)
 	set_process(true)
 
@@ -183,9 +186,9 @@ func _switch(packed: PackedScene) -> void:
 	await get_tree().process_frame
 	if mine != _serial:
 		return
-	var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	tw.tween_property(_root, "modulate:a", 0.0, FADE_OUT)
-	await tw.finished
+	_fade = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_fade.tween_property(_root, "modulate:a", 0.0, FADE_OUT)
+	await _fade.finished
 	if mine != _serial:
 		return  # a newer go() owns the screen now
 	_root.visible = false
