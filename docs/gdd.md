@@ -151,7 +151,7 @@ with pop-ups, has a target dummy to practise on, and ends with a van to Base Cam
 - [Built] The dummy reacts to the ice axe, rocks and flare pistol like a rival would (wobble,
   hit flash, hit text). No rivals and no expedition: nothing here can cost you your pack.
 - [Built] `scenes/boot.tscn` is the main scene: new players go to Getting Started, everyone who
-  finished or skipped it (hold Enter) goes to Base Camp. Saved in `user://progress.cfg`.
+  finished or skipped it (hold Enter; N skips one step) goes to Base Camp. Saved in `user://progress.cfg`.
   Base Camp's pause menu has Replay Tutorial.
 
 ## 6c. Pause menu and settings [Built]
