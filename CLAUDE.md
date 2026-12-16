@@ -64,6 +64,7 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
 - World map (M): `scripts/map/world_map_screen.gd` (added by `Expedition.attach` when the scene has a
   `WorldTerrain`) and autoload `MapData` (`map_memory.gd`: visited places and your pins, `user://map.cfg`).
   New stages count as visited by name (`stage_name`); the compass and floating markers consult `MapData`.
+- `scripts/branding/vertex_logo.gd` (`VertexLogo.stick(parent, pos, normal, size)`): the logo as a flat decal. Only put it on a real surface (door, canvas, board, plate), never floating.
 - `scripts/game.gd` (autoload `Game`): input actions are registered in code, not project settings.
 
 ## Conventions
@@ -86,6 +87,7 @@ godot --headless --path . --script res://tests/tent_test.gd  # must print TENT T
 godot --headless --path . --script res://tests/tutorial_test.gd  # TUTORIAL TEST PASSED
 godot --headless --path . --script res://tests/inventory_test.gd  # INVENTORY TEST PASSED
 godot --headless --path . --script res://tests/world_map_test.gd  # WORLD MAP TEST PASSED
+godot --headless --path . --script res://tests/branding_test.gd  # BRANDING TEST PASSED
 godot --path .                                              # play
 ```
 

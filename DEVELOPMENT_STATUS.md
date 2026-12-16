@@ -28,6 +28,7 @@ Tests: all 11 passed headless at the audit head except tutorial_test; after PRs 
 | Debug panel | PARTIAL | F1, backtick or Tab (PR 26); only exists in the canyon scene; saving to res:// is blocked outside the editor; panel itself still opens in builds |
 | Save and load | PARTIAL | works, not corruption-safe |
 | Pause, settings, key rebinding | COMPLETE | |
+| Logo branding (menu, truck, tents, board, route plates, tutorial) | COMPLETE | `tests/branding_test.gd`; placements judged by eye in screenshots only |
 | World map | COMPLETE | |
 | Audio | PARTIAL | WAV import fixed; 5 sounds unwired; licence of library unrecorded |
 | Menu and loading artwork | PARTIAL | one loading image, used for the menu |
