@@ -63,7 +63,7 @@ func _run() -> void:
 	player.debug_move = Vector2.ZERO
 
 	# The belt, then the dummy.
-	inv.select_slot(1)
+	inv.select_slot(3)  # an empty slot: hands down
 	await _until(func() -> bool: return _gs.step >= steps["AXE"], 60)
 	_check(_gs.step == steps["AXE"], "picking a belt slot moves on to the ice axe")
 	var dummy: TargetDummy = _gs.dummy
@@ -71,12 +71,21 @@ func _run() -> void:
 	player.teleport(dummy.global_position + Vector3(0, 0.05, 1.4))
 	player.velocity = Vector3.ZERO
 	await _frames(20)
-	pc.swing_axe()
+	inv.select_slot(0)
+	_check(pc.equipped == &"climbing_axe", "slot 1 is the ice axe")
+	pc.use_equipped()  # left click
 	await _until(func() -> bool: return dummy.hits.has(Combat.AXE), 240)
 	_check(dummy.hits.has(Combat.AXE), "the ice axe hits the dummy")
 	await _until(func() -> bool: return _gs.step >= steps["ROCK"], 60)
 	_check(_gs.step == steps["ROCK"], "axe hit moves on to rocks")
 	await _frames(int(Engine.physics_ticks_per_second * 1.2))  # hit cooldown
+	_check(pc.throw_rock() == null, "no rock to throw until you pick one up")
+	for p: WeaponPickup in _gs.combat_world.pickups:
+		if p.item_id == &"rocks":
+			player.teleport(p.global_position + Vector3(0, 0.05, 0))
+			await _frames(10)
+			break
+	_check(pc.rocks >= 1, "walking over the rocks picks them up (%d)" % pc.rocks)
 	player.teleport(Vector3(0, 0.05, TrailheadBuilder.RANGE_Z - 0.5))
 	player.velocity = Vector3.ZERO
 	await _frames(20)
@@ -85,7 +94,29 @@ func _run() -> void:
 	_check(dummy.hits.has(Combat.ROCK), "the rock hits the dummy")
 	await _until(func() -> bool: return _gs.step >= steps["FLARE"], 60)
 	await _frames(int(Engine.physics_ticks_per_second * 1.2))
+	for p: WeaponPickup in _gs.combat_world.pickups:
+		if p.item_id == &"flare_pistol":
+			player.teleport(p.global_position + Vector3(0, 0.05, 0))
+			await _frames(10)
+			break
+	_check(pc.ammo > 0, "the flare pistol pickup gives flares (%d)" % pc.ammo)
+	player.teleport(Vector3(0, 0.05, TrailheadBuilder.RANGE_Z - 0.5))
+	player.velocity = Vector3.ZERO
+	for i in 5:
+		if (inv.slots(3)[i] as Dictionary).get("id", &"") == &"flare_pistol":
+			inv.select_slot(i)
+	pc.set_aiming(true, true)
+	var cam_rig: CameraRig = _gs.get_node("CameraRig")
+	await _frames(240)  # the camera eases over from where you were
+	for i in 8:
+		await _frames(6)
+		var ray: Array = pc._crosshair_ray()
+		var fwd: Vector3 = ray[1]
+		var to := (Combat.body_pos(dummy.climber) - (ray[0] as Vector3)).normalized()
+		cam_rig.yaw += wrapf(atan2(-to.x, -to.z) - atan2(-fwd.x, -fwd.z), -PI, PI)
+		cam_rig.pitch = clampf(cam_rig.pitch + asin(to.y) - asin(fwd.y), cam_rig.min_pitch, cam_rig.max_pitch)
 	_check(pc.fire_gun(), "the flare pistol hits the dummy")
+	pc.set_aiming(false, true)
 	await _until(func() -> bool: return _gs.step >= steps["PACK"], 60)
 	_check(_gs.step == steps["PACK"], "flare hit moves on to the pack")
 

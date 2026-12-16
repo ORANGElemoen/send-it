@@ -174,7 +174,7 @@ extends Resource
 @export_range(0, 600, 5) var flare_respawn_sec: float = 120.0
 
 @export_group("Rival")
-## Rivals copy these two when the game starts, so press R after changing them.
+## Rivals copy these two when the game starts, so press / after changing them.
 @export_range(0.2, 4, 0.05) var rival_climb_speed: float = 0.9
 @export_range(0, 20, 0.5) var rival_drain_per_sec: float = 3.0
 ## A rival notices you this close to its wall, and leaves when you're twice as far.

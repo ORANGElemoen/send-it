@@ -7,9 +7,9 @@ var climber: Climber
 var player: Player
 
 const CLIMB_HINT := "WASD climb  ·  Space + direction leap\nS + Space jump off  ·  C let go  ·  F throw rock\n" \
-	+ "Coloured holds save grip, bare rock burns it\nR new run  ·  B back to camp  ·  Esc menu"
+	+ "Coloured holds save grip, bare rock burns it\n/ new run  ·  B back to camp  ·  Esc menu"
 const GROUND_HINT := "WASD move  ·  Shift sprint  ·  Ctrl walk\nC crouch  ·  Space jump  ·  1-5 hotbar  ·  Left click use\n" \
-	+ "Run or jump at a wall to climb  ·  I inventory\nR new run  ·  B back to camp  ·  Esc menu"
+	+ "Run or jump at a wall to climb  ·  I inventory\n/ new run  ·  B back to camp  ·  Esc menu"
 
 var _grip_meter: GripMeter
 var _stats: Label
@@ -139,7 +139,7 @@ func flash(text: String, color: Color = Color.WHITE) -> void:
 
 func show_win(time_s: float, best_s: float, new_best: bool, weight: float, value: int) -> void:
 	_win_title.text = "EXTRACTED!"
-	_win_label.text = "Time  %s%s\nBest  %s\nLoot  %s   %.1f kg\n\nB  ride the van back to Base Camp\nR  new run, or just keep exploring" % [
+	_win_label.text = "Time  %s%s\nBest  %s\nLoot  %s   %.1f kg\n\nB  ride the van back to Base Camp\n/  new run, or just keep exploring" % [
 		_fmt_time(time_s), "   NEW BEST" if new_best else "", "--" if best_s <= 0.0 else _fmt_time(best_s),
 		Wallet.format(value), weight]
 	_win_panel.visible = true

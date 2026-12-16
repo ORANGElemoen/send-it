@@ -109,7 +109,7 @@ func _build_down_panel() -> void:
 	_down_label.add_theme_color_override("font_color", UiStyle.CREAM)
 	box.add_child(_down_label)
 	var keys := Label.new()
-	keys.text = "R  try again        I  repack        B  Base Camp"
+	keys.text = "/  try again        I  repack        B  Base Camp"
 	keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	keys.add_theme_font_size_override("font_size", 15)
 	keys.add_theme_color_override("font_color", UiStyle.MUTED)
