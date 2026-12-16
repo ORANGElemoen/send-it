@@ -1,5 +1,10 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: real ground texture for the open world (art pass 1)
+- The open-world ground was one blurry rock texture tinted flat orange. New `assets/terrain/terrain.gdshader` blends the CC0 red earth texture and normal map (flat ground, two scales so the tiling hides) with the desert rock texture (steep slopes), both in world space. Vertex colours from `WorldTerrain._ground_color` now only tint it (`tint_strength`).
+- Moved `arid_red_earth` from `assets_incoming/` to `assets/terrain/`. Shader knobs: `brightness`, `ground_warmth`, `tint_strength`.
+- New `tools/art_shots.gd` takes screenshots at the start and each stage (needs a display, see the header).
+
 ## 16 Dec 2026: loading screens between scenes
 - New autoload `Loading` (`scripts/ui/loading_screen.gd`, class `LoadingScreen`). `LoadingScreen.go_to(get_tree(), path)` loads the next scene on a background thread (`ResourceLoader.load_threaded_request`) behind artwork, the VERTEX logo, a progress bar and a rotating tip. It stays up at least `loading_min_seconds` (new "Loading screen" tuning group, 1.6 s) so the tip can be read, then fades out once the new scene has built.
 - Used for menu Start, the van to the canyon (Orange's `Loading Screen_Basecamp_to_World.png`), B in the canyon (the extraction picture `Loading Screen_Extraction.png` after a successful extraction, a random one if you leave early), tutorial to Base Camp, pause-menu ride back and Replay Tutorial. Tent doors use a short hop (0.4 s).

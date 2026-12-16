@@ -47,3 +47,5 @@ The Fantasy Props and Medieval Village rows above also cover the extra models in
 |---|---|
 | Cloudy Skyboxes, `Panorama_Sky_03` (Screaming Brain Studios, CC0) | Sky in `canyon.gd` (`assets/sky/cloudy_skyboxes/`) |
 | 75 CC0 breaking / falling / hit sfx, rock clips only (rubberduck, CC0) and Moving Boulder (themightyglider, CC0) | Ambient rockfall and loose-hold break sounds (`assets/third_party/oga_rock_sounds/`) |
+
+- Arid ground textures, red_earth_01 (pansapiens, CC0): `assets/terrain/arid_red_earth/`, open-world ground. https://opengameart.org/content/arid-ground-textures
