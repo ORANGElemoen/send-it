@@ -16,7 +16,8 @@ signal learned(id: StringName)
 const DEFAULT_SAVE := "user://learning.cfg"
 
 var tuning: Tuning = preload("res://tuning/tuning.tres")
-var save_path := DEFAULT_SAVE
+const SavePaths := preload("res://scripts/save_paths.gd")
+var save_path := SavePaths.resolve(DEFAULT_SAVE)
 var owns_tent := false
 ## Learned tree ids (LearnTree.NODES keys).
 var _learned: Dictionary[StringName, bool] = {}

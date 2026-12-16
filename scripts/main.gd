@@ -2,7 +2,9 @@ extends Node3D
 ## 3D test wall. Wires the player to the HUD and effects, handles the mouse,
 ## and keeps the run timer and best time.
 
+const SavePaths := preload("res://scripts/save_paths.gd")
 const RECORDS_PATH := "user://records.cfg"
+static var records_path := SavePaths.resolve(RECORDS_PATH)
 const BASE_CAMP_SCENE := "res://scenes/base_camp.tscn"
 ## V grade of the start wall, and of the map's easy, medium and hard faces,
 ## for Base Camp's quests.
@@ -290,13 +292,13 @@ func _chalk_puff(pos: Vector3, amount: int) -> void:
 
 func _load_best() -> float:
 	var cfg := ConfigFile.new()
-	if cfg.load(RECORDS_PATH) != OK:
+	if cfg.load(records_path) != OK:
 		return 0.0
 	return float(cfg.get_value("extraction", "best_time", 0.0))
 
 
 func _save_best(t: float) -> void:
 	var cfg := ConfigFile.new()
-	cfg.load(RECORDS_PATH)
+	cfg.load(records_path)
 	cfg.set_value("extraction", "best_time", t)
-	cfg.save(RECORDS_PATH)
+	cfg.save(records_path)

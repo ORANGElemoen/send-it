@@ -16,7 +16,8 @@ const MARKER_COLORS: Array[Color] = [Color("2ec4b6"), Color("f2c14e"), Color("ff
 ## How close (metres, past a place's own radius) counts as having visited it.
 const VISIT_MARGIN := 12.0
 
-var path := "user://map.cfg"
+const SavePaths := preload("res://scripts/save_paths.gd")
+var path := SavePaths.resolve("user://map.cfg")
 var visited: Dictionary[String, bool] = {}
 ## Each marker: {"pos": Vector3, "color": int (index into MARKER_COLORS)}.
 var markers: Array[Dictionary] = []
