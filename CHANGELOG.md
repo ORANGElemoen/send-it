@@ -1,5 +1,8 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: real models for lost-gear spots (art pass 7)
+- The red blocky pack, the tarp-and-fire-ring bivvy and the stove in `LostGear` are now Kenney Nature Kit models (tents, stone fire ring, log, fire pit, pot, log stack, stone cairn) plus the Saraskau backpack. Orange picked these from screenshots. Drone, rope and crash pad are still primitives. New tools: `tools/lost_gear_sheet.gd`, `tools/model_sheet.gd` for approval screenshots.
+
 ## 16 Dec 2026: remove the mint-green cacti
 - Orange: the Kenney cacti looked bad. Removed from `Forest.DESERT` and deleted from `assets/nature/kenney_nature_kit/`. Dry plants, logs and stumps stay.
 
