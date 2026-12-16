@@ -79,7 +79,8 @@ void fragment() {
 """
 
 ## Tests point this somewhere else so they never touch the real file.
-var save_path := PATH
+const SavePaths := preload("res://scripts/save_paths.gd")
+var save_path := SavePaths.resolve(PATH)
 
 var brightness := 1.0
 var fullscreen := false

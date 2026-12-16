@@ -27,6 +27,8 @@ extends Node
 signal volume_changed(bus: StringName, value: float)
 
 const CONFIG_PATH := "user://audio.cfg"
+const SavePaths := preload("res://scripts/save_paths.gd")
+var config_path := SavePaths.resolve(CONFIG_PATH)
 const BUSES: Array[StringName] = [&"Music", &"SFX", &"Ambience"]
 const DEFAULT_VOLUME := {&"Master": 1.0, &"Music": 0.7, &"SFX": 1.0, &"Ambience": 0.6}
 ## Shortest time a soundtrack plays before another may replace it (seconds).
@@ -150,7 +152,7 @@ func get_volume(bus: StringName) -> float:
 
 func _load_volumes() -> void:
 	var cfg := ConfigFile.new()
-	cfg.load(CONFIG_PATH)
+	cfg.load(config_path)
 	for bus: StringName in DEFAULT_VOLUME:
 		var v := float(cfg.get_value("volume", String(bus), DEFAULT_VOLUME[bus]))
 		set_volume(bus, v)
@@ -160,7 +162,7 @@ func _save_volumes() -> void:
 	var cfg := ConfigFile.new()
 	for bus: StringName in DEFAULT_VOLUME:
 		cfg.set_value("volume", String(bus), get_volume(bus))
-	cfg.save(CONFIG_PATH)
+	cfg.save(config_path)
 
 
 # --- Loading -----------------------------------------------------------------
