@@ -25,13 +25,13 @@ Tests: all 11 passed headless at the audit head except tutorial_test; after PRs 
 | Death: pack loss | COMPLETE | |
 | Death: lootable bag | NOT IMPLEMENTED | |
 | Respawn / restart | PARTIAL | restart moved to `/` (PR 26); R now reload; death retry still empty-handed |
-| Debug panel | PARTIAL | F1, backtick or Tab (PR 26); only exists in the canyon scene; not gated for release |
+| Debug panel | PARTIAL | F1, backtick or Tab (PR 26); only exists in the canyon scene; saving to res:// is blocked outside the editor; panel itself still opens in builds |
 | Save and load | PARTIAL | works, not corruption-safe |
 | Pause, settings, key rebinding | COMPLETE | |
 | World map | COMPLETE | |
 | Audio | PARTIAL | WAV import fixed; 5 sounds unwired; licence of library unrecorded |
 | Menu and loading artwork | PARTIAL | one loading image, used for the menu |
-| Windows export | NOT IMPLEMENTED | |
+| Windows export | PARTIAL | `export_presets.cfg` added (single embedded-pack x86_64 exe, 222 MB). Packed build loads every scene headless with no errors. NOT yet launched on Windows; see CHANGELOG |
 | Multiplayer | NOT IMPLEMENTED (deferred by plan) | |
 
 ## Prototype acceptance checklist (master plan section 13)

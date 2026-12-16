@@ -137,6 +137,9 @@ func _slider_row(t: Tuning, pname: String, hint: String) -> Control:
 
 
 func _save() -> void:
+	if not OS.has_feature("editor"):
+		_readout.text = "Saving only works when run from the Godot editor (res:// is read-only in a built game)."
+		return
 	var err := ResourceSaver.save(climber.tuning, TUNING_PATH)
 	_readout.text = "Saved to %s" % TUNING_PATH if err == OK else "Save failed (%d)" % err
 
