@@ -3,6 +3,10 @@
 ## 16 Dec 2026: piton rest (fix from Orange's playtest)
 - Orange: after placing a piton "it keeps pulling me back". Cause: a catch left 35 grip, climbing on drained it in about 3 m, and the next slip was caught by the same piton again, so you could loop below it with no way to recover. Now hanging still within reach of a piton gives grip back (`piton_rest_per_sec` 4), and the catch message says so. Test: `tests/piton_test.gd` (rest, and climbing past a piton).
 
+## 16 Dec 2026: trader window redone, wild prices above Base Camp
+- The trader window (Orange's feedback: it filled the screen and couldn't scroll) is now a titled panel, "WREN · Curio hunter": your pack on the left, a "for sale" table on the right. Drag or click a stack across (right click for one), the tile shows its price, the footer shows the total and what Base Camp would pay, then Sell. Also Clear table, Sell everything and Tuck Bolts in pouch. Grids scroll.
+- Traders now pay **more** than Base Camp (`trader_pay_rate` 1.15, +5/10/15% up the mountain, +20% for what they collect) instead of less. The risk is unchanged: the cash is Loose Bolts in the pack.
+
 ## 16 Dec 2026: the climbing watch HUD
 - The top-right route card is now the **climbing watch** (`scripts/ui/climb_watch.gd`, `ClimbWatch`, drawn by `Hud`): altitude, run time, best time, a GPS bearing, a time-of-day slot (sun or moon icon and clock), the headlamp (icon, charge bar, light left, spare batteries) and a counter row for flares, chalk, medkits and pitons (only what you carry). Add gadgets by adding a line to `ClimbWatch.COUNTERS`.
 - The day-night cycle hooks in by setting `ClimbWatch.clock_hours` (0..24); -1 hides the slot.
