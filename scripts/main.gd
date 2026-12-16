@@ -89,8 +89,28 @@ func _process(delta: float) -> void:
 	if running and not finished:
 		run_time += delta
 	hud.update_stats(height_m(), run_time, best_time)
+	_rescue_from_void(delta)
 	if player.is_on_floor() and not player.climbing and player.global_position.y > 5.0:
 		_check_top()
+
+
+## Safety net: if the player ever drops far below the world, put them back on the last
+## solid ground they stood on instead of falling forever.
+const VOID_Y := -60.0
+var _safe_pos := Vector3.ZERO
+var _safe_timer := 0.0
+var _have_safe := false
+
+
+func _rescue_from_void(delta: float) -> void:
+	_safe_timer -= delta
+	if player.is_on_floor() and player.global_position.y > -5.0 and _safe_timer <= 0.0:
+		_safe_pos = player.global_position
+		_safe_timer = 0.5
+		_have_safe = true
+	elif player.global_position.y < VOID_Y:
+		player.teleport(_safe_pos + Vector3.UP * 1.0 if _have_safe else Vector3(0, 1.0, 5.0))
+		hud.flash("Caught you. Back on solid ground", Color("9fe0a0"))
 
 
 func _world_parts_building() -> bool:

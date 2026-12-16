@@ -249,6 +249,9 @@ func build(yielding: bool = false) -> void:
 	await _step(yielding, 0.95, "Camp gear and traders")
 	_built = true
 	var ground := get_node_or_null(ground_path) as Node3D
+	if yielding and ground != null:
+		# Keep the old floor under the player until the new ground is really solid.
+		await _wait_for_solid_ground(ground)
 	if ground != null:
 		ground.visible = false  # the terrain is the floor now
 		ground.position.y = -300.0  # and its endless plane mustn't cap the caves' dark pitches
@@ -257,6 +260,27 @@ func build(yielding: bool = false) -> void:
 	if yielding:
 		progress.emit(1.0, "Ready")
 	built.emit()
+
+
+## Waits (up to ~2 s) until a ray down at the player hits the terrain, not the old floor.
+func _wait_for_solid_ground(ground: Node3D) -> void:
+	var skip: Array[RID] = []
+	for n in ground.find_children("*", "CollisionObject3D", true, false):
+		skip.append((n as CollisionObject3D).get_rid())
+	if ground is CollisionObject3D:
+		skip.append((ground as CollisionObject3D).get_rid())
+	var at := Vector3(-1.5, 0.0, 5.0)
+	var player := get_parent().get_node_or_null(^"Player") as Node3D if get_parent() != null else null
+	if player != null:
+		at = player.global_position
+	for i in 240:
+		var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 40, 0), at + Vector3(0, -40, 0))
+		q.collision_mask = 1
+		q.exclude = skip
+		if not get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+			return
+		await get_tree().physics_frame
+	push_warning("WorldTerrain: ground collision not found at the start, hiding the old floor anyway")
 
 
 func _setup_noise() -> void:

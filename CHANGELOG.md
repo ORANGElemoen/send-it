@@ -166,3 +166,4 @@ Earlier history is in git (`git log`) and in the PR list of ORANGElemoen/send-it
 - Forest is built in slices behind the loading screen too: longest build slice 930 ms to about 320 ms here. The first frame (instantiating the scene, Canyon and MapStages _ready, about 1.4 s here) is still one block.
 - Start wall (Canyon) and map stages also build a frame at a time behind the loading screen (first-frame block 1.4 s to 0.8 s here); the loading screen waits for main.gd to finish wiring.
 - Tests can no longer touch real saves: SavePaths.resolve gives headless runs user://test_* copies of every save file (profile, settings, audio, map, records, learning, progress).
+- Falling through the floor after the van trip (Orange, 16 Dec): not reproduced here. Hardening: the old floor stays until a ray proves the terrain collision is live; main.gd rescues a player who drops below y -60 to the last solid ground; two-trip no-falling test in loading_test.
