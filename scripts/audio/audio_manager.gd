@@ -32,6 +32,10 @@ const DEFAULT_VOLUME := {&"Master": 1.0, &"Music": 0.7, &"SFX": 1.0, &"Ambience"
 ## Shortest time a soundtrack plays before another may replace it (seconds).
 const MIN_HOLD := 8.0
 const FADE := 1.6
+## Fade used when nothing was playing yet, so the first track is heard at once.
+const FIRST_FADE := 0.4
+## Seconds skipped at the start of a track (and on each loop): the menu theme opens near silent.
+const MUSIC_START := {&"menu": 1.2}
 const POOL := 10
 const STEP_WALK_M := 2.0
 const STEP_RUN_M := 2.7
@@ -323,15 +327,19 @@ func play_music(id: StringName) -> void:
 	if s == null:
 		return
 	_loop(s)
+	var from := float(MUSIC_START.get(id, 0.0))
+	if s is AudioStreamMP3:
+		(s as AudioStreamMP3).loop_offset = from
 	if id == &"elimination" and s is AudioStreamMP3:
 		(s as AudioStreamMP3).loop = false
 	var incoming := _music_b if _music_front == _music_a else _music_a
 	var outgoing := _music_front
 	incoming.stream = s
 	incoming.volume_db = -60.0
-	incoming.play()
+	incoming.play(from)
+	var fade := FADE if outgoing != null and outgoing.playing else FIRST_FADE
 	var tw := create_tween().set_parallel(true)
-	tw.tween_property(incoming, "volume_db", 0.0, FADE)
+	tw.tween_property(incoming, "volume_db", 0.0, fade)
 	if outgoing != null and outgoing.playing:
 		tw.tween_property(outgoing, "volume_db", -60.0, FADE)
 		tw.chain().tween_callback(outgoing.stop)
