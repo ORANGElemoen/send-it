@@ -30,6 +30,8 @@ func _build_stage() -> void:
 	# Rest ledges a third and two thirds of the way up.
 	for y: float in [5.5, 11.5]:
 		MapKit.block(self, Vector3(2.4, 0.3, 0.7), Vector3(face.route_x(y), y - 0.15, 0.35), 0.0, TINTS[1])
+		# A lantern on each ledge: a light to climb toward at night.
+		NightLight.lantern(self, Vector3(face.route_x(y) + 0.9, y, 0.35), 1.8, 8.0)
 
 	# Ramp at the back up to the shoulder.
 	var base := TIERS[0]

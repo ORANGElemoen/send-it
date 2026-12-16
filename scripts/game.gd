@@ -33,12 +33,14 @@ func _enter_tree() -> void:
 	_keys("throw_rock", [KEY_F, KEY_G])
 	_keys("reload", [KEY_R])  # restart moved to / so R can reload
 	_keys("axe_swing", [KEY_V])
+	_keys("holster", [KEY_Z])  # put everything away: empty hands
 	# Inventory and quick-use (scripts/systems/).
 	_keys("inventory", [KEY_I])
 	_keys("world_map", [KEY_M])
 	_keys("quick_chalk", [KEY_Q])
 	_keys("quick_heal", [KEY_H])
 	_keys("headlamp", [KEY_L])
+	_keys("time_skip", [KEY_T])  # test: jump the clock forward 3 hours
 	# Hotbar: 1-5 pick a belt slot, the mouse wheel cycles weapons and tools.
 	for i in 5:
 		_keys(StringName("hotbar_%d" % (i + 1)), [KEY_1 + i])

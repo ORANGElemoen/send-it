@@ -53,8 +53,21 @@ const PEBBLES: Array[String] = ["Pebble_Round_1", "Pebble_Round_2", "Pebble_Roun
 const ROCK := [Color("d9844a"), Color("cf6f45"), Color("e8946a"), Color("c25b3c"), Color("e5a07a")]
 
 
+## True while the start wall and its rocks wait to be built (only behind a loading screen).
+var building := false
+signal built
+
+
 func _ready() -> void:
-	_build()
+	var loading := get_node_or_null(^"/root/Loading")
+	if loading != null and bool(loading.get("active")) and not Engine.is_editor_hint():
+		building = true
+		await get_tree().process_frame
+		_build()
+		building = false
+		built.emit()
+	else:
+		_build()
 
 
 func _build() -> void:
@@ -211,7 +224,15 @@ func _environment() -> void:
 	# Falls back to the procedural sky if the image is missing.
 	var sky := Sky.new()
 	var pano := load(SKY_PANORAMA) as Texture2D
-	if pano != null:
+	var night_sky: ShaderMaterial = null
+	if pano != null and not Engine.is_editor_hint():
+		# Day-night sky: the same panorama by day, stars and a moon at night.
+		night_sky = ShaderMaterial.new()
+		night_sky.shader = load("res://scripts/daynight/night_sky.gdshader")
+		night_sky.set_shader_parameter(&"pano", pano)
+		sky.sky_material = night_sky
+		sky.radiance_size = Sky.RADIANCE_SIZE_64  # ambient light only needs a blurry copy
+	elif pano != null:
 		var pano_mat := PanoramaSkyMaterial.new()
 		pano_mat.panorama = pano
 		pano_mat.energy_multiplier = 0.9
@@ -245,6 +266,13 @@ func _environment() -> void:
 	sun.directional_shadow_max_distance = 60.0  # shadows only close up: far ones cost a lot and nobody sees them
 	sun.rotation_degrees = Vector3(-35, 55, 0)
 	add_child(sun)
+	if night_sky != null:
+		var cycle := DayNight.new()
+		cycle.name = "DayNight"
+		cycle.env = env
+		cycle.sun = sun
+		cycle.sky_material = night_sky
+		add_child(cycle)
 
 
 ## Places a MegaKit model. collide: "hull" (follows the model's shape,

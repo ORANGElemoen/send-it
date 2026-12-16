@@ -34,6 +34,8 @@ func _build_stage() -> void:
 	# Small rest ledges on the way up: stand on them to get your grip back.
 	for y: float in [8.0, 16.0, 24.0]:
 		MapKit.block(self, Vector3(2.6, 0.3, 0.7), Vector3(face.route_x(y), y - 0.15, 0.35), 0.0, Color("c25b3c"))
+		# A lantern on each ledge: a light to climb toward at night.
+		NightLight.lantern(self, Vector3(face.route_x(y) + 0.9, y, 0.35), 1.8, 8.0)
 
 	# Summit: a wide cap with a landing pad.
 	MapKit.block(self, Vector3(8.0, 0.6, 8.0), Vector3(0, top_y + 0.3, -3.5), 0.0, Color("f5b98a"))

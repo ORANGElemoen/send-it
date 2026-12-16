@@ -15,6 +15,10 @@ var _sun: DirectionalLight3D
 var _base := {}
 
 
+func _ready() -> void:
+	add_to_group(&"underground_fx")
+
+
 func is_underground(pos: Vector3) -> bool:
 	if stages == null:
 		return false
@@ -27,10 +31,13 @@ func is_underground(pos: Vector3) -> bool:
 func _process(delta: float) -> void:
 	if player == null:
 		return
-	if _env == null and not _find_lights():
-		return
 	var target := 1.0 if is_underground(player.global_position) else 0.0
 	dark = move_toward(dark, target, delta * 1.2)
+	# With a day-night cycle running, it dims the light itself (it asks us for `dark`).
+	if get_tree().get_first_node_in_group(&"day_night") != null:
+		return
+	if _env == null and not _find_lights():
+		return
 	var k := lerpf(1.0, tuning.underground_light, dark)
 	_env.ambient_light_energy = _base.ambient * k
 	_env.background_energy_multiplier = _base.background * k

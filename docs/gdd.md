@@ -43,7 +43,7 @@ and the limbs place themselves. (The old four-limb version is in git at `f39dd07
   they want to be (`hold_magnet`), or smear on bare rock.
 - **Leap:** Space plus a direction, up to `leap_distance`, aimed at a hold if there is one that
   way (it glows). Costs `leap_cost` grip. S + Space springs off backwards.
-- **Pitons [Built 16 Dec, borrowed from Jusant and PEAK]:** X while climbing hammers a piton in at your hands (costs `piton_grip_cost` 12 grip and one Pitons item, 60 Bolts at Juniper's, no learning needed). When your grip hits zero, the highest piton below you (within `piton_max_fall` 14 m and `piton_max_side` 6 m) catches you instead: you hang there with `piton_catch_grip` 35. Further than 14 m and it rips out. Letting go yourself (C) is never caught. X next to one of your own pitons (`piton_reach` 1.3 m) pulls it back out for 4 grip and gives you the item, so the limited stack can be reused. Hammering and the catch have sounds.
+- **Pitons [Built 16 Dec, borrowed from Jusant and PEAK]:** X while climbing hammers a piton in at your hands (costs `piton_grip_cost` 12 grip and one Pitons item, 60 Bolts at Juniper's, no learning needed). When your grip hits zero, the highest piton below you (within `piton_max_fall` 14 m and `piton_max_side` 6 m) catches you instead: you hang there with `piton_catch_grip` 35. Hang still within `piton_reach` of a piton and you get grip back at `piton_rest_per_sec` (4), so you can rest and climb on; a piton never stops you climbing past it. Further than 14 m and it rips out. Letting go yourself (C) is never caught. X next to one of your own pitons (`piton_reach` 1.3 m) pulls it back out for 4 grip and gives you the item, so the limited stack can be reused. Hammering and the catch have sounds.
 - **Let go:** C. Steering at a wall while falling catches it, for grip (`catch_cost`).
 - **Pull up:** onto ledges and over the top, from the wall or from a jump on the ground.
 - **Grip:** one shared meter. Moving drains `climb_drain_per_sec` x hold multiplier x weight
@@ -103,7 +103,7 @@ Bolts") in the pack until you extract, so it can be lost; put it in the pouch to
   **Hold to use** (Orange, 16 Dec): tapping Q, H or a belt number on a consumable only hints; hold it and a bar fills in the middle of the screen (chalk 0.5 s, food 1.2 s, bandage 2 s, first aid 4 s, tuning group Inventory); letting go cancels and keeps the item.
 - Inventory screen (Orange, 16 Dec): **left-click** an item for a menu (Use, To belt / pouch / pack / stash, Split, Drop); Split asks how many with a slider and puts that many in another container, a new stack, or on the ground. **Right-click** sends the stack where it belongs after a short load bar (stash and pack swap; weapons and tools go to the belt). Dragging still works, and it is free placement: drop on an empty slot to put an item exactly there, on another item to swap places, on the same item to merge. Nothing auto-compacts.
 - 5-slot belt = hotbar at the bottom (keys 1-5, mouse wheel): ice axe, rocks, flare pistol,
-  chalk, bandage to start. HUD: compass at the top, health and stamina bottom-right, grip ring
+  chalk, bandage to start. HUD: compass at the top, a climbing watch at the top right (altitude, time, GPS bearing, day/night, headlamp, flare/chalk/medkit/piton counters), health and stamina bottom-right, grip ring
   on the right edge. Details in `docs/systems.md`.
 - Test wall has a "Cash tin" (150 Bolts) low on the left.
 
@@ -248,6 +248,7 @@ Stylized soft-shaded 3D (not realistic, not strictly low-poly). Sandstone orange
 peach, dusty pink; pastel blue, lavender and pale pink skies; vivid orange accents for gear, UI
 and route markers; golden-hour light. Compact stylized climbers with colourful backpacks.
 - [Built] Placeholder primitives in that palette; distant mesas; warm sky and haze.
+- [Built] Day-night cycle (16 Dec): 20 real minutes per day, starts at 9:00. Dusk brings a moon, stars, fog, lit camp lanterns and rest-ledge lamps, rival headlamps and fireflies near the ground. [Suggestion] later: let night be the soft raid timer, make rivals slower or more cautious in the dark.
 - [Built] Climber look: the UAL mannequin is dressed in code (helmet, goggles, pack with rope
   coil, harness, chalk bag) with three colour directions; Orange chose A "Canyon Scout" (teal, orange gear) for the
   player, B and C are kept as rival colours. F3 cycles them. Details and reasoning
@@ -287,3 +288,4 @@ solo vs squads. Claude's leanings are noted as [Suggestion] above where relevant
 - New in Juniper's book: **Anchor Point** (3 pitons, reward 120 Bolts and 2 pitons), **Saved by the Peg** (let a piton catch you, 200 Bolts and 3 pitons), **Go Back for It** (recover your death bag, 100 Bolts and 2 energy bars). Old Mags: **Race Day** (beat the tower rival, 300 Bolts and 3 chalk). All open after First Send (Saved by the Peg after Anchor Point). The tracker shows counts like (1/3).
 
 - [Built] Rivals can be killed (guns, or the ground and a fall); they leave a backpack you loot with E, and return later.
+- [Built] Z holsters everything. Climbing is easiest with the ice axe, normal empty-handed, and hardest with a gun in hand.

@@ -57,6 +57,10 @@ extends Resource
 ## Grip regained per second while standing.
 @export_range(0, 150, 1) var ledge_recover_per_sec: float = 25.0
 ## Extra load per kg carried: 0.04 means 10 kg is 40% more drain.
+## Grip drain on the wall with the ice axe in hand (below 1 = easier than empty hands).
+@export_range(0.5, 1.5, 0.05) var axe_hand_drain_mult: float = 0.85
+## Grip drain on the wall with a gun in hand (climb with empty hands or the axe!).
+@export_range(1, 3, 0.05) var gun_hand_drain_mult: float = 1.6
 @export_range(0, 0.15, 0.005) var weight_drain_per_kg: float = 0.04
 ## Below this share of grip the hands shake and the meter turns red.
 @export_range(0, 0.6, 0.01) var pump_warning: float = 0.3
@@ -87,6 +91,9 @@ extends Resource
 ## below you (metres); further and the piton rips out. Grip you have after the catch.
 @export_range(2, 40, 0.5) var piton_max_fall: float = 14.0
 @export_range(0, 100, 1) var piton_catch_grip: float = 35.0
+## Hanging still within piton_reach of one of your pitons gives back this much grip a
+## second, so you can rest on it and climb on instead of being caught again and again.
+@export_range(0, 30, 0.5) var piton_rest_per_sec: float = 4.0
 ## X next to one of your pitons (this close, metres) pulls it back out.
 @export_range(0.3, 3, 0.1) var piton_reach: float = 1.3
 ## Pitons only catch you within this sideways distance (metres).
@@ -297,6 +304,28 @@ extends Resource
 ## How dark it gets underground: 0 pitch black, 1 as bright as outside.
 @export_range(0, 1, 0.01) var underground_light: float = 0.02
 
+@export_group("Day and night")
+## Turns the day-night cycle on. Off keeps the clock where it is.
+@export var day_cycle_enabled: bool = true
+## Real minutes for one whole day (a raid is about 15-20).
+@export_range(2, 60, 0.5) var day_length_minutes: float = 20.0
+## The hour a new game starts at: 6 sunrise, 12 noon, 18 sunset, 0 midnight.
+@export_range(0, 24, 0.5) var start_hour: float = 9.0
+## How bright the moon's light is.
+@export_range(0, 1, 0.01) var moonlight: float = 0.22
+## Ambient light at night (the daylight value is the canyon's own).
+@export_range(0, 1, 0.01) var night_ambient: float = 0.3
+## How much thicker the fog is at night.
+@export_range(1, 4, 0.1) var night_fog_boost: float = 1.5
+@export_range(0, 2, 0.05) var star_brightness: float = 1.0
+## Shows a plain time label under the stats panel. Off: the climbing watch shows the time
+## (DayNight.clock_text(), DayNight.period_name(), DayNight.night_amount(DayNight.hour)).
+@export var show_clock: bool = false
+## Fireflies: how many drift around you at night (0 turns them off).
+@export_range(0, 200, 1) var firefly_count: int = 90
+## How many of them really light up the ground around them.
+@export_range(0, 12, 1) var firefly_lights: int = 4
+
 @export_group("Inventory")
 @export_range(1, 40, 1) var pack_slots: int = 12
 ## Secure pouch: one small item per slot, never lost.
@@ -315,9 +344,10 @@ extends Resource
 @export_range(0.1, 12, 0.1) var use_time_first_aid: float = 4.0
 
 @export_group("Roaming traders")
-## What a trader out on the map pays for your things, as a share of their value
-## (Base Camp pays all of it). Each trader adds or takes away a bit of this.
-@export_range(0.1, 1.0, 0.05) var trader_pay_rate: float = 0.6
+## What a trader out on the map pays for your things, as a share of what Base
+## Camp pays (1.0 = the same). Above 1: the reward for selling in the wild, where
+## the cash is in your pack and can be lost. Each trader adds a bit to this.
+@export_range(0.5, 2.0, 0.05) var trader_pay_rate: float = 1.15
 ## Extra share a trader pays for the kind of thing they collect.
 @export_range(0.0, 0.5, 0.05) var trader_specialty_bonus: float = 0.2
 ## How close you stand to talk to a trader, in metres.

@@ -168,11 +168,20 @@ class HudView extends Control:
 	const MARKER_GAP := 22.0
 	var _markers: Array[Dictionary] = []
 	var _marker_scan := 0.0
+	## The hotbar item name shows for NAME_SECONDS after you pick a slot (or the
+	## item in it changes), then fades; hovering a slot with the mouse shows it too.
+	const NAME_SECONDS := 2.5
+	const NAME_FADE := 0.6
+	var _name_t := 0.0
+	var _seen_slot := -1
+	var _seen_item: StringName = &""
+	var _hover := -1
 	var _quest_marks: Array[Dictionary] = []
 	@onready var _quests: Node = get_node_or_null(^"/root/Quests")
 
 	func _process(delta: float) -> void:
 		_t += delta
+		_track_selection(delta)
 		hurt_time += delta
 		# The white "recent damage" trail catches up after a moment.
 		var hp := Vitals.health_ratio()
@@ -407,8 +416,7 @@ class HudView extends Control:
 		var s := 64.0
 		var gap := 8.0
 		var n := Inventory.BELT_SLOTS
-		var w := n * (s + gap) - gap + 20.0
-		var r := Rect2((size.x - w) * 0.5, size.y - VitalsHud.MARGIN - s - 20, w, s + 20)
+		var r := _hotbar_rect()
 		draw_style_box(UiStyle.panel(), r)
 		var belt := Inventory.slots(Inventory.BELT)
 		var pc: Node = null
@@ -417,14 +425,41 @@ class HudView extends Control:
 		for i in n:
 			var sr := Rect2(r.position.x + 10 + i * (s + gap), r.position.y + 10, s, s)
 			_slot(sr, i, belt[i], pc)
-		# Name and how to use what's in hand, just above the bar.
-		var held: Dictionary = belt[Inventory.selected]
-		if not held.is_empty():
+		# Name and how to use the item you just picked (or hover), above the bar, then it fades.
+		var shown := _hover if _hover >= 0 else Inventory.selected
+		var alpha := 1.0 if _hover >= 0 else clampf(_name_t / NAME_FADE, 0.0, 1.0)
+		var held: Dictionary = belt[shown] if shown >= 0 else {}
+		if not held.is_empty() and alpha > 0.0:
 			var info := ItemDB.info(held.id)
 			var line := ItemDB.display_name(held.id)
 			if info.has("hint"):
 				line += "  ·  " + str(info.hint)
-			UiStyle.text(self, Vector2(r.position.x, r.position.y - 10), line, 14, UiStyle.CREAM, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+			UiStyle.text(self, Vector2(r.position.x, r.position.y - 10), line, 14, Color(UiStyle.CREAM, alpha),
+				HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+
+	func _hotbar_rect() -> Rect2:
+		var s := 64.0
+		var gap := 8.0
+		var n := Inventory.BELT_SLOTS
+		var w := n * (s + gap) - gap + 20.0
+		return Rect2((size.x - w) * 0.5, size.y - VitalsHud.MARGIN - s - 20, w, s + 20)
+
+	## Restarts the name timer when the slot or its item changes; finds the hovered slot.
+	func _track_selection(delta: float) -> void:
+		var belt := Inventory.slots(Inventory.BELT)
+		var id: StringName = belt[Inventory.selected].get("id", &"") if Inventory.selected >= 0 else &""
+		if Inventory.selected != _seen_slot or id != _seen_item:
+			_seen_slot = Inventory.selected
+			_seen_item = id
+			_name_t = NAME_SECONDS
+		_name_t = maxf(_name_t - delta, 0.0)
+		_hover = -1
+		if Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+			var r := _hotbar_rect()
+			var m := get_local_mouse_position()
+			for i in Inventory.BELT_SLOTS:
+				if Rect2(r.position.x + 10 + i * 72.0, r.position.y + 10, 64.0, 64.0).has_point(m):
+					_hover = i
 
 	func _slot(r: Rect2, i: int, d: Dictionary, pc: Node) -> void:
 		var active := i == Inventory.selected

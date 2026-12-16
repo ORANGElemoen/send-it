@@ -105,6 +105,13 @@ func _run() -> void:
 	_check(_thrown_rocks() == thrown and not _pc.wielder.is_swinging(), "left click with empty hands does nothing (no rock throw)")
 	inv.select_slot(0)
 	_check(_pc.equipped == &"climbing_axe" and _pc.wielder.axe.visible, "belt slot 1 puts the axe in your hand (%s)" % _pc.equipped)
+	_check(_c.hand_drain_mult < 1.0, "the ice axe in hand makes climbing easier (%.2f)" % _c.hand_drain_mult)
+	_pc.holster()
+	_check(_pc.equipped == &"" and inv.selected == -1 and inv.equipped_item() == &"", "Z puts everything away")
+	_check(is_equal_approx(_c.hand_drain_mult, 1.0), "empty hands climb at the normal rate")
+	_check(not _pc.wielder.axe.visible, "nothing is in your hand after Z")
+	inv.select_slot(0)
+	_check(_pc.equipped == &"climbing_axe", "a number key takes the axe back out")
 	_look_at_rival(main)
 	await _frames(3)
 	var swung: Array = []
@@ -237,6 +244,7 @@ func _run() -> void:
 	inv.select_slot(pistol_slot)
 	_check(_pc.equipped == &"pistol" and _pc.wielder.holding == &"pistol" and _pc.wielder.guns[&"pistol"].visible and not _pc.wielder.guns[&"rifle"].visible,
 		"the pistol is in your hand, the rifle isn't")
+	_check(_c.hand_drain_mult > 1.0, "a gun in hand makes climbing harder (%.2f)" % _c.hand_drain_mult)
 	var rounds := _pc.mag_of(&"pistol")
 	_pc.use_equipped()
 	_check(_pc.mag_of(&"pistol") == rounds, "left click without aiming doesn't fire")
