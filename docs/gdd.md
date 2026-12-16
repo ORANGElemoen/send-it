@@ -283,3 +283,5 @@ solo vs squads. Claude's leanings are noted as [Suggestion] above where relevant
 ## Quests [Built, extended 16 Dec]
 - Progress is saved (`user://quests.cfg`). Quest types: send (top out a route), fetch, extract (loot value), and **event** (counted while the quest is active: `piton_placed`, `piton_caught`, `race_won`, `bag_recovered`).
 - New in Juniper's book: **Anchor Point** (3 pitons, reward 120 Bolts and 2 pitons), **Saved by the Peg** (let a piton catch you, 200 Bolts and 3 pitons), **Go Back for It** (recover your death bag, 100 Bolts and 2 energy bars). Old Mags: **Race Day** (beat the tower rival, 300 Bolts and 3 chalk). All open after First Send (Saved by the Peg after Anchor Point). The tracker shows counts like (1/3).
+
+- [Built] Rivals can be killed (guns, or the ground and a fall); they leave a backpack you loot with E, and return later.

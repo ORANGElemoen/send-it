@@ -1,5 +1,8 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: killable rivals
+- Rivals have health (`rival_health`, 100). Bullets always cost health; axe and rocks only on the ground; a long fall too. At zero the rival disappears and leaves a `RivalBag` (E opens it in the inventory panel, hold E takes all). It returns at the foot of its route after `rival_respawn_sec` once you're away. Test: end of `tests/combat_test.gd`.
+
 ## 16 Dec 2026: camp props and dustier rock (art pass 4)
 - Abandoned Camp uses the Saraskau camping models (`MapKit.camp_prop`, tents with collision, cauldron, chairs, sleeping bags, packs, a sign). The old box tents stay as a fallback if the model is missing.
 - All rock (cliffs, stage walls, terrain slopes) now uses `assets/terrain/rock_dusty.png`, the desert rock texture desaturated, so it reads as stone instead of orange paint.

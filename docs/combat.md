@@ -160,3 +160,10 @@ A grounded target hit by a non-bullet is knocked up briefly; the "falling" prote
 block every bullet during that hop, so shots landed about once a second. Bullets now ignore the
 falling block and never launch grounded targets. Pistol and rifle hits cost health on the ground
 (`pistol_health_damage`, `rifle_health_damage`); `hit_cooldown_sec` only applies to axe and rocks.
+
+## Killing rivals
+Rivals have `rival_health`. Bullets always cost health (grip drain x `rival_health_per_grip`); axe and
+rocks cost health only on the ground (on a wall they drain grip); a long fall too. At zero the rival
+vanishes (`Combat.set_dead` removes it from every hit test) and leaves a `RivalBag`: E opens it in the
+inventory panel, hold E takes everything. It comes back at the foot of its route after `rival_respawn_sec`
+once you are away.
