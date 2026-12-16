@@ -78,6 +78,7 @@ func _run() -> void:
 	parent.queue_free()
 	await _in_game(inv)
 	_quests_save()
+	_event_quests()
 	await _race(inv)
 
 	inv.reset_profile()
@@ -163,6 +164,50 @@ func _race(inv: Node) -> void:
 	_check(inv.get_money() == money, "no race, no bonus")
 	main.queue_free()
 	await physics_frame
+
+
+## Event quests (pitons, the race, the bag): counted while active, saved, paid on hand-in.
+func _event_quests() -> void:
+	var q: Node = root.get_node("Quests")
+	q.path = "user://test_quests_loop.cfg"
+	q.reset()
+	q._set_state(&"first_send", q.State.DONE)
+	q._set_state(&"anchor_point", q.State.AVAILABLE)
+	q.report_event(&"piton_placed")
+	_check(q.progress(&"anchor_point") == 0, "events before you take the quest don't count")
+	q.accept(&"anchor_point")
+	q.report_event(&"piton_placed")
+	q.report_event(&"piton_caught")
+	_check(q.progress(&"anchor_point") == 1 and q.state(&"anchor_point") == q.State.ACTIVE, "a piton counts towards Anchor Point (1 of 3), other events don't")
+	_check("(1/3)" in q.describe(&"anchor_point"), "the tracker shows the count (%s)" % q.describe(&"anchor_point"))
+	q.report_event(&"piton_placed", -1)
+	_check(q.progress(&"anchor_point") == 0, "pulling a piton out takes the count back (no farming)")
+	q.report_event(&"piton_placed", -1)
+	_check(q.progress(&"anchor_point") == 0, "the count never goes below zero")
+	for i in 3:
+		q.report_event(&"piton_placed")
+	_check(q.state(&"anchor_point") == q.State.READY, "three pitons make it ready")
+	q.report_event(&"piton_placed", -1)
+	_check(q.state(&"anchor_point") == q.State.READY, "a ready quest stays ready")
+	q.reset()
+	q.load_progress()
+	_check(q.state(&"anchor_point") == q.State.READY, "ready state is saved")
+	var money: int = root.get_node("Inventory").get_money()
+	root.get_node("Inventory").reset_profile()
+	money = root.get_node("Inventory").get_money()
+	var reward: String = q.turn_in(&"anchor_point")
+	_check(reward != "" and root.get_node("Inventory").get_money() == money + 120 and q.state(&"saved_by_the_peg") == q.State.AVAILABLE,
+		"handing in pays and opens Saved by the Peg (%s)" % reward)
+	for id in [&"saved_by_the_peg", &"go_back_for_it", &"race_day"]:
+		q._set_state(id, q.State.ACTIVE)
+	q.report_event(&"piton_caught")
+	q.report_event(&"bag_recovered")
+	q.report_event(&"race_won")
+	_check(q.state(&"saved_by_the_peg") == q.State.READY and q.state(&"go_back_for_it") == q.State.READY and q.state(&"race_day") == q.State.READY,
+		"each event readies its own quest")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(q.path))
+	q.path = q.TEST_SAVE_PATH
+	q.reset()
 
 
 ## Quest progress is saved: a handed-in quest stays done after a restart.
