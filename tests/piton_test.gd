@@ -85,6 +85,22 @@ func _run() -> void:
 	_check(player.global_position.y < y_high - 1.0 and player.global_position.y > y_placed - 1.5, "hanging near the piton (%.1f, piton at %.1f)" % [player.global_position.y, y_placed])
 	_check(absf(c.grip - c.tuning.piton_catch_grip) < 8.0, "the catch leaves some grip (%.0f)" % c.grip)
 
+	# Hanging still on it gives grip back, so you can climb on instead of looping.
+	var after_catch := c.grip
+	await _frames(240)
+	_check(player.climbing and c.grip > after_catch + 4.0, "hanging still on a piton rests you (%.0f -> %.0f)" % [after_catch, c.grip])
+	# Climbing past it is never blocked: with full grip you go well above it.
+	c.grip = 100.0
+	c.tuning.infinite_grip = true
+	player.debug_move = Vector2(0, -1)
+	var y_hang := player.global_position.y
+	for i in 120 * 3:
+		await physics_frame
+	player.debug_move = Vector2.ZERO
+	c.tuning.infinite_grip = false
+	_check(player.climbing and player.global_position.y > y_placed + 1.5 and player.global_position.y > y_hang + 1.5,
+		"you can climb past a piton (%.1f over %.1f)" % [player.global_position.y, y_placed])
+
 	# Too far above it, the piton rips out and you fall.
 	c.tuning.infinite_grip = true
 	player.debug_move = Vector2(0, -1)

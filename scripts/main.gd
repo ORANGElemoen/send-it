@@ -54,7 +54,7 @@ func _ready() -> void:
 		Quests.report_event(&"piton_placed", -1))
 	climber.piton_failed.connect(func(reason: String) -> void: hud.flash(reason, Color("ff6b3d")))
 	climber.piton_caught.connect(func(_pos: Vector3) -> void:
-		hud.flash("The piton held!", Color("9fe0a0"))
+		hud.flash("The piton held! Hang still to get your grip back, then climb on", Color("9fe0a0"))
 		Quests.report_event(&"piton_caught"))
 	player.landed.connect(_on_landed)
 	player.landed_on_pad.connect(func(fall_m: float) -> void:
