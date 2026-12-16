@@ -18,6 +18,9 @@ extends Node
 ## Hooks for other scripts:
 ##   Audio.play_sfx(&"loot_pickup_common")        a sound id from audio_catalog.gd
 ##   Audio.play_sfx_at(&"combat_player_hit", pos) positional
+##   Audio.gun_shot(&"pistol", muzzle)            recorded shot (&"pistol" or &"rifle")
+##   Audio.bullet_impact(where, on_player)        a bullet landing
+##   Audio.gun_dry(where)                         empty gun click
 ##   Audio.set_music_override(&"menu")            force a track (clear_music_override() to release)
 ##   Audio.set_volume(&"Music", 0.5)              0..1, saved
 
@@ -37,6 +40,8 @@ const EXTRACTION_RANGE := 30.0
 const RIVAL_RANGE := 45.0
 const CAMP_RANGE := 40.0
 const RARE_VALUE := 150
+## Past this distance from the camera a shot uses its distant version (m).
+const FAR_SHOT_M := 35.0
 
 ## Per-sound loudness trims (dB). Anything not listed plays at 0.
 const TRIM := {
@@ -258,6 +263,36 @@ func _free_player() -> AudioStreamPlayer:
 	return _pool[0]  # all busy: steal the oldest slot
 
 
+# --- Guns --------------------------------------------------------------------
+
+## A recorded shot at the muzzle: close, or the distant version far from the camera.
+func gun_shot(gun: StringName, muzzle: Vector3) -> void:
+	var cam := get_viewport().get_camera_3d()
+	var far := cam != null and cam.global_position.distance_to(muzzle) > FAR_SHOT_M
+	var id := StringName("%s_shot%s" % [gun, "_far" if far else ""])
+	play_sfx_at(id, muzzle, 6.0 if far else 0.0)
+
+
+func bullet_impact(where: Vector3, on_player: bool) -> void:
+	play_sfx_at(&"bullet_hit_body" if on_player else &"bullet_hit_rock", where, -2.0)
+
+
+func gun_dry(where: Vector3) -> void:
+	play_sfx_at(&"gun_dry_click", where, -4.0)
+
+
+## PlayerCombat.fired covers every gun; the flare pistol keeps its own pop.
+func _on_gun_fired(from: Vector3, to: Vector3, hit: bool, combat_node: PlayerCombat) -> void:
+	var gun := combat_node.equipped
+	if gun != GunDB.PISTOL and gun != GunDB.RIFLE:
+		return
+	gun_shot(gun, from)
+	var reach := float(combat_node.combat.tuning.get(str(GunDB.SPECS[gun].range)))
+	# A miss that stopped short of the gun's range stopped on rock.
+	if hit or from.distance_to(to) < reach - 2.0:
+		bullet_impact(to, hit)
+
+
 # --- Soundtrack --------------------------------------------------------------
 
 func play_music(id: StringName) -> void:
@@ -401,6 +436,7 @@ func _on_node_added(node: Node) -> void:
 		node.threw_rock.connect(func() -> void:
 			play_sfx(&"combat_projectile_incoming", -3.0, 0.4))
 	elif node is PlayerCombat:
+		node.fired.connect(_on_gun_fired.bind(node))
 		node.swung.connect(func(hit: bool) -> void:
 			if hit and _player != null:
 				play_sfx(&"axe_swing_metal_hit", -8.0, 0.15))
