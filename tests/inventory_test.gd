@@ -138,6 +138,8 @@ func _test_camp() -> void:
 	_check(not inv.stash_reachable(), "outside the tent the stash is out of reach")
 	inv.stash_open = true
 
+	await _test_escape(bag)
+
 	# Drop the ice axe from the stash: it lies at your feet as a pickup.
 	var STASH: int = inv.STASH
 	var before := _pickups().size()
@@ -380,3 +382,34 @@ func _test_profile_safety() -> void:
 	_check(true, "slot without count loads without error")
 	for ext in ["", ".bak", ".corrupt", ".tmp"]:
 		DirAccess.remove_absolute(path + ext)
+
+
+func _press(action: StringName) -> void:
+	var ev := InputEventAction.new()
+	ev.action = action
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	await physics_frame
+	await physics_frame
+	var up := InputEventAction.new()
+	up.action = action
+	up.pressed = false
+	Input.parse_input_event(up)
+	await physics_frame
+
+
+## Esc closes the topmost thing only: with the inventory open it must not also pop the pause menu.
+func _test_escape(bag: Node) -> void:
+	print("escape handling")
+	var pause: Node = root.get_node("PauseMenu")
+	bag.call(&"toggle")
+	await _frames(2)
+	_check(bag.get("is_open"), "inventory opens")
+	await _press(&"free_mouse")
+	_check(not bag.get("is_open"), "Esc closes the inventory")
+	_check(not pause.get("is_open"), "...without opening the pause menu")
+	await _press(&"free_mouse")
+	_check(pause.get("is_open"), "Esc with nothing open pauses")
+	await _press(&"free_mouse")
+	_check(not pause.get("is_open"), "Esc again resumes")
+	paused = false
