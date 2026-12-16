@@ -28,6 +28,7 @@ var last_damage := 0.0
 var _climbers: Array[Climber] = []
 var _grace_until: Dictionary[Climber, float] = {}
 var _hit_until: Dictionary[Climber, float] = {}
+var _dead: Dictionary = {}
 
 
 func _physics_process(delta: float) -> void:
@@ -43,8 +44,23 @@ func register(c: Climber) -> void:
 			_grace_until[c] = time + tuning.fall_grace_sec)
 
 
+## Everyone who can be hit (the dead are left out).
 func climbers() -> Array[Climber]:
-	return _climbers
+	if _dead.is_empty():
+		return _climbers
+	var alive: Array[Climber] = []
+	for c in _climbers:
+		if not _dead.has(c):
+			alive.append(c)
+	return alive
+
+
+## Dead climbers can't be hit, seen or targeted until they're revived.
+func set_dead(c: Climber, dead: bool) -> void:
+	if dead:
+		_dead[c] = true
+	else:
+		_dead.erase(c)
 
 
 ## Centre of a climber's body in world space.
