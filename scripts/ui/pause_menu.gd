@@ -7,6 +7,7 @@ extends CanvasLayer
 
 const BASE_CAMP_SCENE := "res://scenes/base_camp.tscn"
 const TUTORIAL_SCENE := "res://scenes/getting_started.tscn"
+const MENU_SCENE := "res://scenes/main_menu.tscn"
 
 var is_open := false
 
@@ -14,6 +15,10 @@ var _root: Control
 var _main: PanelContainer
 var _settings: SettingsScreen
 var _confirm: PanelContainer
+var _save_panel: PanelContainer
+var _save_name: LineEdit
+var _save_new: Button
+var _save_note: Label
 var _confirm_text: Label
 var _confirm_yes: Button
 var _camp_button: Button
@@ -38,7 +43,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		open()
 	elif _settings.visible:
 		_show(_main)
-	elif _confirm.visible:
+	elif _confirm.visible or _save_panel.visible:
 		_show(_main)
 	else:
 		close()
@@ -117,6 +122,45 @@ func replay_tutorial() -> void:
 	LoadingScreen.go_to(get_tree(), TUTORIAL_SCENE)
 
 
+## Save Run: name it (the date and time are stamped on it) and save over the
+## current slot, or into a new one.
+func open_save() -> void:
+	var meta: Dictionary = _saves().current_meta()
+	_save_name.text = str(meta.get("name", _saves().default_name()))
+	_save_new.visible = not meta.is_empty()
+	_save_note.text = "Saves under today's date and time."
+	_show(_save_panel)
+	_save_name.grab_focus.call_deferred()
+	_save_name.select_all.call_deferred()
+
+
+func do_save(as_new: bool) -> void:
+	_saves().save_run(_save_name.text, as_new)
+	var meta: Dictionary = _saves().current_meta()
+	_save_note.text = "Saved \"%s\" at %s" % [meta.get("name", ""), meta.get("saved_text", "")]
+	_save_new.visible = true
+
+
+func _saves() -> Node:
+	return get_node(^"/root/Saves")
+
+
+func _ask_menu() -> void:
+	var text := "Back to the main menu?\nYour run is saved first."
+	if Inventory.in_expedition:
+		text += "\nYou're on an expedition: leaving now loses your pack."
+	_ask(text, "Main menu", to_main_menu)
+
+
+func to_main_menu() -> void:
+	if Inventory.in_expedition:
+		Quests.clear_run()
+		Inventory.lose_pack()
+	_saves().autosave()
+	close()
+	LoadingScreen.go_to(get_tree(), MENU_SCENE)
+
+
 func _ask_quit() -> void:
 	var text := "Quit VERTEX?"
 	if Inventory.in_expedition:
@@ -126,7 +170,7 @@ func _ask_quit() -> void:
 
 ## The economy already treats a quit mid-expedition as not making it out.
 func _quit() -> void:
-	get_tree().quit()
+	_saves().quit_game()  # autosaves, then closes
 
 
 func _ask(text: String, yes: String, action: Callable) -> void:
@@ -138,7 +182,7 @@ func _ask(text: String, yes: String, action: Callable) -> void:
 
 
 func _show(panel: Control) -> void:
-	for p: Control in [_main, _settings, _confirm]:
+	for p: Control in [_main, _settings, _confirm, _save_panel]:
 		p.visible = p == panel
 	if panel == _main:
 		_resume_button.grab_focus.call_deferred()
@@ -175,9 +219,11 @@ func _build() -> void:
 	v.add_child(line)
 	v.add_child(Control.new())  # a little air under the line
 	_resume_button = _menu_button(v, "Resume", close)
+	_menu_button(v, "Save Run", open_save)
 	_menu_button(v, "Settings", open_settings)
 	_camp_button = _menu_button(v, "Return to Base Camp", _ask_leave)
 	_tutorial_button = _menu_button(v, "Replay Tutorial", _ask_tutorial)
+	_menu_button(v, "Main Menu", _ask_menu)
 	_menu_button(v, "Quit Game", _ask_quit)
 	var hint := MenuStyle.label("Esc to resume", 14, MenuStyle.MUTED)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -187,6 +233,40 @@ func _build() -> void:
 	_settings.name = "Settings"
 	_settings.back_requested.connect(func() -> void: _show(_main))
 	center.add_child(_settings)
+
+	_save_panel = PanelContainer.new()
+	_save_panel.name = "SavePanel"
+	center.add_child(_save_panel)
+	var sv := VBoxContainer.new()
+	sv.add_theme_constant_override(&"separation", 14)
+	_save_panel.add_child(sv)
+	var st := MenuStyle.label("SAVE RUN", 30, MenuStyle.ACCENT_SOFT)
+	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sv.add_child(st)
+	sv.add_child(MenuStyle.label("Name your run:", 18, MenuStyle.MUTED))
+	_save_name = LineEdit.new()
+	_save_name.name = "SaveName"
+	_save_name.max_length = 32
+	_save_name.custom_minimum_size = Vector2(420, 44)
+	_save_name.text_submitted.connect(func(_t: String) -> void: do_save(false))
+	sv.add_child(_save_name)
+	_save_note = MenuStyle.label("", 16, MenuStyle.MUTED)
+	sv.add_child(_save_note)
+	var srow := HBoxContainer.new()
+	srow.alignment = BoxContainer.ALIGNMENT_CENTER
+	srow.add_theme_constant_override(&"separation", 12)
+	sv.add_child(srow)
+	var save_b := MenuStyle.button("Save", 160)
+	save_b.name = "Save"
+	save_b.pressed.connect(do_save.bind(false))
+	srow.add_child(save_b)
+	_save_new = MenuStyle.button("Save as new", 180)
+	_save_new.name = "SaveNew"
+	_save_new.pressed.connect(do_save.bind(true))
+	srow.add_child(_save_new)
+	var sback := MenuStyle.button("Back", 140)
+	sback.pressed.connect(func() -> void: _show(_main))
+	srow.add_child(sback)
 
 	_confirm = PanelContainer.new()
 	_confirm.name = "Confirm"

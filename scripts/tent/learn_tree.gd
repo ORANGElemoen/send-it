@@ -16,7 +16,7 @@ const STARTER_ITEMS: Array[StringName] = [&"chalk", &"energy_bar", &"rope", &"ba
 const PRICES: Dictionary[StringName, int] = {
 	&"chalk": 40, &"energy_bar": 25, &"rope": 120, &"bandage": 35,
 	&"liquid_chalk": 70, &"trail_mix": 45, &"steel_axe": 260, &"first_aid": 120,
-	&"chalk_bucket": 150, &"titanium_axe": 600, &"big_pack": 900,
+	&"chalk_bucket": 150, &"summit_ration": 110, &"titanium_axe": 600, &"big_pack": 900,
 }
 
 const TIER_2: Array[StringName] = [&"bp_liquid_chalk", &"bp_trail_mix", &"bp_steel_axe", &"bp_first_aid",
@@ -39,6 +39,8 @@ const NODES: Dictionary[StringName, Dictionary] = {
 	# --- Tier 3 ---
 	&"bp_chalk_bucket": {"tier": 3, "kind": "blueprint", "item": &"chalk_bucket", "needs": [&"bp_liquid_chalk"],
 		"name": "Chalk bucket", "icon": "chalk", "desc": "Refills your grip all the way."},
+	&"bp_summit_ration": {"tier": 3, "kind": "blueprint", "item": &"summit_ration", "needs": [&"bp_trail_mix"],
+		"name": "Summit ration", "icon": "energy_bar", "desc": "Bonus stamina and a second wind that regrows stamina on the wall."},
 	&"bp_titanium_axe": {"tier": 3, "kind": "blueprint", "item": &"titanium_axe", "needs": [&"bp_steel_axe"],
 		"name": "Titanium axe", "icon": "climbing_axe", "desc": "Light, hits hard and reaches further."},
 	&"bp_big_pack": {"tier": 3, "kind": "blueprint", "item": &"big_pack", "needs": TIER_2,

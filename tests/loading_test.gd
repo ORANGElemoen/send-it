@@ -106,6 +106,7 @@ func _run() -> void:
 	_check(not loading.active, "a missing scene does not hang the loading screen")
 
 	await _test_world_progress(loading)
+	await _test_no_falling(loading)
 	print("LOADING TEST PASSED" if _failures.is_empty() else "LOADING TEST FAILED: %s" % ", ".join(_failures))
 	quit(0 if _failures.is_empty() else 1)
 
@@ -145,3 +146,29 @@ func _test_world_progress(loading: Node) -> void:
 	var main_node := current_scene
 	_check(main_node != null and main_node.get("_wired") == true, "the world scene finished wiring up before the screen lifted")
 	_check(worst_gap < 2500, "no build slice hangs for seconds (worst %d ms)" % worst_gap)
+
+
+## Two trips into the world (the second like Orange's second van ride): the player must
+## stay on solid ground the whole time, behind the loading screen and after it lifts.
+func _test_no_falling(loading: Node) -> void:
+	print("no falling through the floor")
+	loading.min_seconds = 0.0
+	for trip in 2:
+		loading.go("res://scenes/main.tscn")
+		var lowest := 1e9
+		var start := Time.get_ticks_msec()
+		while (loading.active or lowest == 1e9) and Time.get_ticks_msec() - start < 90000:
+			await physics_frame
+			var m := current_scene
+			var p: Node3D = m.get("player") if m != null else null
+			if p != null and m.scene_file_path == "res://scenes/main.tscn":
+				lowest = minf(lowest, p.global_position.y)
+		for i in 180:
+			await physics_frame
+			lowest = minf(lowest, (current_scene.get("player") as Node3D).global_position.y)
+		var pl := current_scene.get("player") as Node3D
+		_check(lowest > -1.0, "trip %d: the player never dropped below the floor (lowest %.2f)" % [trip + 1, lowest])
+		_check(pl.is_on_floor(), "trip %d: the player is standing on the ground" % [trip + 1])
+		loading.go("res://scenes/base_camp.tscn")
+		while loading.active:
+			await physics_frame

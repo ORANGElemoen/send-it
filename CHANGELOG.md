@@ -1,5 +1,8 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: summit ration (tier 3 food, second wind)
+- New tier 3 food `summit_ration` (Juniper, 110 Bolts, blueprint needs Trail mix): refills stamina fully, adds 40 bonus stamina and a 30 s **second wind**: passive stamina regen (4/s, also on the wall; a pale blue "SECOND WIND 30s" chip shows). Tuning: `summit_ration_bonus_stamina`, `second_wind_regen_per_sec`, `second_wind_seconds`. Model in `loot_model.gd`, icon rendered. Test: `tests/boost_test.gd`.
+
 ## 16 Dec 2026: Canyon Shuttle road tunnels (paid early exit)
 - Two new tunnels in the ridge that look like road tunnels, not caves: a dirt road runs out of the mouth, the yellow Canyon Shuttle (with the VERTEX logo) is parked there, and a driver (Marlo west, Juno east) stands beside it. Press E to hear the fare, hold E to pay `shuttle_fare` (120 Bolts) and ride back to Base Camp with your pack. Not an extraction: no quest or record credit. Bolts come out of pack, belt and pouch first, then the wallet.
 - New: `RoadTunnel`, `ShuttleDriver` (`scripts/map/`), `WorldTerrain.shuttles`, tuning group "Canyon Shuttle", `tests/shuttle_test.gd`, `tools/shuttle_shots.gd`.
@@ -166,3 +169,4 @@ Earlier history is in git (`git log`) and in the PR list of ORANGElemoen/send-it
 - Forest is built in slices behind the loading screen too: longest build slice 930 ms to about 320 ms here. The first frame (instantiating the scene, Canyon and MapStages _ready, about 1.4 s here) is still one block.
 - Start wall (Canyon) and map stages also build a frame at a time behind the loading screen (first-frame block 1.4 s to 0.8 s here); the loading screen waits for main.gd to finish wiring.
 - Tests can no longer touch real saves: SavePaths.resolve gives headless runs user://test_* copies of every save file (profile, settings, audio, map, records, learning, progress).
+- Falling through the floor after the van trip (Orange, 16 Dec): not reproduced here. Hardening: the old floor stays until a ray proves the terrain collision is live; main.gd rescues a player who drops below y -60 to the last solid ground; two-trip no-falling test in loading_test.

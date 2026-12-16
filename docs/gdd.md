@@ -162,6 +162,19 @@ with pop-ups, has a target dummy to practise on, and ends with a van to Base Cam
   finished or skipped it (hold Enter; N skips one step) goes to Base Camp. Saved in `user://progress.cfg`.
   Base Camp's pause menu has Replay Tutorial.
 
+## 6c-1. Save slots and New Run [Built]
+- Main menu: **Continue** (or Start on a first play), **New Run**, **Load Run**, Settings, Quit.
+  Load Run lists every saved run with its name, date and time, and a summary (Bolts, quests done).
+  Load or Delete (Delete asks "Sure?" once). New Run autosaves the run you were on, then starts a
+  clean one (tutorial first) in a new slot, so nothing is lost.
+- Esc menu: **Save Run** lets you name the run (the date and time are stamped on it) and saves over the
+  current slot, or **Save as new**. **Main Menu** autosaves and goes back to the menu.
+- The game autosaves into the current slot on exit (Quit, window close), every 3 minutes, and when
+  leaving to the main menu. Your old single save moved into a slot called "Previous run".
+- A slot is a copy of profile, quests, learning, map and tutorial progress in `user://saves/<id>/`.
+  Settings, audio and best-time records are shared by every run. Code: `scripts/systems/save_slots.gd`
+  (autoload `Saves`). Test: `tests/save_slots_test.gd`.
+
 ## 6c. Pause menu and settings [Built]
 - **Esc** pauses the game and frees the mouse: Resume, Settings, Return to Base Camp (from
   the canyon; leaving before you extract costs the pack, same as B), Quit Game. Esc closes an
@@ -177,7 +190,7 @@ with pop-ups, has a target dummy to practise on, and ends with a van to Base Cam
 - **M** opens a painted top-down map of the 1 km world (hill shading, contours, forest dots). Wheel zooms, drag pans, Space finds you. Rebindable in Settings > Controls ("World map").
 - **Fog of war:** stages, cliff routes, caves and trails only appear once you have been there at least once (saved in `user://map.cfg`, autoload `MapData`). The extraction summit is always marked, since it is the goal.
 - **Quest "?" markers (Red Dead style):** each active quest with a `place` in `quest_log.gd` shows a gold "?" on the map (with a search ring and distance), on the compass and floating in the world with its distance. Most sit a little off the place, inside the ring, since the quest happens "somewhere around" there; your dropped pack is exact. Ready quests lose their "?" (hand them in at Base Camp). No names float in the world. [Built]
-- **Quest tracker:** top-left in Base Camp, the tent and the canyon, drawn in the same dark panel and cream/orange text as the backpack: gold "?" badge, title, progress, short text; a teal tick and "Hand in to ..." when done. [Built]
+- **Quest tracker:** top-left in Base Camp, the tent and the canyon, drawn in the same dark panel and cream/orange text as the backpack: gold "?" badge, title, progress, short text; a teal tick and "Hand in to ..." when done. [Built] Caps Lock minimises it to a small pill and expands it again. Expanded, K picks a quest and holding Backspace for 1 s abandons it (fail sound); the quest goes back to its NPC, who offers it again with progress reset. All three keys are rebindable in Settings. [Built]
 - **Pins:** click the map to drop one (up to 6, oldest goes first), right-click to remove. Pins show on the map, on the compass and floating in the world, each with its distance.
 - **Less clutter:** the compass only shows found places within 250 m (plus the extraction); the in-world stage marker shows only for the one place you face, and only if found. Names appear for the faced marker only.
 - Code: `scripts/map/world_map_screen.gd`, `map_memory.gd`; test `tests/world_map_test.gd`.

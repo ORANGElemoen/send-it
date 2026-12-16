@@ -11,6 +11,8 @@ const TUTORIAL_SCENE := "res://scenes/getting_started.tscn"
 const BASE_CAMP_SCENE := "res://scenes/base_camp.tscn"
 
 var start_button: Button
+var new_run_button: Button
+var load_button: Button
 var settings_button: Button
 var quit_button: Button
 
@@ -21,6 +23,10 @@ var _menu: Control
 var _title_row: HBoxContainer
 var _buttons: VBoxContainer
 var _settings: SettingsScreen
+var _runs: Control
+var _runs_list: VBoxContainer
+var _new_run_note: Label
+var _pending_delete := ""
 var _target := ""
 var _loading := false
 
@@ -31,7 +37,12 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_build()
+	_refresh_buttons()
 	start_button.grab_focus.call_deferred()
+
+
+func _saves() -> Node:
+	return get_node(^"/root/Saves")
 
 
 ## Where Start leads: the tutorial the first time, Base Camp after.
@@ -52,14 +63,86 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"free_mouse"):
 		# Esc here backs out of Settings instead of opening the pause menu.
 		get_viewport().set_input_as_handled()
-		if _settings.visible and not _settings.is_capturing():
+		if (_settings.visible and not _settings.is_capturing()) or _runs.visible:
 			_show_menu()
 
 
 func _show_menu() -> void:
 	_settings.visible = false
+	_runs.visible = false
 	_menu.visible = true
+	_refresh_buttons()
 	start_button.grab_focus.call_deferred()
+
+
+## Continue only makes sense once there is a run to continue; Load Run likewise.
+func _refresh_buttons() -> void:
+	var any: bool = _saves().has_slots()
+	start_button.text = "Continue" if any else "Start"
+	load_button.visible = any
+
+
+## New Run: autosaves the run you were on, then starts clean (tutorial first).
+func new_run() -> void:
+	if _loading:
+		return
+	_saves().new_run()
+	start_game()
+
+
+func load_run(id: String) -> void:
+	if _loading or not _saves().load_run(id):
+		return
+	start_game()
+
+
+func _show_runs() -> void:
+	_menu.visible = false
+	_settings.visible = false
+	_runs.visible = true
+	_pending_delete = ""
+	_fill_runs()
+
+
+func _fill_runs() -> void:
+	for c in _runs_list.get_children():
+		c.queue_free()
+	var slots: Array[Dictionary] = _saves().list_slots()
+	if slots.is_empty():
+		_runs_list.add_child(MenuStyle.label("No saved runs yet.", 20, MenuStyle.MUTED))
+	for s in slots:
+		_runs_list.add_child(_run_row(s))
+
+
+func _run_row(s: Dictionary) -> Control:
+	var id: String = s.id
+	var row := HBoxContainer.new()
+	row.name = "Run_" + id
+	row.add_theme_constant_override(&"separation", 12)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var is_current: bool = id == _saves().current_id
+	var title := MenuStyle.label(str(s.name) + ("  (current)" if is_current else ""), 22, MenuStyle.ACCENT_SOFT)
+	info.add_child(title)
+	info.add_child(MenuStyle.label("%s   %s" % [s.saved_text, s.summary], 15, MenuStyle.MUTED))
+	row.add_child(info)
+	var load_b := MenuStyle.button("Load", 120)
+	load_b.name = "Load"
+	load_b.pressed.connect(load_run.bind(id))
+	row.add_child(load_b)
+	var del := MenuStyle.button("Sure?" if _pending_delete == id else "Delete", 120)
+	del.name = "Delete"
+	for c: StringName in [&"font_color", &"font_focus_color"]:
+		del.add_theme_color_override(c, MenuStyle.DANGER)
+	del.pressed.connect(func() -> void:
+		if _pending_delete == id:
+			_saves().delete_slot(id)
+			_pending_delete = ""
+		else:
+			_pending_delete = id
+		_fill_runs())
+	row.add_child(del)
+	return row
 
 
 func _build() -> void:
@@ -126,10 +209,12 @@ func _build() -> void:
 	_buttons.add_theme_constant_override(&"separation", 12)
 	v.add_child(_buttons)
 	start_button = _button(_buttons, "Start", start_game)
+	new_run_button = _button(_buttons, "New Run", new_run)
+	load_button = _button(_buttons, "Load Run", _show_runs)
 	settings_button = _button(_buttons, "Settings", func() -> void:
 		_menu.visible = false
 		_settings.visible = true)
-	quit_button = _button(_buttons, "Quit", func() -> void: get_tree().quit())
+	quit_button = _button(_buttons, "Quit", func() -> void: _saves().quit_game())
 
 	_settings = SettingsScreen.new()
 	_settings.name = "Settings"
@@ -140,6 +225,36 @@ func _build() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center.add_child(_settings)
+	add_child(center)
+	_build_runs()
+
+
+func _build_runs() -> void:
+	_runs = PanelContainer.new()
+	_runs.name = "Runs"
+	_runs.visible = false
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override(&"separation", 12)
+	_runs.add_child(v)
+	var title := MenuStyle.label("SAVED RUNS", 34, MenuStyle.ACCENT_SOFT)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(title)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(760, 360)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(scroll)
+	_runs_list = VBoxContainer.new()
+	_runs_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_runs_list.add_theme_constant_override(&"separation", 14)
+	scroll.add_child(_runs_list)
+	var back := MenuStyle.button("Back", 200)
+	back.name = "Back"
+	back.pressed.connect(_show_menu)
+	v.add_child(back)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.add_child(_runs)
 	add_child(center)
 
 

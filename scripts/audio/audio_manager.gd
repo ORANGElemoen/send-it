@@ -446,6 +446,8 @@ func _connect_services() -> void:
 		var s: int = quests.state(id)
 		if s == quests.State.DONE:
 			play_sfx(&"extraction_route_complete", -4.0, 0.5))
+	quests.quest_abandoned.connect(func(_id: StringName) -> void:
+		play_sfx(&"ui_deny", -2.0, 0.2))
 	get_node(^"/root/Learning").learned.connect(func(_id: StringName) -> void:
 		play_sfx(&"page_turn", 0.0, 0.3))
 	inventory.expedition_ended.connect(_on_expedition_ended)
@@ -643,9 +645,9 @@ func _update_mix(dt: float) -> void:
 		wind_db += clampf(_player.global_position.y / 30.0, 0.0, 1.0) * 10.0
 	_set_bed(_wind, outdoors, wind_db, dt)
 	var camp_gain := -80.0
-	if _player != null:
+	if _player != null and _player.is_inside_tree():
 		for c in _camp_nodes:
-			if is_instance_valid(c):
+			if is_instance_valid(c) and c.is_inside_tree():
 				var d := c.global_position.distance_to(_player.global_position)
 				if d < CAMP_RANGE:
 					camp_gain = maxf(camp_gain, lerpf(-4.0, -30.0, d / CAMP_RANGE))

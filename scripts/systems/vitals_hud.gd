@@ -35,6 +35,9 @@ func _ready() -> void:
 	_view.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_view)
+	var tracker := QuestTracker.new()
+	tracker.position = Vector2(MARGIN, MARGIN + 66.0)
+	add_child(tracker)
 
 	_build_down_panel()
 	Vitals.damaged.connect(_on_damaged)
@@ -178,7 +181,6 @@ class HudView extends Control:
 	var _seen_item: StringName = &""
 	var _hover := -1
 	var _quest_marks: Array[Dictionary] = []
-	@onready var _quests: Node = get_node_or_null(^"/root/Quests")
 
 	func _process(delta: float) -> void:
 		_t += delta
@@ -199,7 +201,6 @@ class HudView extends Control:
 	func _draw() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		_draw_wallet()
-		QuestTracker.draw_list(self, Vector2(VitalsHud.MARGIN, VitalsHud.MARGIN + 66.0), _quests)
 		_draw_compass()
 		_draw_vitals()
 		_draw_hotbar()
@@ -407,6 +408,9 @@ class HudView extends Control:
 		elif Vitals.is_heavy():
 			chip = "HEAVY PACK  no sprinting"
 			col = UiStyle.ORANGE
+		elif Vitals.second_wind_left > 0.0:
+			chip = "SECOND WIND  %ds" % ceili(Vitals.second_wind_left)
+			col = BONUS_COL
 		if chip != "":
 			var cw := UiStyle.text_width(chip, 13) + 22
 			var cr := Rect2(Vector2(r.end.x - cw, r.position.y - 32), Vector2(cw, 24))
