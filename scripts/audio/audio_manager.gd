@@ -256,6 +256,26 @@ func play_sfx_at(id: StringName, where: Vector3, volume_db := 0.0) -> void:
 	p.play()
 
 
+## A short clatter of falling rocks, as heard from somewhere across the canyon.
+## strength 0..1 sets how many rocks and how loud. Used by the ambient rockfall.
+func rockfall_burst(strength := 0.5) -> void:
+	var n := 3 + int(strength * 6.0)
+	var t := 0.0
+	if not is_inside_tree():
+		return
+	for i in n:
+		get_tree().create_timer(t).timeout.connect(play_sfx.bind(&"rock_fall", -18.0 + strength * 8.0 - i * 0.4, 0.0, 0.15))
+		t += randf_range(0.08, 0.35)
+	get_tree().create_timer(t).timeout.connect(play_sfx.bind(&"boulder_drop", -14.0 + strength * 6.0, 0.0, 0.1))
+
+
+## A hold giving way: one crack of breaking rock, positioned at the hold.
+## Hook for the crumbling-hold work (call it when a loose hold lets go).
+func rock_break_at(where: Vector3) -> void:
+	play_sfx_at(&"rock_break", where, -3.0)
+	get_tree().create_timer(0.25).timeout.connect(play_sfx_at.bind(&"rock_fall", where, -9.0))
+
+
 func _free_player() -> AudioStreamPlayer:
 	for p in _pool:
 		if not p.playing:
