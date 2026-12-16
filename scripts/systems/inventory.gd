@@ -75,11 +75,60 @@ var selected := 0
 var unlocked: Dictionary[StringName, bool] = {}
 
 var _slots: Array[Array] = [[], [], [], _empty_belt()]
+## The pair of shoes on your feet, or &"" for none. Worn shoes aren't in any container, so
+## going down doesn't lose them. What they give: shoe_stat().
+var shoes: StringName = &""
 
 
 func _ready() -> void:
 	Wallet.money_changed.connect(func(total: int) -> void: money_changed.emit(total))
 	load_profile()
+
+
+# --- Shoes -----------------------------------------------------------------------
+
+## Puts on the pair in slot `slot_index` of container c. The pair you were wearing goes
+## into the slot they came from. False if it isn't a pair of shoes or the stash is out of reach.
+func wear_from(c: int, slot_index: int) -> bool:
+	if slot_index < 0 or slot_index >= _slots[c].size() or _slots[c][slot_index].is_empty():
+		return false
+	if c == STASH and not stash_reachable():
+		return false
+	var id: StringName = _slots[c][slot_index].id
+	if not ItemDB.is_shoe(id):
+		return false
+	var old := shoes
+	var left := int(_slots[c][slot_index].count) - 1
+	if left > 0:
+		_slots[c][slot_index].count = left
+	else:
+		_clear_slot(c, slot_index)
+	shoes = id
+	if old != &"":
+		if _add(c, old, 1) < 1 and _add(PACK, old, 1) < 1:
+			# No room anywhere: don't lose the old pair, undo.
+			shoes = old
+			_add(c, id, 1)
+			return false
+	_changed()
+	return true
+
+
+## Takes the shoes off into the pack (or the stash if you're at your tent). False if there's no room.
+func take_off_shoes() -> bool:
+	if shoes == &"":
+		return false
+	for c in _drop_targets():
+		if _add(c, shoes, 1) > 0:
+			shoes = &""
+			_changed()
+			return true
+	return false
+
+
+## One number from your worn shoes (see ItemDB "shoe"): grip, speed, stamina or carry. 0 if none.
+func shoe_stat(key: StringName) -> float:
+	return float(ItemDB.shoe(shoes).get(key, 0.0))
 
 
 # --- Base Camp API --------------------------------------------------------------
@@ -840,6 +889,9 @@ func load_profile() -> void:
 		if ItemDB.has(StringName(b.get("id", ""))):
 			_slots[BELT][i] = {"id": StringName(b.id), "count": maxi(1, int(b.get("count", 1)))}
 	selected = clampi(int(cfg.get_value("inventory", "selected", 0)), -1, BELT_SLOTS - 1)
+	shoes = StringName(str(cfg.get_value("inventory", "shoes", "")))
+	if not ItemDB.is_shoe(shoes):
+		shoes = &""
 	# Quitting the game mid-expedition counts as not making it out.
 	if bool(cfg.get_value("inventory", "in_expedition", false)):
 		_slots[PACK] = []
@@ -854,6 +906,7 @@ func save_profile() -> void:
 	cfg.set_value("wallet", "money", Wallet.money)
 	cfg.set_value("inventory", "in_expedition", in_expedition)
 	cfg.set_value("inventory", "selected", selected)
+	cfg.set_value("inventory", "shoes", str(shoes))
 	cfg.set_value("inventory", "unlocked", unlocked.keys().map(func(k: StringName) -> String: return str(k)))
 	for c in 4:
 		cfg.set_value("inventory", NAMES[c], _slots[c].map(func(s: Dictionary) -> Dictionary:
@@ -882,6 +935,7 @@ func reset_profile() -> void:
 
 func _new_profile() -> void:
 	_slots = [[], [], [], _empty_belt()]
+	shoes = &""
 	in_expedition = false
 	selected = 0
 	unlocked.clear()

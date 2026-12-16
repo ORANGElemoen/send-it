@@ -107,7 +107,7 @@ func is_unlocked(item_id: StringName) -> bool:
 func unlocked_items() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for id in LearnTree.shop_items():
-		if is_unlocked(id) and not (is_upgrade(id) and has_upgrade(id)):
+		if is_unlocked(id) and not (is_upgrade(id) and (has_upgrade(id) or is_pack_outgrown(id))):
 			out.append(id)
 	return out
 
@@ -141,14 +141,50 @@ func stamina_scale() -> float:
 	return 1.0 + tuning.deep_lungs_per_level * levels
 
 
-## Multiplies the weight at which a pack counts as heavy (Pack Mule).
+## Multiplies the weight at which a pack counts as heavy (Pack Mule, and a better backpack).
 func heavy_pack_scale() -> float:
-	return 1.0 + (tuning.pack_mule_bonus if is_learned(&"pack_mule") else 0.0)
+	var scale := 1.0 + (tuning.pack_mule_bonus if is_learned(&"pack_mule") else 0.0)
+	match pack_tier():
+		2:
+			scale *= tuning.alpine_pack_heavy_scale
+		3:
+			scale *= tuning.big_pack_heavy_scale
+	return scale
 
 
-## Extra pack slots from the big pack.
+## Backpack tier you carry: 1 (the pack you start with), 2 (Alpine) or 3 (Expedition).
+func pack_tier() -> int:
+	if has_upgrade(&"big_pack"):
+		return 3
+	if has_upgrade(&"alpine_pack"):
+		return 2
+	return 1
+
+
+## How heavy a load feels (grip and stamina drain): 1.0 for the starter pack, less for better ones.
+func pack_load_scale() -> float:
+	match pack_tier():
+		2:
+			return tuning.alpine_pack_load
+		3:
+			return tuning.big_pack_load
+	return 1.0
+
+
+## Extra pack slots from the backpack you own (the best tier counts, they don't add up).
 func pack_bonus_slots() -> int:
-	return tuning.big_pack_slots if has_upgrade(&"big_pack") else 0
+	match pack_tier():
+		2:
+			return tuning.alpine_pack_slots
+		3:
+			return tuning.big_pack_slots
+	return 0
+
+
+## Is this a backpack you no longer need, because you own one as good or better?
+func is_pack_outgrown(item_id: StringName) -> bool:
+	var t := int(ItemDB.info(item_id).get("pack_tier", 0))
+	return t > 0 and pack_tier() >= t
 
 
 # --- Saving --------------------------------------------------------------------------

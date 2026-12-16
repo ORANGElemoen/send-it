@@ -19,7 +19,12 @@ const STOCKS: Dictionary[StringName, Array] = {
 		[&"first_aid", 120], [&"rope", 120], [&"pitons", 60],
 		# Learning bench gear (tent thread); shown once ItemDB knows the item.
 		[&"liquid_chalk", 70], [&"trail_mix", 45], [&"steel_axe", 260],
-		[&"chalk_bucket", 150], [&"titanium_axe", 600], [&"big_pack", 900],
+		[&"chalk_bucket", 150], [&"titanium_axe", 600],
+		# Backpack tiers (bought once) and shoes (wear one pair).
+		[&"alpine_pack", 450], [&"big_pack", 900],
+		[&"rental_shoes", 90], [&"trail_runners", 90],
+		[&"crag_shoes", 220], [&"fell_runners", 220], [&"approach_shoes", 260],
+		[&"comp_shoes", 480], [&"peak_runners", 480], [&"haul_boots", 520], [&"send_kicks", 540],
 	],
 }
 const TITLES: Dictionary[StringName, String] = {&"juniper": "JUNIPER'S GEAR LOFT"}
@@ -87,6 +92,11 @@ func stock() -> Array[Dictionary]:
 	for entry: Array in STOCKS.get(trader, []):
 		var id: StringName = entry[0]
 		if not ItemDB.has(id):
+			continue
+		var l := get_node_or_null(^"/root/Learning")
+		# A backpack you already own, or have outgrown, is no longer for sale.
+		if l != null and bool(ItemDB.info(id).get("upgrade", false)) \
+				and (bool(l.call(&"has_upgrade", id)) or bool(l.call(&"is_pack_outgrown", id))):
 			continue
 		out.append({"id": id, "price": int(entry[1]), "locked": not Inventory.is_unlocked(id)})
 	return out

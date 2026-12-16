@@ -75,8 +75,35 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 	&"titanium_axe": {"tier": 3, "name": "Titanium axe", "kind": Kind.GEAR, "weight_kg": 0.8, "value": 300, "stack": 1,
 		"use": "", "icon": "climbing_axe", "axe": true, "hint": "Right click to swing",
 		"desc": "Light, hits hard and reaches further."},
-	&"big_pack": {"tier": 3, "name": "Big pack", "kind": Kind.GEAR, "weight_kg": 0.0, "value": 0, "stack": 1,
-		"use": "", "icon": "ui_backpack", "upgrade": true, "desc": "Your pack holds more. Bought once, kept forever."},
+	# Backpack tiers (bought once at Juniper's, kept forever, the best one you own is used).
+	# Tier 1 is the pack you start with. Slots and weight numbers are in tuning.
+	&"alpine_pack": {"tier": 2, "name": "Alpine pack", "kind": Kind.GEAR, "weight_kg": 0.0, "value": 0, "stack": 1,
+		"use": "", "icon": "ui_backpack", "upgrade": true, "pack_tier": 2,
+		"desc": "Tier 2 pack: 3 more slots, and your load feels 15% lighter. Bought once, kept forever."},
+	&"big_pack": {"tier": 3, "name": "Expedition pack", "kind": Kind.GEAR, "weight_kg": 0.0, "value": 0, "stack": 1,
+		"use": "", "icon": "ui_backpack", "upgrade": true, "pack_tier": 3,
+		"desc": "Tier 3 pack: 6 more slots, and your load feels 30% lighter. Bought once, kept forever."},
+	# Shoes: wear one pair (right-click it, or Wear in its menu). They are on your feet, so you
+	# keep them if you go down. "shoe" holds what they give: grip = extra grip rings (refilled
+	# whenever you stand on the ground), speed / stamina / carry = share more.
+	&"rental_shoes": {"tier": 1, "name": "Rental climbing shoes", "kind": Kind.GEAR, "weight_kg": 0.6, "value": 60, "stack": 1,
+		"use": "", "shoe": {"grip": 0.5}, "desc": "Sticky rubber. Half an extra ring of grip."},
+	&"crag_shoes": {"tier": 2, "name": "Crag climbing shoes", "kind": Kind.GEAR, "weight_kg": 0.6, "value": 140, "stack": 1,
+		"use": "", "shoe": {"grip": 1.0}, "desc": "Stiff edge and a sticky toe. One extra ring of grip."},
+	&"comp_shoes": {"tier": 3, "name": "Comp climbing shoes", "kind": Kind.GEAR, "weight_kg": 0.5, "value": 300, "stack": 1,
+		"use": "", "shoe": {"grip": 1.5}, "desc": "Race-fit, razor edge. One and a half extra rings of grip."},
+	&"trail_runners": {"tier": 1, "name": "Trail runners", "kind": Kind.GEAR, "weight_kg": 0.7, "value": 60, "stack": 1,
+		"use": "", "shoe": {"speed": 0.08}, "desc": "Light and quick. 8% faster on the ground."},
+	&"fell_runners": {"tier": 2, "name": "Fell runners", "kind": Kind.GEAR, "weight_kg": 0.7, "value": 140, "stack": 1,
+		"use": "", "shoe": {"speed": 0.14}, "desc": "Lugged for loose scree. 14% faster on the ground."},
+	&"peak_runners": {"tier": 3, "name": "Peak runners", "kind": Kind.GEAR, "weight_kg": 0.6, "value": 300, "stack": 1,
+		"use": "", "shoe": {"speed": 0.2}, "desc": "Carbon plate, all bounce. 20% faster on the ground."},
+	&"approach_shoes": {"tier": 2, "name": "Approach shoes", "kind": Kind.GEAR, "weight_kg": 0.8, "value": 170, "stack": 1,
+		"use": "", "shoe": {"speed": 0.08, "stamina": 0.1}, "desc": "The walk-in classic. 8% faster and 10% more stamina."},
+	&"haul_boots": {"tier": 3, "name": "Haul boots", "kind": Kind.GEAR, "weight_kg": 1.2, "value": 320, "stack": 1,
+		"use": "", "shoe": {"stamina": 0.15, "carry": 0.25}, "desc": "Built for the long carry. 15% more stamina and 25% more before the pack is heavy."},
+	&"send_kicks": {"tier": 3, "name": "Send kicks", "kind": Kind.GEAR, "weight_kg": 0.6, "value": 340, "stack": 1,
+		"use": "", "shoe": {"grip": 1.0, "speed": 0.1}, "desc": "Grip on the wall, legs on the ground. One extra grip ring and 10% faster."},
 }
 
 ## Names that loot boxes on the walls use, mapped to item ids.
@@ -124,6 +151,15 @@ static func display_name(id: StringName) -> String:
 
 static func weight(id: StringName) -> float:
 	return float(info(id).get("weight_kg", 0.0))
+
+
+## What a pair of shoes gives ({} if the item isn't a shoe): grip, speed, stamina, carry.
+static func shoe(id: StringName) -> Dictionary:
+	return info(id).get("shoe", {})
+
+
+static func is_shoe(id: StringName) -> bool:
+	return info(id).has("shoe")
 
 
 static func value(id: StringName) -> int:

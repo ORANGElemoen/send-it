@@ -37,6 +37,8 @@ var input_enabled := true
 ## Hooks for Vitals (stamina): exhausted or overloaded climbers can't sprint or jump.
 var can_sprint := true
 var can_jump := true
+## Ground speed multiplier (speed shoes set this through Vitals).
+var speed_scale := 1.0
 var crouching := false
 ## Tests can set this to drive movement without real input.
 var debug_move := Vector2.INF
@@ -197,7 +199,7 @@ func _tick(delta: float) -> void:
 	var dir := Vector3(input.x, 0, input.y).rotated(Vector3.UP, yaw)
 	if dir.length() > 1.0:
 		dir = dir.normalized()
-	var target := dir * speed
+	var target := dir * speed * speed_scale
 	var horiz := Vector3(velocity.x, 0, velocity.z).move_toward(target, tuning.ground_accel * delta)
 	velocity.x = horiz.x
 	velocity.z = horiz.z
@@ -313,13 +315,15 @@ func _update_animation(speed: float) -> void:
 		return
 	if _current_anim == "Jump_Land" and _anim.is_playing() and speed < 0.5:
 		return
+	# Pick the gait as if the shoes weren't there, then play it faster to match.
+	var base := speed / maxf(speed_scale, 0.1)
 	if crouching:
 		_play("Crouch_Fwd" if speed > 0.2 else "Crouch_Idle")
 		_anim.speed_scale = maxf(speed / tuning.ground_crouch_speed, 0.6) if speed > 0.2 else 1.0
-	elif speed > (tuning.ground_jog_speed + tuning.ground_sprint_speed) * 0.5:
+	elif base > (tuning.ground_jog_speed + tuning.ground_sprint_speed) * 0.5:
 		_play("Sprint")
 		_anim.speed_scale = speed / tuning.ground_sprint_speed
-	elif speed > (tuning.ground_walk_speed + tuning.ground_jog_speed) * 0.5:
+	elif base > (tuning.ground_walk_speed + tuning.ground_jog_speed) * 0.5:
 		_play("Jog_Fwd")
 		_anim.speed_scale = speed / tuning.ground_jog_speed
 	elif speed > 0.2:
