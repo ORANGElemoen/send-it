@@ -27,6 +27,7 @@ Learning="*res://scripts/tent/learning.gd"
 Settings="*res://scripts/ui/settings.gd"
 PauseMenu="*res://scripts/ui/pause_menu.gd"
 MapData="*res://scripts/map/map_memory.gd"
+Audio="*res://scripts/audio/audio_manager.gd"
 
 [display]
 

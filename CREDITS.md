@@ -24,3 +24,5 @@ CC0 means no attribution is required, but we credit authors anyway.
 
 The Fantasy Props and Medieval Village rows above also cover the extra models in
 `docs/assets.md` (loot, camp and hut-building pieces).
+
+- **Sonniss GDC 2026 Game Audio Bundle** (`assets/third_party/sonniss_gdc2026/`): carabiner foley (344 Audio), melee swing hit (David Dumais Audio), UI blips (Cinematic Sound Design, Epic Stock Media). Sonniss royalty-free licence: free for commercial use, no attribution required.

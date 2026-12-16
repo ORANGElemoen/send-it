@@ -34,7 +34,7 @@ Three containers:
 - **Extract** (reach the summit): the pack is moved to the stash and the run's value is counted.
 - **Go down** (health hits 0): the pack is lost; the chalk pouch and stash are safe.
   The pack drops where you fell (`Inventory.pack_dropped(items, where)`) so AI rivals or later
-  players can loot it. Confirmed by Orange (15 Dec). Starting again with R mid-run counts as
+  players can loot it. Confirmed by Orange (15 Dec). Starting again with / mid-run counts as
   abandoning the pack.
 - Press **I** (or B) for the inventory screen: pack, pouch, stash, weight bar, money.
   Click an item to use it (food, bandage, chalk) or move it between pack, pouch and stash
