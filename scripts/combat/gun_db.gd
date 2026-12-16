@@ -17,14 +17,17 @@ const DIR := "res://assets/third_party/quaternius_lowpoly_guns/"
 const SPECS: Dictionary[StringName, Dictionary] = {
 	FLARE_PISTOL: {"kind": &"gun", "ammo": &"flares", "model": "", "auto": false,
 		"cooldown": "gun_cooldown_sec", "range": "gun_range", "damage": "gun_grip_damage",
+		"mag": "flare_mag_size", "reload": "flare_reload_sec",
 		"sound": &"pop", "kick": 1.0, "spread": 0.0},
 	PISTOL: {"kind": &"pistol", "ammo": &"pistol_ammo", "model": "pistol_1.fbx", "length": 0.25,
 		"grip": Vector2(0.27, 0.5), "auto": false,
 		"cooldown": "pistol_cooldown_sec", "range": "pistol_range", "damage": "pistol_grip_damage",
+		"mag": "pistol_mag_size", "reload": "pistol_reload_sec",
 		"sound": &"shot", "kick": 1.0, "spread": 0.0},
 	RIFLE: {"kind": &"rifle", "ammo": &"rifle_ammo", "model": "assaultrifle_1.fbx", "length": 0.8,
 		"grip": Vector2(0.2, 0.5), "auto": true,
 		"cooldown": "rifle_cooldown_sec", "range": "rifle_range", "damage": "rifle_grip_damage",
+		"mag": "rifle_mag_size", "reload": "rifle_reload_sec",
 		"sound": &"rifle", "kick": 0.6, "spread": 1.0},
 }
 

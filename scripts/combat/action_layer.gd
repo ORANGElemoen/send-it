@@ -50,6 +50,17 @@ static func for_model(model: Node) -> ActionLayer:
 	return layer
 
 
+## Seconds the clip runs (0 if the rig doesn't have it).
+func clip_length(clip_name: StringName) -> float:
+	var a := _clip(clip_name)
+	return a.length if a != null else 0.0
+
+
+## Cuts a playing one-shot short.
+func stop() -> void:
+	_playing = false
+
+
 func is_playing() -> bool:
 	return _playing
 
