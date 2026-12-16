@@ -68,7 +68,9 @@ static func can_see(node: Node3D, from: Vector3, to: Vector3) -> bool:
 func protected_reason(c: Climber, kind: StringName = &"") -> String:
 	if in_grace(c):
 		return "grace"
-	if c.mantling or not c.active and not c.player.is_on_floor():
+	# A staggered target is briefly airborne; bullets must not be blocked by that
+	# (it made shots land only about once a second).
+	if c.mantling or (not c.active and not c.player.is_on_floor() and not is_bullet(kind)):
 		return "falling"
 	# Bullets have their own fire rate; only slow hits (rocks, the axe) share a
 	# per-target cooldown. It used to block most gun hits.
@@ -112,7 +114,8 @@ func hit(c: Climber, kind: StringName, from: Vector3, by: Climber = null, damage
 		_hit_until[c] = time + tuning.hit_cooldown_sec
 	last_damage = damage_for(kind) * damage_scale
 	if not c.active:
-		c.player.stagger(body_pos(c) - from)
+		if not is_bullet(kind):
+			c.player.stagger(body_pos(c) - from)
 		hit_landed.emit(c, kind, false)
 		return true
 	var damage := damage_for(kind)

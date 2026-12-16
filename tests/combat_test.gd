@@ -118,6 +118,16 @@ func _run() -> void:
 	_check([_rival, Combat.AXE] in hits, "the ice axe hits a rival on the ground")
 	_check(_bot.body.velocity.length() > 1.0, "a hit on the ground knocks them back")
 	_check(marks.size() == 1, "your hit shows a hit marker (no hit/miss text)")
+	# Bullets on a grounded target: back-to-back hits all land, even while the
+	# first one's stagger has them airborne (the old "falling" block ate them).
+	await _frames(1)
+	var ground_hits := 0
+	for i in 3:
+		_rival.grip = 100.0
+		if _combat.hit(_rival, Combat.PISTOL, _player.global_position + Vector3.UP):
+			ground_hits += 1
+		await _frames(6)
+	_check(ground_hits == 3, "3 pistol hits in a row on a grounded rival all register (%d)" % ground_hits)
 	_check(_thrown_rocks() == thrown, "swinging never throws a rock")
 
 	# Rocks on the ground: walk over one and it goes in your pack.

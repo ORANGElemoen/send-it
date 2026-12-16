@@ -222,6 +222,10 @@ func on_hit(target: Climber, kind: StringName, _slipped: bool) -> void:
 			damage(tuning.axe_health_damage, "axe")
 		&"gun":
 			damage(tuning.gun_health_damage, "gun")
+		&"pistol":
+			damage(tuning.pistol_health_damage, "pistol")
+		&"rifle":
+			damage(tuning.rifle_health_damage, "rifle")
 		_:
 			damage(tuning.rock_health_damage, str(kind))
 
