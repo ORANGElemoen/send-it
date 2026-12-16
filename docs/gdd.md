@@ -265,3 +265,9 @@ fun enough to drive repeated expeditions?
 Camera mode; players per expedition; map structure; sabotage rules; death and
 loot loss rules; fixed or rotating extraction routes; biomes beyond desert; progression type;
 solo vs squads. Claude's leanings are noted as [Suggestion] above where relevant.
+
+## Death and retry [Built 16 Dec]
+- Going down drops your pack and belt as a **bag** where you fell, with a tall amber beam. The 2-slot pouch and the stash are always safe.
+- Press `/` to try again: the bag is still there. Walk onto it to get everything back (what doesn't fit stays). Go down again with a loaded pack before you recover it and the old bag is lost for good. The bag is kept in memory only.
+- A retry after going down starts with a **starter kit** (chalk, energy bar, bandage), once per trip (until you extract or visit Base Camp), so you are never empty-handed.
+- Leaving with B before extracting abandons the pack (no bag, no kit).

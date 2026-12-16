@@ -53,7 +53,8 @@ func _on_downed() -> void:
 		where = player.global_position
 		if player.climbing and is_instance_valid(climber):
 			climber.let_go()
-	show_downed(Inventory.lose_pack(where))
+	# Only a real expedition drops a bag (the tutorial has none).
+	show_downed(Inventory.lose_pack(where if Inventory.in_expedition else null))
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -70,7 +71,10 @@ func show_downed(lost: Array) -> void:
 		none.text = "Your pack was empty."
 		none.add_theme_color_override("font_color", UiStyle.MUTED)
 		_down_icons.add_child(none)
-	_down_label.text = "Pack lost, worth %s. Your chalk pouch and stash are safe." % Wallet.format(v)
+	if lost.is_empty():
+		_down_label.text = "Your chalk pouch and stash are safe."
+	else:
+		_down_label.text = "Your pack (worth %s) lies where you fell, marked by a light. Go back for it before you go down again, or it's gone. Your chalk pouch and stash are safe." % Wallet.format(v)
 	_down_panel.visible = true
 
 
@@ -105,6 +109,8 @@ func _build_down_panel() -> void:
 	box.add_child(_down_icons)
 	_down_label = Label.new()
 	_down_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_down_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_down_label.custom_minimum_size = Vector2(520, 0)
 	_down_label.add_theme_font_size_override("font_size", 16)
 	_down_label.add_theme_color_override("font_color", UiStyle.CREAM)
 	box.add_child(_down_label)

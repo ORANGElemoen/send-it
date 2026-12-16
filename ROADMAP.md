@@ -26,8 +26,8 @@ Playtest by Orange for feel; add hold-type feedback if wanted; real-fall test. N
 ## Phase 3: extraction loop
 | # | Task | Acceptance |
 |---|---|---|
-| P3-1 | Lootable death bag (listen to `pack_dropped`, spawn pickup with the lost items) | die, return to the spot, bag holds the items |
-| P3-2 | Sensible retry after death (starter kit or return to camp) | no empty-handed dead end |
+| P3-1 DONE | Lootable death bag (listen to `pack_dropped`, spawn pickup with the lost items) | die, return to the spot, bag holds the items |
+| P3-2 DONE | Sensible retry after death (starter kit or return to camp) | no empty-handed dead end |
 | P3-3 | Save quest state | quests survive restart; rewards not farmable |
 | P3-4 | Rivals race and loot (small step: one rival heads for the extraction) | observable in a test |
 

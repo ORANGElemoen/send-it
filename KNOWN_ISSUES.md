@@ -10,8 +10,8 @@ Found during the 16 Dec 2026 audit (commit 310f364). Severity: HIGH blocks a bui
 | 2 | HIGH | `Vertex_audio_library/` (51 wav, 6 mp3) and the loading screen have no source or licence in CREDITS.md. | CREDITS.md, docs/assets.md | Orange to state source (ElevenLabs generated, Sonniss, etc.) and licence. |
 | 3 | HIGH | No export preset, so no standalone Windows build exists. | no export_presets.cfg | Phase 6 task. |
 | 4 | FIXED | `tests/tutorial_test.gd` failed: 7 steps (belt slot, axe hit, rock throw, rock and flare hits, pack, van) do not advance with the new controls. Verified. Known from earlier threads. | tests/tutorial_test.gd | The tutorial thread is updating it. |
-| 5 | MEDIUM | `pack_dropped` is emitted on death but nothing spawns the lootable bag. | inventory.gd:527 | Design says it should exist. |
-| 6 | MEDIUM | After dying, R reloads with an empty pack and only the axe. R while alive and not extracted destroys the pack with no confirmation (B asks). | main.gd:60 | Use B or the pause menu instead. |
+| 5 | FIXED 16 Dec (death bag) | `pack_dropped` is emitted on death but nothing spawns the lootable bag. | inventory.gd:527 | Design says it should exist. |
+| 6 | FIXED 16 Dec (retry kit; R became `/`) | After dying, R reloads with an empty pack and only the axe. R while alive and not extracted destroys the pack with no confirmation (B asks). | main.gd:60 | Use B or the pause menu instead. |
 | 7 | MEDIUM | Quest state is not saved, so completed quests re-offer and rewards can be farmed each session. | quest_log.gd:7 | None. |
 | 8 | MEDIUM | `debug_panel.gd` saves to `res://tuning/tuning.tres` (read-only in an export) and is bound to F1 and Tab in release builds. | debug_panel.gd:140 | Gate behind `OS.has_feature("editor")`. |
 | 9 | MEDIUM | Corrupt `profile.cfg` becomes a fresh profile and overwrites the stash on next save. A slot entry without `count` errors at inventory.gd:553. | inventory.gd:544-553 | Keep a manual backup of `user://profile.cfg`. |

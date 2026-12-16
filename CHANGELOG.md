@@ -1,5 +1,12 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: death bag and starter kit (loop, same PR branch)
+- Going down now drops your pack as a bag with a tall amber beam where you fell (`scripts/systems/death_bag.gd`). It survives pressing `/` to try again; walk onto it to take the items back (what doesn't fit stays in the bag). Going down again with a loaded pack replaces it, so the old one is gone for good. Quitting the game also forgets it (not saved yet).
+- A retry after going down starts with a small starter kit (chalk, energy bar, bandage) once, only if the pack came back near empty (`Inventory.RETRY_KIT`). One kit per canyon trip: dying again before you extract or reach Base Camp gives no second kit (stops kit farming). The tutorial drops no bag.
+- Leaving with B drops no bag and gives no kit.
+- New `tests/loop_test.gd`. Fixes KNOWN_ISSUES 5 and 6.
+- Research behind it: `loop-research/extraction-loops.md` (Hunt, Tarkov, Dark Souls bloodstain).
+
 ## 16 Dec 2026: climbing difficulty pass (PR 1 of plan C)
 - Why: Orange playtested the Windows build, found climbing too easy and the loop loose. Diagnosis: grip never ran out (rest ledge every 8 m refilled 35/s, hanging on jugs refilled 8/s, holds 0.34 to 0.5 m apart).
 - Tuning: `climb_drain_per_sec` 8 to 9, `jug_rest_per_sec` 8 to 3, `ledge_recover_per_sec` 35 to 25.

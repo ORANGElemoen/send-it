@@ -42,8 +42,14 @@ func _ready() -> void:
 			hud.flash("Crash pad: soft landing", Color("9fe0a0")))
 	climber.loot_picked.connect(_on_loot_picked)
 	_build_summit()
+	Inventory.pack_dropped.connect(_on_pack_dropped)
+	Inventory.retry_kit_given.connect(_on_retry_kit)
 	# Money, inventory, health and stamina (scripts/systems/).
 	Expedition.attach(self, player, climber)
+	# The pack you dropped last time you went down is still where you fell.
+	var bag := DeathBag.spawn_saved(self)
+	if bag != null:
+		hud.flash("Your pack is waiting where you fell, at the light. %d m away" % int(bag.global_position.distance_to(player.global_position)), Color("ffb347"))
 	# Autoload to autoload: connect once, not on every ride out.
 	if not Vitals.downed.is_connected(Quests.clear_run):
 		Vitals.downed.connect(Quests.clear_run)
@@ -93,6 +99,17 @@ func _on_debug_toggled() -> void:
 
 func _on_grabbed(_limb: int, hold: Hold) -> void:
 	_chalk_puff(hold.global_position + Vector3(0, 0, 0.1), 10 if hold.type == Hold.Type.CRIMP else 6)
+
+
+## You went down: the pack lies where you fell (a newer bag replaces an older one).
+func _on_pack_dropped(items: Array, where: Vector3) -> void:
+	for old in get_tree().get_nodes_in_group(&"death_bags"):
+		old.queue_free()
+	DeathBag.spawn(self, items, where)
+
+
+func _on_retry_kit(_items: Array) -> void:
+	hud.flash("Starter kit: a little something to get you going again", Color("9fe0a0"))
 
 
 func _on_slipped() -> void:

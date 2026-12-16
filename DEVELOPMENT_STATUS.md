@@ -23,8 +23,8 @@ Tests: all 11 passed headless at the audit head except tutorial_test; after PRs 
 | Loot | COMPLETE | |
 | Extraction and rewards kept | COMPLETE | |
 | Death: pack loss | COMPLETE | |
-| Death: lootable bag | NOT IMPLEMENTED | |
-| Respawn / restart | PARTIAL | restart moved to `/` (PR 26); R now reload; death retry still empty-handed |
+| Death: lootable bag | COMPLETE (16 Dec, `loop_test`); in memory only, lost if you quit | |
+| Respawn / restart | PARTIAL | restart moved to `/` (PR 26); R now reload; death retry gets a starter kit (16 Dec) |
 | Debug panel | PARTIAL | F1, backtick or Tab (PR 26); only exists in the canyon scene; not gated for release |
 | Save and load | PARTIAL | works, not corruption-safe |
 | Pause, settings, key rebinding | COMPLETE | |
