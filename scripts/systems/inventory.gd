@@ -627,8 +627,19 @@ func unlock(item_id: StringName) -> void:
 
 ## The item in your hands: the selected belt slot, or &"" for empty hands.
 func equipped_item() -> StringName:
+	if selected < 0:
+		return StringName()
 	var s: Dictionary = _slots[BELT][selected]
 	return StringName() if s.is_empty() else s.id
+
+
+## Z: put everything away, empty hands (no belt slot selected).
+func holster() -> void:
+	if selected == -1:
+		return
+	selected = -1
+	equipped_changed.emit(StringName())
+	changed.emit()
 
 
 ## Keys 1-5. Tapping a consumable (chalk, bandage, food) does not use it: hold the key
@@ -827,7 +838,7 @@ func load_profile() -> void:
 		var b: Dictionary = belt[i]
 		if ItemDB.has(StringName(b.get("id", ""))):
 			_slots[BELT][i] = {"id": StringName(b.id), "count": maxi(1, int(b.get("count", 1)))}
-	selected = clampi(int(cfg.get_value("inventory", "selected", 0)), 0, BELT_SLOTS - 1)
+	selected = clampi(int(cfg.get_value("inventory", "selected", 0)), -1, BELT_SLOTS - 1)
 	# Quitting the game mid-expedition counts as not making it out.
 	if bool(cfg.get_value("inventory", "in_expedition", false)):
 		_slots[PACK] = []

@@ -245,10 +245,35 @@ func equip(item_id: StringName) -> bool:
 	return known
 
 
+## Z: put everything away. The belt shows no slot picked.
+func holster() -> void:
+	var inv := get_node_or_null(^"/root/Inventory")
+	if inv != null and inv.has_method(&"holster"):
+		inv.call(&"holster")
+	equip(&"")
+
+
+## What's in your hands changes how fast the wall drains your grip: empty hands are
+## normal, the ice axe helps a little, a gun in hand makes climbing harder.
+func _set_hand_drain() -> void:
+	if climber == null:
+		return
+	if combat == null:
+		return
+	var t: Tuning = combat.tuning
+	var mult := 1.0
+	if equipped == ICE_AXE:
+		mult = t.axe_hand_drain_mult
+	elif GunDB.is_gun(equipped):
+		mult = t.gun_hand_drain_mult
+	climber.hand_drain_mult = mult
+
+
 func _apply_equipped() -> void:
 	if wielder == null:
 		return  # the hotbar may call equip() before setup()
 	wielder.hold_item(equipped)
+	_set_hand_drain()
 
 
 ## Left click: use what's in your hand.
@@ -274,6 +299,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		swing_axe()
 	elif event.is_action_pressed(&"reload"):
 		reload()
+	elif event.is_action_pressed(&"holster"):
+		holster()
 	elif event is InputEventKey and event.pressed and not event.echo and not InputMap.has_action(&"hotbar_1"):
 		var slot := SLOT_KEYS.find((event as InputEventKey).physical_keycode)
 		if slot >= 0:

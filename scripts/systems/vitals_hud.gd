@@ -428,7 +428,7 @@ class HudView extends Control:
 		# Name and how to use the item you just picked (or hover), above the bar, then it fades.
 		var shown := _hover if _hover >= 0 else Inventory.selected
 		var alpha := 1.0 if _hover >= 0 else clampf(_name_t / NAME_FADE, 0.0, 1.0)
-		var held: Dictionary = belt[shown]
+		var held: Dictionary = belt[shown] if shown >= 0 else {}
 		if not held.is_empty() and alpha > 0.0:
 			var info := ItemDB.info(held.id)
 			var line := ItemDB.display_name(held.id)
@@ -447,7 +447,7 @@ class HudView extends Control:
 	## Restarts the name timer when the slot or its item changes; finds the hovered slot.
 	func _track_selection(delta: float) -> void:
 		var belt := Inventory.slots(Inventory.BELT)
-		var id: StringName = belt[Inventory.selected].get("id", &"")
+		var id: StringName = belt[Inventory.selected].get("id", &"") if Inventory.selected >= 0 else &""
 		if Inventory.selected != _seen_slot or id != _seen_item:
 			_seen_slot = Inventory.selected
 			_seen_item = id

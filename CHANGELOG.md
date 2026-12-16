@@ -7,6 +7,9 @@
 - The time goes to the climbing watch (`ClimbWatch.clock_hours`, hidden when there is no cycle). `show_clock` (off) is a plain fallback label. Key T jumps 3 hours (test). Underground still dims everything: it now tells DayNight how dark it is instead of writing to the environment itself.
 - Tuning group "Day and night" (F1 panel). Test: `tests/day_night_test.gd`.
 
+## 16 Dec 2026: Z holsters, hands affect climbing
+- New action `holster` (Z, rebindable): empty hands, `Inventory.selected = -1`. Grip drain on a wall: axe x0.85, empty x1, gun x1.6 (tuning `axe_hand_drain_mult`, `gun_hand_drain_mult`).
+
 ## 16 Dec 2026: piton rest (fix from Orange's playtest)
 - Orange: after placing a piton "it keeps pulling me back". Cause: a catch left 35 grip, climbing on drained it in about 3 m, and the next slip was caught by the same piton again, so you could loop below it with no way to recover. Now hanging still within reach of a piton gives grip back (`piton_rest_per_sec` 4), and the catch message says so. Test: `tests/piton_test.gd` (rest, and climbing past a piton).
 
