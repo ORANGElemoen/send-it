@@ -2,6 +2,9 @@
 
 Order follows the master plan phases. The audit moved some Phase 4 items earlier (fixes that Orange asked for) and put the build early, see "Why the order changed". Each task is one small PR with a test and a note on what Orange should try.
 
+## Status update 16 Dec
+P1-1 is mostly done: the WAV fix (commit 343999d), tutorial test (PR 25) and restart/F1 fixes (PR 26) are merged. Left from P1-1: Orange confirms a clean launch on the laptop. The Windows export (P6-1) has moved to its own thread.
+
 ## Next task (single most important)
 **P1-1 Clean launch pass.** Re-encode `ui_accept`, `ui_deny`, `ui_ting_coins` to PCM; make `tutorial_test` pass on the new controls; fix R and F1 (see below); confirm no errors on import or launch on the laptop.
 Acceptance: fresh clone + import prints no errors; all 11 tests pass; Orange confirms F1 opens the tuning panel and knows what R does.

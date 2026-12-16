@@ -1,13 +1,15 @@
 # VERTEX: known issues
 
+**Fixed since the audit (verified 16 Dec on `e4045ca`):** #1 (WAVs re-encoded to PCM, PR 26 commit 343999d; import and test logs now clean), #4 (tutorial_test passes, PR 25), #19 (restart moved from R to `/`, tuning panel also opens with the backtick key, PR 26). Rows are kept below for history and marked FIXED.
+
 Found during the 16 Dec 2026 audit (commit 310f364). Severity: HIGH blocks a build or loses player data, MEDIUM visible bug or risk, LOW polish. "Verified" means reproduced or confirmed in a test run; otherwise it comes from code reading.
 
 | # | Severity | Issue | Evidence | Workaround |
 |---|---|---|---|---|
-| 1 | HIGH | `ui_accept.wav`, `ui_deny.wav`, `ui_ting_coins.wav` are WAVE_FORMAT_EXTENSIBLE and fail to import ("not PCM"). The coin sound and two UI sounds are silently missing, and every run logs errors. Verified (import log, test logs). | assets/third_party/sonniss_gdc2026/, audio_catalog.gd:115-117 | Re-encode as 16-bit PCM wav. (Audio thread is fixing this.) |
+| 1 | FIXED | `ui_accept.wav`, `ui_deny.wav`, `ui_ting_coins.wav` are WAVE_FORMAT_EXTENSIBLE and fail to import ("not PCM"). The coin sound and two UI sounds are silently missing, and every run logs errors. Verified (import log, test logs). | assets/third_party/sonniss_gdc2026/, audio_catalog.gd:115-117 | Re-encode as 16-bit PCM wav. (Audio thread is fixing this.) |
 | 2 | HIGH | `Vertex_audio_library/` (51 wav, 6 mp3) and the loading screen have no source or licence in CREDITS.md. | CREDITS.md, docs/assets.md | Orange to state source (ElevenLabs generated, Sonniss, etc.) and licence. |
 | 3 | HIGH | No export preset, so no standalone Windows build exists. | no export_presets.cfg | Phase 6 task. |
-| 4 | MEDIUM | `tests/tutorial_test.gd` fails: 7 steps (belt slot, axe hit, rock throw, rock and flare hits, pack, van) do not advance with the new controls. Verified. Known from earlier threads. | tests/tutorial_test.gd | The tutorial thread is updating it. |
+| 4 | FIXED | `tests/tutorial_test.gd` failed: 7 steps (belt slot, axe hit, rock throw, rock and flare hits, pack, van) do not advance with the new controls. Verified. Known from earlier threads. | tests/tutorial_test.gd | The tutorial thread is updating it. |
 | 5 | MEDIUM | `pack_dropped` is emitted on death but nothing spawns the lootable bag. | inventory.gd:527 | Design says it should exist. |
 | 6 | MEDIUM | After dying, R reloads with an empty pack and only the axe. R while alive and not extracted destroys the pack with no confirmation (B asks). | main.gd:60 | Use B or the pause menu instead. |
 | 7 | MEDIUM | Quest state is not saved, so completed quests re-offer and rewards can be farmed each session. | quest_log.gd:7 | None. |
@@ -22,5 +24,5 @@ Found during the 16 Dec 2026 audit (commit 310f364). Severity: HIGH blocks a bui
 | 16 | LOW | `Climber._standable` allocates a CapsuleShape3D per call; `take_loot` scans the loot group every frame. | climber.gd | |
 | 17 | LOW | Five catalogued sounds are never played: extraction_countdown, climbing_iceaxe_impact_rock, inventory_item_inspect, ui_accept, ui_deny. | audio_manager.gd | |
 | 18 | LOW | Esc is handled in about 7 places; double handling (close panel and open pause) is possible. Needs a playtest. | scripts/ui, systems, base_camp | |
-| 19 | MEDIUM | Orange (16 Dec): R restarts the whole run and it is unclear what it should do ("reload" does not mean reload a weapon); the F1 debug/tuning panel no longer works for him. Code: `restart` is R (game.gd:16) and reloads the scene (main.gd:66); the F1 panel only exists in `main.tscn`, not in Base Camp or the tutorial. Being fixed in the combat thread. | main.gd:66, debug_panel.gd:67 | |
+| 19 | FIXED | Orange (16 Dec): R restarts the whole run and it is unclear what it should do ("reload" does not mean reload a weapon); the F1 debug/tuning panel no longer works for him. Code: `restart` is R (game.gd:16) and reloads the scene (main.gd:66); the F1 panel only exists in `main.tscn`, not in Base Camp or the tutorial. Being fixed in the combat thread. | main.gd:66, debug_panel.gd:67 | |
 | 20 | LOW | Inventory moves are drag-and-drop only. Orange wants right-click quick move and a left-click menu (see ROADMAP, Phase 4). Consumables use instantly with no hold-to-use bar. | inventory_screen.gd | |

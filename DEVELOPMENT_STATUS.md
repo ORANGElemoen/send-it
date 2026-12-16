@@ -1,7 +1,7 @@
 # VERTEX: development status
 
-Last verified: 16 Dec 2026, commit `310f364` on `claude/project-thread-h03dyl`. Details and evidence in `VERTEX_DEVELOPMENT_AUDIT.md`; bugs in `KNOWN_ISSUES.md`.
-Tests: 10 of 11 pass headless (tutorial_test fails). Nothing here was human-played by this audit.
+Last verified: 16 Dec 2026, commit `310f364`, updated for merged PRs 25 and 26 (head `e4045ca`) on `claude/project-thread-h03dyl`. Details and evidence in `VERTEX_DEVELOPMENT_AUDIT.md`; bugs in `KNOWN_ISSUES.md`.
+Tests: all 11 passed headless at the audit head except tutorial_test; after PRs 25 and 26, tutorial, audio and ui tests were re-run and pass (the rest were not re-run). Nothing here was human-played by this audit.
 
 | Area | Status | Notes |
 |---|---|---|
@@ -16,7 +16,7 @@ Tests: 10 of 11 pass headless (tutorial_test fails). Nothing here was human-play
 | AI rivals | PARTIAL | climb and throw rocks only |
 | Base Camp, NPCs, shops | COMPLETE | |
 | Quests | PARTIAL | logic works, no saving |
-| Tutorial | BROKEN (test) | 7 steps fail on new controls |
+| Tutorial | COMPLETE | updated for the new controls (PR 25), test passes |
 | Tent, stash, learning bench | COMPLETE | |
 | Inventory | COMPLETE | drag only; right-click and menu requested |
 | Hold-to-use consumables | NOT IMPLEMENTED | requested by Orange |
@@ -24,12 +24,12 @@ Tests: 10 of 11 pass headless (tutorial_test fails). Nothing here was human-play
 | Extraction and rewards kept | COMPLETE | |
 | Death: pack loss | COMPLETE | |
 | Death: lootable bag | NOT IMPLEMENTED | |
-| Respawn / R | PARTIAL | unclear behaviour; being fixed |
-| Debug panel F1 | BROKEN (for Orange) | only exists in main.tscn; being fixed |
+| Respawn / restart | PARTIAL | restart moved to `/` (PR 26); R now reload; death retry still empty-handed |
+| Debug panel | PARTIAL | F1, backtick or Tab (PR 26); only exists in the canyon scene; not gated for release |
 | Save and load | PARTIAL | works, not corruption-safe |
 | Pause, settings, key rebinding | COMPLETE | |
 | World map | COMPLETE | |
-| Audio | PARTIAL | 3 sounds fail import; 5 unwired; licence of library unrecorded |
+| Audio | PARTIAL | WAV import fixed; 5 sounds unwired; licence of library unrecorded |
 | Menu and loading artwork | PARTIAL | one loading image, used for the menu |
 | Windows export | NOT IMPLEMENTED | |
 | Multiplayer | NOT IMPLEMENTED (deferred by plan) | |
@@ -49,6 +49,6 @@ Tests: 10 of 11 pass headless (tutorial_test fails). Nothing here was human-play
 - [x] Extracted rewards retained
 - [~] Death has clear consequences (no bag)
 - [~] Progression and save data (quests unsaved)
-- [ ] Critical errors and blockers resolved
+- [~] Critical errors and blockers resolved (WAV and tutorial fixed; export and licences open)
 - [ ] Standalone Windows build
 - [ ] Another person can complete a session
