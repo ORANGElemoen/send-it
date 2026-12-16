@@ -43,7 +43,7 @@ and the limbs place themselves. (The old four-limb version is in git at `f39dd07
   they want to be (`hold_magnet`), or smear on bare rock.
 - **Leap:** Space plus a direction, up to `leap_distance`, aimed at a hold if there is one that
   way (it glows). Costs `leap_cost` grip. S + Space springs off backwards.
-- **Pitons [Built 16 Dec, borrowed from Jusant and PEAK]:** X while climbing hammers a piton in at your hands (costs `piton_grip_cost` 12 grip and one Pitons item, 60 Bolts at Juniper's, no learning needed). When your grip hits zero, the highest piton below you (within `piton_max_fall` 14 m and `piton_max_side` 6 m) catches you instead: you hang there with `piton_catch_grip` 35. Further than 14 m and it rips out. Letting go yourself (C) is never caught.
+- **Pitons [Built 16 Dec, borrowed from Jusant and PEAK]:** X while climbing hammers a piton in at your hands (costs `piton_grip_cost` 12 grip and one Pitons item, 60 Bolts at Juniper's, no learning needed). When your grip hits zero, the highest piton below you (within `piton_max_fall` 14 m and `piton_max_side` 6 m) catches you instead: you hang there with `piton_catch_grip` 35. Further than 14 m and it rips out. Letting go yourself (C) is never caught. X next to one of your own pitons (`piton_reach` 1.3 m) pulls it back out for 4 grip and gives you the item, so the limited stack can be reused. Hammering and the catch have sounds.
 - **Let go:** C. Steering at a wall while falling catches it, for grip (`catch_cost`).
 - **Pull up:** onto ledges and over the top, from the wall or from a jump on the ground.
 - **Grip:** one shared meter. Moving drains `climb_drain_per_sec` x hold multiplier x weight
@@ -279,3 +279,7 @@ solo vs squads. Claude's leanings are noted as [Suggestion] above where relevant
 - A rival now climbs the Extraction Tower too. It waits at the foot until you come near or start climbing, then races you up at `race_rival_speed` (0.7 m/s, slower than other rivals so a good run wins).
 - Top out before it and extracting pays a **race bonus** (`race_bonus_bolts`, 100). If it got there first there is no bonus, but you can still extract. It still throws rocks at you on the way, like any rival.
 - Orange picked rivals over a timer (coordinator call while Orange was away, 16 Dec); a soft raid timer is still an open option. Tune both in F1 (Race, Rival groups).
+
+## Quests [Built, extended 16 Dec]
+- Progress is saved (`user://quests.cfg`). Quest types: send (top out a route), fetch, extract (loot value), and **event** (counted while the quest is active: `piton_placed`, `piton_caught`, `race_won`, `bag_recovered`).
+- New in Juniper's book: **Anchor Point** (3 pitons, reward 120 Bolts and 2 pitons), **Saved by the Peg** (let a piton catch you, 200 Bolts and 3 pitons), **Go Back for It** (recover your death bag, 100 Bolts and 2 energy bars). Old Mags: **Race Day** (beat the tower rival, 300 Bolts and 3 chalk). All open after First Send (Saved by the Peg after Anchor Point). The tracker shows counts like (1/3).

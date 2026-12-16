@@ -17,6 +17,7 @@ var items: Array = []
 
 var _t := 0.0
 var _body: Node3D
+var _recovered := false
 
 
 ## Puts the remembered bag in the world, if there is one.
@@ -173,6 +174,10 @@ func sync() -> void:
 	if inv != null:
 		inv.call(&"set_death_bag", items, global_position)
 	if items.is_empty():
+		var quests := get_node_or_null(^"/root/Quests")
+		if not _recovered and quests != null:
+			_recovered = true
+			quests.call(&"report_event", &"bag_recovered")  # the "Go back for it" quest
 		remove_from_group(&"interactables")
 		queue_free()
 
