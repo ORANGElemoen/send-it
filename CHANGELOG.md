@@ -1,5 +1,9 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: free slot placement (pack, pouch, stash)
+- Items stay in the slot you put them in: drag onto an empty slot to place it there, onto a different item to swap places, onto the same item to merge stacks. Nothing slides up to fill gaps. New items take the first empty slot. Positions are saved (`Inventory._place`, `_trim`; empty slots are kept in the profile). A swap that doesn't fit (a heavy item into the pouch) is refused and nothing moves.
+- Test: `inventory_test` "free slots".
+
 ## 16 Dec 2026: ground detail round every stage (art pass 6)
 - `MapStage._dress_ground` scatters pebbles and dry grass over each stage's flat pad (own random numbers, so no stage prop moves). Non-colliding, so routes and the combat test are unaffected. Fog and sky are left to the day-night cycle thread.
 
