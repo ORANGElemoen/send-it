@@ -7,6 +7,10 @@ signal closed
 signal travel_requested
 ## "shop" action: open the trade window for this NPC (BaseCamp shows a ShopScreen).
 signal shop_requested(npc_id: StringName)
+## The talker said (or showed) a new line. Audio uses it for their voice.
+signal spoke(npc_id: StringName)
+## A choice ran an action; `result` is the line shown for it ("" for none).
+signal acted(action: String, result: String)
 
 var npc: CampNpc
 var _node_id := ""
@@ -87,6 +91,7 @@ func choose(index: int) -> void:
 	var result := ""
 	if action != "":
 		result = CampDialogue.act(action, get_node(^"/root/Quests"))
+		acted.emit(action, result)
 	if c["next"] == "":
 		close()
 		return
@@ -116,6 +121,8 @@ func _show(id: String) -> void:
 	var data := CampDialogue.node(npc.npc_id, id)
 	_text.text = data["text"]
 	_choices = data["choices"]
+	if npc != null:
+		spoke.emit(npc.npc_id)
 	for child in _list.get_children():
 		child.queue_free()
 	for i in _choices.size():

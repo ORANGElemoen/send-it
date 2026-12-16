@@ -346,6 +346,10 @@ func _refresh_detail() -> void:
 
 
 func _show_delta(text: String, col: Color) -> void:
+	if col == UiStyle.HEALTH and not text.begins_with("-"):
+		var audio := get_node_or_null(^"/root/Audio")
+		if audio != null:
+			audio.call(&"play_sfx", &"ui_deny", -4.0, 0.2)
 	_delta.text = text
 	_delta.add_theme_color_override("font_color", col)
 	if _delta_tween:
