@@ -32,7 +32,7 @@ Tests: all 11 passed headless at the audit head except tutorial_test; after PRs 
 | World map | COMPLETE | |
 | Audio | PARTIAL | WAV import fixed; 5 sounds unwired; licence of library unrecorded |
 | Menu and loading artwork | PARTIAL | one loading image, used for the menu |
-| Windows export | COMPLETE (no icon yet) | `export_presets.cfg` (single embedded-pack x86_64 exe, 222 MB). Launched and playtested on Orange's Windows laptop 16 Dec ("went well"). Exe icon and version info still missing |
+| Windows export | COMPLETE | `export_presets.cfg` (single embedded-pack x86_64 exe, 222 MB). Launched and playtested on Orange's Windows laptop 16 Dec ("went well"). Icon and version 0.1.0 added 16 Dec (see CHANGELOG) |
 | Multiplayer | NOT IMPLEMENTED (deferred by plan) | |
 
 ## Prototype acceptance checklist (master plan section 13)

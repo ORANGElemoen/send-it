@@ -8,6 +8,11 @@
 - Fix: the Base Camp shuttle truck floated 0.57 m above the road (`TRUCK_LIFT` 0.3 was applied on top of a model whose origin is already at the tyres). Now 0, checked by the new test.
 - New `tests/branding_test.gd` (menu logo, truck on ground, logo counts and heights). Base Camp and tent tests pass on this branch.
 
+## 16 Dec 2026: game icon and version 0.1.0
+- New icon (`icon.png`, `icon.ico`) cropped from Orange's `Vertex_logo.png` (orange mountain with an ice axe); replaces `icon.svg`. The exe now carries it, plus version 0.1.0.0, product name and description (`export_presets.cfg`, `modify_resources=true`, done with rcedit under wine in the cloud; on Windows set Editor Settings > Export > Windows > rcedit).
+- Version lives in `project.godot` (`config/version="0.1.0"`); the main menu shows "v0.1.0 prototype" bottom right. Bump it there for each build.
+- `tutorial_test` checks the menu version label. Exe resources checked with pefile (icon, version strings present). Not checked: how the icon looks in Windows Explorer or the taskbar.
+
 ## 16 Dec 2026: Windows export preset (P6-1)
 - Added `export_presets.cfg`: "Windows Desktop", x86_64, release, PCK embedded in one `VERTEX.exe` (output `build/windows/`, git-ignored). Excludes tests, tools, docs, markdown, `.bat` and `.uid` files. No engine upgrade, no plugins.
 - Debug panel Save button explains itself instead of failing when run from a build (`res://` is read-only there).

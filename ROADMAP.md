@@ -45,7 +45,7 @@ Fix `Vitals.on_hit` for guns; let rivals use their weapons only if the loop need
 ## Phase 6: polish and build
 | # | Task | Acceptance |
 |---|---|---|
-| P6-1 | **Windows export preset** (pulled forward; done 16 Dec, launched on the laptop; icon open): preset, excludes (tests, tools, docs, unused packs), gate F1 panel to editor or a debug flag, icon | exported exe launches on the laptop |
+| P6-1 | **Windows export preset** (pulled forward; done 16 Dec, launched on the laptop; icon and version 0.1.0 done): preset, excludes (tests, tools, docs, unused packs), gate F1 panel to editor or a debug flag, icon | exported exe launches on the laptop |
 | P6-2 | Record the source and licence of `Vertex_audio_library` and the loading art; check Sonniss redistribution terms | CREDITS.md complete |
 | P6-3 | Audio: wire the 5 missing sounds, convert large wavs to ogg, add an audio asset tracker | tracker file; repo smaller |
 | P6-4 | Menu and loading artwork: separate images, no UI baked in | per master plan section 2 |
