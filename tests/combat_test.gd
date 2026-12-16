@@ -404,6 +404,7 @@ func _run() -> void:
 	# Killing a rival: bullets cost health, the rival drops a lootable bag, then comes back.
 	_bot.reset()
 	await _frames(10)
+	_combat._grace_until.clear()  # the fall above left a grace period
 	var bags_before: int = get_nodes_in_group(&"rival_bags").size()
 	var shots := 0
 	while not _bot.dead and shots < 40:
