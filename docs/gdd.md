@@ -99,6 +99,7 @@ Bolts") in the pack until you extract, so it can be lost; put it in the pouch to
 - Pack weight = climber's carried weight (grip drain), also drains stamina; 18 kg+ = no sprint.
 - Health 100: hard landings hurt, ground combat calls `Vitals.damage()`. Injured under 30%.
 - Stamina 100: sprint, jump, climbing drain it. Grip and stamina are separate (Orange, 15 Dec).
+- Chalk tiers stack: ball +35 grip, liquid chalk 2 grip bars, chalk bucket 4 (spare bars are spent first, shown as outer rings). Trail mix adds bonus stamina (blue number) over your max.
 - Consumables: chalk (Q, +35 grip), bandage / first aid (H), energy bar, water. I = inventory.
   **Hold to use** (Orange, 16 Dec): tapping Q, H or a belt number on a consumable only hints; hold it and a bar fills in the middle of the screen (chalk 0.5 s, food 1.2 s, bandage 2 s, first aid 4 s, tuning group Inventory); letting go cancels and keeps the item.
 - Inventory screen (Orange, 16 Dec): **left-click** an item for a menu (Use, To belt / pouch / pack / stash, Split, Drop); Split asks how many with a slider and puts that many in another container, a new stack, or on the ground. **Right-click** sends the stack where it belongs after a short load bar (stash and pack swap; weapons and tools go to the belt). Dragging still works, and it is free placement: drop on an empty slot to put an item exactly there, on another item to swap places, on the same item to merge. Nothing auto-compacts.
