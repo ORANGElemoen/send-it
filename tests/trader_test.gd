@@ -51,7 +51,7 @@ func _run() -> void:
 	var hollis := _trader(traders, "hollis")
 	_check(rook.pay_rate(&"rope", tuning) > rook.pay_rate(&"lost_camera", tuning), "a trader pays extra for what they collect")
 	_check(hollis.pay_rate(&"geode", tuning) > rook.pay_rate(&"geode", tuning), "the high trader pays more")
-	_check(hollis.offer(&"geode", tuning) < ItemDB.value(&"geode"), "no trader pays full price")
+	_check(rook.offer(&"rope", tuning) > ItemDB.value(&"rope") and hollis.offer(&"geode", tuning) > ItemDB.value(&"geode"), "out here a trader pays more than Base Camp")
 	_check(rook.offer(&"climbing_axe", tuning) == 0, "your own axe is worth nothing to them")
 
 	# Selling.
@@ -87,6 +87,37 @@ func _run() -> void:
 	var loose: int = inv.count_in(inv.PACK, &"bolts")
 	_check(loose == paid + one + all, "all the cash is in the pack (%d)" % loose)
 	_check(inv.sell_to_trader(0, 1, 0) == 0, "an offer of nothing sells nothing")
+
+	# The table: stage things, see the price, then confirm.
+	inv.add_loot("Old watch", 0.3, 140)
+	inv.add_to(inv.PACK, &"energy_bar", 3)
+	var watch_slot := -1
+	var bar_slot := -1
+	for o in screen.offers():
+		if o.id == &"old_watch":
+			watch_slot = o.slot
+		if o.id == &"energy_bar":
+			bar_slot = o.slot
+	_check(screen.stage(watch_slot) == 1 and screen.staged.size() == 1, "dragging a stack puts it on the table")
+	_check(screen.staged_total() == hollis.offer(&"old_watch", tuning), "the table shows the price before selling")
+	_check(screen.staged_camp_total() == ItemDB.value(&"old_watch") and screen.staged_total() > screen.staged_camp_total(), "and that it beats Base Camp")
+	var bars_before: int = inv.count_in(inv.PACK, &"energy_bar")
+	_check(screen.stage(bar_slot, 1) == 1 and screen.stage(bar_slot, 1) == 2, "right click adds one at a time")
+	screen.unstage(bar_slot, 1)
+	_check(screen.staged[bar_slot].count == 1, "and takes one back")
+	_check(inv.count_in(inv.PACK, &"old_watch") == 1 and inv.count_in(inv.PACK, &"energy_bar") == bars_before, "nothing is sold until you confirm")
+	var before_bolts: int = inv.count_in(inv.PACK, &"bolts")
+	var table_total: int = screen.staged_total()
+	var got_table = screen.confirm()
+	_check(got_table == table_total and inv.count_in(inv.PACK, &"bolts") == before_bolts + table_total, "Sell pays what the table showed")
+	_check(inv.count_in(inv.PACK, &"old_watch") == 0 and inv.count_in(inv.PACK, &"energy_bar") == bars_before - 1 and screen.staged.is_empty(), "the table sold, the rest stays in the pack")
+	var bolts_slot := -1
+	for i in inv.slots(inv.PACK).size():
+		if inv.slots(inv.PACK)[i].id == &"bolts":
+			bolts_slot = i
+	_check(screen.stage(bolts_slot) == 0, "traders won't buy back their own Bolts")
+	screen.clear_table()
+	loose = inv.count_in(inv.PACK, &"bolts")
 
 	# Risk: go down with cash in the pack and it is gone; tucked in the pouch it is safe.
 	var tucked = screen.tuck()

@@ -1,5 +1,9 @@
 # VERTEX: changelog
 
+## 16 Dec 2026: trader window redone, wild prices above Base Camp
+- The trader window (Orange's feedback: it filled the screen and couldn't scroll) is now a titled panel, "WREN · Curio hunter": your pack on the left, a "for sale" table on the right. Drag or click a stack across (right click for one), the tile shows its price, the footer shows the total and what Base Camp would pay, then Sell. Also Clear table, Sell everything and Tuck Bolts in pouch. Grids scroll.
+- Traders now pay **more** than Base Camp (`trader_pay_rate` 1.15, +5/10/15% up the mountain, +20% for what they collect) instead of less. The risk is unchanged: the cash is Loose Bolts in the pack.
+
 ## 16 Dec 2026: ground detail round every stage (art pass 6)
 - `MapStage._dress_ground` scatters pebbles and dry grass over each stage's flat pad (own random numbers, so no stage prop moves). Non-colliding, so routes and the combat test are unaffected. Fog and sky are left to the day-night cycle thread.
 
