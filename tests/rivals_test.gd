@@ -56,6 +56,8 @@ func _run() -> void:
 	tuning.rival_fire_slowdown = 2.5
 	tuning.rifle_cooldown_sec = 0.13
 	tuning.rival_aggro_range = 28.0
+	tuning.rival_accuracy_falloff = 0.01
+	tuning.rival_aim_sec = 0.8
 	tuning.rival_walk_scale = 0.85
 	tuning.rival_roamers = 6
 	for g: RivalBot in _world.bots:
@@ -189,6 +191,13 @@ func _run() -> void:
 	hopper.body.teleport(_ground(pad + Vector3(4, 0, 0)) + Vector3.UP * 5.0)
 	await _until(func() -> bool: return _world.combat.in_grace(hopper.climber), 120 * 4)
 	_check(_world.combat.in_grace(hopper.climber), "a real fall still gives grace")
+
+	# Roamers take fall damage like you do.
+	var faller: RivalBot = _world.roamers[2]
+	faller.health = 100.0
+	faller.body.teleport(_ground(pad + Vector3(4, 0, 0)) + Vector3.UP * 12.0)
+	await _until(func() -> bool: return faller.health < 100.0, 120 * 5)
+	_check(faller.health < 100.0, "a roamer hurts itself in a long fall (%.0f health)" % faller.health)
 
 	# A dead rival drops what it looted: the rifle is yours to pick up.
 	var dropped: Array = []

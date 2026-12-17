@@ -253,6 +253,12 @@ extends Resource
 ## In the storm: extra grip drain (0.5 = 50% more), and how much faster rivals throw.
 @export_range(0, 3, 0.05) var storm_drain_extra: float = 0.5
 @export_range(1, 4, 0.1) var storm_throw_boost: float = 2.0
+## In the storm you also tire and, slowly, get hurt. Per second at full depth; both grow
+## towards `storm_late_factor` times as the zone closes. Health never drops below the floor.
+@export_range(0, 20, 0.1) var storm_stamina_drain: float = 3.0
+@export_range(0, 5, 0.05) var storm_health_drain: float = 0.4
+@export_range(1, 5, 0.1) var storm_late_factor: float = 2.5
+@export_range(0, 100, 1) var storm_health_floor: float = 15.0
 
 @export_group("Race")
 ## A rival also climbs the Extraction Tower. Top out before it does and you earn this
@@ -272,10 +278,12 @@ extends Resource
 ## Chance a rival at a wall starts with a pistol, and a roamer with a gun.
 @export_range(0, 1, 0.05) var rival_armed_chance: float = 0.5
 ## Seconds a rival takes to aim before its first shot at you, and its gun's slowdown vs yours.
-@export_range(0.1, 3, 0.05) var rival_aim_sec: float = 0.8
+@export_range(0.1, 3, 0.05) var rival_aim_sec: float = 1.1
 @export_range(1, 6, 0.1) var rival_fire_slowdown: float = 2.5
 ## How often a rival's shot lands up close; it drops with distance.
-@export_range(0.05, 1, 0.05) var rival_accuracy: float = 0.55
+@export_range(0.05, 1, 0.05) var rival_accuracy: float = 0.3
+## Accuracy lost per metre of distance (0.015: at 20 m a shot lands about 30% less often).
+@export_range(0, 0.05, 0.001) var rival_accuracy_falloff: float = 0.015
 ## Seconds a rival spends rummaging a chest or backpack.
 @export_range(0.5, 10, 0.5) var rival_loot_sec: float = 2.5
 ## Roamers walk at this share of your jog speed.

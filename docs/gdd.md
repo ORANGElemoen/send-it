@@ -317,7 +317,7 @@ solo vs squads. Claude's leanings are noted as [Suggestion] above where relevant
 ## The storm [Built 17 Dec, soft version]
 Orange's call (17 Dec): a soft storm, not a hard timer, with a Fortnite-style closing zone. Runs should last about 20 minutes.
 - `Storm` (`scripts/map/storm.gd`, added to the canyon by `main.gd`; not in Base Camp or the tutorial). `storm_start_sec` (600 s) after you deploy, a warning shows at 60 s before, then a wall of weather closes in on the open exit over `storm_close_sec` (480 s), from `storm_start_radius` (600 m) down to `storm_end_radius` (60 m).
-- Outside the wall you are in the storm (it builds up over 40 m past the wall): grip drains `storm_drain_extra` (50%) faster, rivals throw `storm_throw_boost` (2x) faster, fog thickens and darkens, wind rises, rain streaks fall. Nothing kills you; extracting or leaving ends it.
+- Outside the wall you are in the storm (it builds up over 40 m past the wall): grip drains `storm_drain_extra` (50%) faster, rivals throw `storm_throw_boost` (2x) faster, fog thickens and darkens, wind rises, rain streaks fall. Orange (17 Dec, later): the closer the wall gets the worse it bites. In the storm stamina drains (`storm_stamina_drain`, 3/s) and health ticks away (`storm_health_drain`, 0.4/s, once a second), both growing up to `storm_late_factor` (2.5x) as the zone closes, and health never falls below `storm_health_floor` (15), so the storm alone can't kill you. Forgiving on purpose; all in the F1 Storm group.
 - A line at the top of the screen counts down ("STORM IN 0:45"), then shows how far the wall is, or "IN THE STORM  exit 240 m". Group "Storm" in F1 holds the numbers; `storm_enabled` turns it off.
 - The zone centres on the extraction route (`Storm.center`); a later change can move it to a rotating exit. Test: `tests/storm_test.gd`.
 
@@ -346,3 +346,5 @@ Orange (17 Dec): rotating exits are fine as long as all of them are equally diff
 - [Built] **Cheats everywhere (17 Dec):** the F1 panel, God mode, Fly and Noclip work in every scene with a player (Base Camp, tent, tutorial, open world) in debug builds or exports with the `cheats` feature; a release build without it has none.
 
 - Walls have no walk-down ramps any more (17 Dec, Orange): you jump off and land on a field of crash pads in front (`MapKit.landing_field`), which takes no fall damage.
+
+- Base Camp has the same day-night cycle (Orange, 17 Dec): `CampBuilder` adds the canyon's sky and `DayNight` to the camp, so the sun, moon, stars, fog tint and fireflies follow the shared world clock. Every camp lantern, lamp and the campfire light is a `NightLight` (off by day, on after dusk). Test: `tests/camp_daynight_test.gd`.

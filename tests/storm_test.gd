@@ -40,6 +40,31 @@ func _run() -> void:
 	for i in 60 * 5:
 		storm.call(&"_process", 1.0 / 60.0)
 	_check(storm.depth() < 0.01, "at the exit the storm clears")
+	# Drain: stamina falls, health falls to the floor and stops.
+	var vit: Node = root.get_node("Vitals")
+	player.global_position = Vector3(-300, 0, 0)
+	for i in 60 * 40:
+		storm.call(&"_process", 1.0 / 60.0)
+	vit.call(&"reset")
+	var hp0: float = vit.get(&"health")
+	var st0: float = vit.get(&"stamina")
+	for i in 60 * 10:
+		storm.call(&"_process", 1.0 / 60.0)
+	_check(float(vit.get(&"stamina")) < st0 - 10.0, "stamina drains in the storm (%.0f)" % float(vit.get(&"stamina")))
+	_check(float(vit.get(&"health")) < hp0, "health ticks down in the storm")
+	_check(storm.severity() > 2.0, "the closed storm bites harder than the first edge")
+	for i in 60 * 400:
+		storm.call(&"_process", 1.0 / 60.0)
+	_check(float(vit.get(&"health")) >= tuning.storm_health_floor - 0.01, "health never drops below the floor")
+	_check(not bool(vit.get(&"is_downed")), "the storm alone does not down you")
+	vit.call(&"reset")
+	player.global_position = Vector3(100, 0, 0)
+	for i in 60 * 5:
+		storm.call(&"_process", 1.0 / 60.0)
+	var hp1: float = vit.get(&"health")
+	for i in 60 * 5:
+		storm.call(&"_process", 1.0 / 60.0)
+	_check(is_equal_approx(float(vit.get(&"health")), hp1), "no drain at the exit")
 	storm.stop()
 	_check(not storm.running, "stop ends the storm")
 	# The world clock keeps running while you are away from the canyon.
@@ -63,7 +88,7 @@ func _run() -> void:
 	_check(live.running, "the storm keeps going after you extract")
 	tuning.storm_start_sec = old[0]
 	tuning.storm_close_sec = old[1]
-	if _checks < 16:
+	if _checks < 22:
 		_failures.append("only %d checks ran" % _checks)
 	if _failures.is_empty():
 		print("STORM TEST PASSED")

@@ -100,6 +100,7 @@ godot --headless --path . --script res://tests/loot_shuffle_test.gd  # LOOT SHUF
 godot --headless --path . --script res://tests/storm_test.gd  # STORM TEST PASSED
 godot --headless --path . --script res://tests/run_log_test.gd  # RUN LOG TEST PASSED
 godot --headless --path . --script res://tests/exits_test.gd  # EXITS TEST PASSED (three exits are identical)
+godot --headless --path . --script res://tests/camp_daynight_test.gd  # CAMP DAYNIGHT TEST PASSED
 godot --path .                                              # play
 ```
 
