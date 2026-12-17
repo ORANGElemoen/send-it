@@ -229,7 +229,7 @@ func _skip(mi: Node) -> bool:
 		if n is Hold or n is Climber or n is Player or n is Skeleton3D or n is CampNpc:
 			return true
 		var nm := String(n.name)
-		for bad in ["RoutePlate", "VertexLogo", "Shuttle", "Ammo", "Pistol", "Rifle", "Mannequin", "Gear_", "Beacon", "Lantern", "vehicle-truck", "Van"]:
+		for bad in ["RoutePlate", "RockWrap", "VertexLogo", "Shuttle", "Ammo", "Pistol", "Rifle", "Mannequin", "Gear_", "Beacon", "Lantern", "vehicle-truck", "Van"]:
 			if nm.contains(bad):
 				return true
 		for g in ["holds", "pickups", "npc", "rivals"]:

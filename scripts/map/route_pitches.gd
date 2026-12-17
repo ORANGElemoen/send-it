@@ -161,7 +161,11 @@ static func _wedge(parent: Node3D, p: Dictionary, hw0: float, hw1: float, depth:
 ## Boulders wrapped round the block so it reads as a rounded crag, not a box: up both
 ## flanks, along the back, on the top edge (clear of the front, where you top out and the
 ## flag stands) and as rubble round the foot. The climbing face itself stays flat.
-static func _boulders(parent: Node3D, pitches: Array[Dictionary], width: float, depth: float, height: float, seed_value: int) -> void:
+static func _boulders(holder: Node3D, pitches: Array[Dictionary], width: float, depth: float, height: float, seed_value: int) -> void:
+	# The boulders are part of the cliff (stacked on and into it), not loose props on the ground.
+	var parent := Node3D.new()
+	parent.name = "RockWrap"
+	holder.add_child(parent)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value * 104729 + 17
 	var rocks := MapKit.ROCKS
