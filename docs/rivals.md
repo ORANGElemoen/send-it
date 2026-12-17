@@ -2,8 +2,8 @@
 
 ## Two kinds of rival
 - **Waiting at a wall** (`RivalBot` in `CombatWorld.bots`): one at the start wall and one at the foot of
-  every route. They climb their route when you come near or start climbing, throw rocks down at you,
-  and can be **challenged to a race** (see below).
+  every route. They stand still until you **challenge them to a race** (E, see below), then climb and throw
+  rocks down at you. (`needs_challenge`; the open exit's rival still races you on its own.)
 - **Roamers** (`CombatWorld.roamers`, tuning group "Roaming rivals"): walk the whole map with a
   `RivalBrain`. They walk to the nearest chest, crate, backpack or gun nobody has taken and rummage
   through it, equip the best gun they find (rifle > pistol > flare pistol) with its rounds, and attack
@@ -34,3 +34,8 @@ its own (the existing Race Day bonus), so it has no challenge prompt.
 one climber to another at a route foot. An AI rival accepts at once; a human gets an accept/decline
 prompt. The host owns the countdown and the finish check, so nobody can cheat their own timer. Swapping
 a `RivalBot` for a networked player changes who steers a climber, nothing in the race rules.
+
+## Hit registration on roamers
+Bullets used to be blocked for 2 s after any landing of more than 1 m ("grace"), and roamers hop and step
+off ledges all the time, so shots seemed to do nothing. Roamers only get grace for drops over 3 m now
+(`Combat.ROAMER_MIN_FALL_FOR_GRACE`).
