@@ -280,7 +280,7 @@ func _on_hit_landed(who: Climber, kind: StringName, _slipped: bool) -> void:
 func _on_landed(fall_m: float, _hard: bool) -> void:
 	var over := fall_m - combat.tuning.fall_damage_from_m
 	# Not before it has set off: it may drop in from where the world put it.
-	if over > 0.0 and started and not dead:
+	if over > 0.0 and (started or roamer) and not dead:
 		_hurt(over * combat.tuning.fall_damage_per_m)
 
 
@@ -447,7 +447,7 @@ func fire_at(who: Climber, delta: float) -> bool:
 	var spec: Dictionary = GunDB.SPECS[weapon]
 	_fire_timer = float(combat.tuning.get(str(spec.cooldown))) * combat.tuning.rival_fire_slowdown
 	rounds -= 1
-	var chance := clampf(combat.tuning.rival_accuracy - dist * 0.01, 0.12, 0.95)
+	var chance := clampf(combat.tuning.rival_accuracy - dist * combat.tuning.rival_accuracy_falloff, 0.05, 0.95)
 	var hit := randf() < chance
 	var end := to
 	if hit:

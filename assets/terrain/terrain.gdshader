@@ -1,4 +1,6 @@
 shader_type spatial;
+// Both sides are drawn: seen from inside a cave or tunnel the ridge is solid, not see-through.
+render_mode cull_disabled;
 // Open-world terrain: red earth (flat ground) and desert rock (steep ground),
 // both sampled in world space so they never stretch. Vertex colour (set in
 // WorldTerrain._ground_color) still decides the broad colour bands, but only
@@ -31,11 +33,12 @@ vec3 triplanar(sampler2D t, vec3 p, vec3 n, float s) {
 }
 
 void fragment() {
-	float flat_k = smoothstep(0.62, 0.84, wnormal.y);
+	vec3 nrm_w = FRONT_FACING ? wnormal : -wnormal;
+	float flat_k = smoothstep(0.62, 0.84, nrm_w.y);
 	// Two scales of the ground texture so the repeat is hard to spot.
 	vec3 g = texture(ground_tex, wpos.xz * ground_scale).rgb;
 	g = mix(g, texture(ground_tex, wpos.xz * ground_scale * 0.23 + 0.37).rgb, 0.45);
-	vec3 r = triplanar(rock_tex, wpos, wnormal, rock_scale);
+	vec3 r = triplanar(rock_tex, wpos, nrm_w, rock_scale);
 	vec3 base = mix(r, g * ground_warmth, flat_k);
 	// Normalise the vertex colour so it shifts hue and brightness without crushing detail.
 	vec3 tint = vcol / max(dot(vcol, vec3(0.333)), 0.05) * 0.85;
@@ -43,6 +46,6 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	// Bumps on flat ground from the normal map, in world space.
 	vec3 n = texture(ground_nrm, wpos.xz * ground_scale).rgb * 2.0 - 1.0;
-	vec3 wn = normalize(wnormal + vec3(n.x, 0.0, n.y) * normal_strength * flat_k);
+	vec3 wn = normalize(nrm_w + vec3(n.x, 0.0, n.y) * normal_strength * flat_k);
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 }

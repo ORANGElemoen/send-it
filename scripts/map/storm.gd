@@ -2,8 +2,8 @@ class_name Storm
 extends Node
 ## A soft closing storm (Orange's call, 17 Dec). After `storm_start_sec` a wall of
 ## weather starts closing in on the canyon from the edges toward the open exit, like
-## a battle-royale zone but gentle: nothing kills you. Inside the storm grip drains
-## faster (`storm_drain_extra`), rivals throw faster (`storm_throw_boost`), the fog
+## a battle-royale zone but gentle: it never kills you. Inside the storm grip drains
+## faster (`storm_drain_extra`), stamina drains and health slowly ticks away (to a floor, so the storm alone can't kill you), rivals throw faster (`storm_throw_boost`), the fog
 ## thickens and the wind rises. The safe zone shrinks over `storm_close_sec` down to
 ## `storm_end_radius` around the exit, so the exit is where you want to be.
 ## Added to the canyon by main.gd (never in Base Camp or the tutorial).
@@ -22,6 +22,7 @@ var elapsed := 0.0
 var running := true
 ## 0 outside the storm, 1 deep in it (smoothed).
 var _depth := 0.0
+var _hurt_clock := 0.0
 var _warned := false
 var _started := false
 var _was_inside := true
@@ -72,6 +73,35 @@ func throw_boost() -> float:
 	return lerpf(1.0, tuning.storm_throw_boost, _depth)
 
 
+## 0 to 1 how far the zone has closed (0 before the storm starts).
+func closed_fraction() -> float:
+	return clampf((elapsed - tuning.storm_start_sec) / tuning.storm_close_sec, 0.0, 1.0)
+
+
+## How hard the storm bites right now: depth, growing as the zone closes.
+func severity() -> float:
+	return _depth * lerpf(1.0, tuning.storm_late_factor, closed_fraction())
+
+
+## Stamina (always) and health (down to the floor, once a second) drain in the storm.
+func drain(delta: float) -> void:
+	var sev := severity()
+	if sev <= 0.0:
+		_hurt_clock = 0.0
+		return
+	var vitals: Node = get_node_or_null(^"/root/Vitals")
+	if vitals == null:
+		return
+	vitals.call(&"spend_stamina", tuning.storm_stamina_drain * sev * delta)
+	_hurt_clock += tuning.storm_health_drain * sev * delta
+	if _hurt_clock >= 1.0:
+		var room: float = float(vitals.get(&"health")) - tuning.storm_health_floor
+		var dmg := minf(_hurt_clock, maxf(room, 0.0))
+		_hurt_clock = 0.0
+		if dmg > 0.0:
+			vitals.call(&"damage", dmg, "storm")
+
+
 func stop() -> void:
 	running = false
 	_depth = 0.0
@@ -90,6 +120,7 @@ func _process(delta: float) -> void:
 	var target := depth_for(flat.length(), r)
 	_depth = move_toward(_depth, target, delta * 0.5)
 	_apply(_depth)
+	drain(delta)
 	_update_wall(r)
 	_update_text(r, flat.length())
 	_rain.global_position = player.global_position + Vector3(0, 9, 0)
@@ -120,7 +151,7 @@ func _update_text(r: float, dist: float) -> void:
 		_say("The storm is closing in! Get to the exit", Color("ff6b3d"))
 	var inside := dist <= r
 	if _started and inside != _was_inside:
-		_say("You're out of the storm" if inside else "You're in the storm: grip drains faster", Color("9fe0a0") if inside else Color("ff6b3d"))
+		_say("You're out of the storm" if inside else "You're in the storm: grip, stamina and health drain", Color("9fe0a0") if inside else Color("ff6b3d"))
 	_was_inside = inside
 	if to_start > 60.0:
 		_label.visible = false

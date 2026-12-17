@@ -100,7 +100,7 @@ func _pack(p: Node3D) -> void:
 ## A small tent left up beside a cold stone fire ring and a log to sit on.
 func _bivvy(p: Node3D) -> void:
 	var name := "tent_smallOpen" if _rng.randf() < 0.5 else "tent_smallClosed"
-	_kenney(p, name, Vector3(-0.9, 0, 0), 0.0, 2.0)
+	_kenney(p, name, Vector3(-0.9, 0, 0), -PI * 0.5, 2.0)  # its door is on -Z: face the fire ring at +x
 	_kenney(p, "campfire_stones", Vector3(0.7, 0, -0.3), 0.0, 2.0)
 	_kenney(p, "log", Vector3(1.2, 0, 0.5), 1.2, 2.2)
 

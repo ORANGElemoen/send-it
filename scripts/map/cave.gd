@@ -10,6 +10,9 @@ extends MapStage
 
 ## Metres between rest ledges on the dark pitch (the shafts use RouteWall.LEDGE_EVERY).
 const DARK_LEDGE_EVERY := 6.0
+## How far the tunnel box pokes out of the ridge face. Small, so the mouth does not read as a
+## block stuck onto the cliff.
+const PROTRUDE := 0.6
 const MOUTH_WIDTH := 8.0
 const MOUTH_HEIGHT := 7.0
 const TUNNEL_LENGTH := 32.0
@@ -85,8 +88,8 @@ func _build_stage() -> void:
 	var h := MOUTH_HEIGHT
 
 	# Tunnel: floor, walls and roof, poking 3 m out of the ridge face.
-	var t_len := TUNNEL_LENGTH + 3.0
-	var t_mid := 3.0 - t_len * 0.5
+	var t_len := TUNNEL_LENGTH + PROTRUDE
+	var t_mid := PROTRUDE - t_len * 0.5
 	_slab(Vector3(MOUTH_WIDTH + WALL * 2, WALL, t_len), Vector3(0, -WALL * 0.5, t_mid))
 	_slab(Vector3(MOUTH_WIDTH + WALL * 2, WALL, t_len), Vector3(0, h + WALL * 0.5, t_mid))
 	for sx: float in [-1.0, 1.0]:
