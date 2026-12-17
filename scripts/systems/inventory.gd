@@ -173,10 +173,14 @@ func _drop_targets() -> Array[int]:
 ## A reward: into the pack (or stash where reachable); whatever doesn't fit goes
 ## to the stash chest anyway, so a full pack never loses a quest reward.
 func give_item(item_id: StringName, count: int = 1) -> int:
+	if not ItemDB.has(item_id) or count <= 0:
+		return 0
 	var added := add_item(item_id, count)
 	if added < count:
-		added += _add(STASH, item_id, count - added)
-		if added > 0:
+		var extra := _add(STASH, item_id, count - added)
+		if extra > 0:
+			added += extra
+			item_added.emit(item_id, extra)
 			_changed()
 	return added
 
