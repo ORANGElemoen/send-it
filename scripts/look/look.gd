@@ -18,9 +18,9 @@ const DEFAULT_PRESET := 1
 const PRESETS: Array[Dictionary] = [
 	{},
 	{ # the signature look: palette ramp, stepped light, ink edges, sun halo, paper grain
-		"palette": 0.55, "saturation": 1.08, "contrast": 1.08, "tint_strength": 0.25, "vignette": 0.30,
+		"palette": 0.55, "saturation": 1.1, "contrast": 1.04, "tint_strength": 0.25, "vignette": 0.30,
 		"bands": 8.0, "band_mix": 0.25, "outline": 0.3, "outline_width": 1.0,
-		"outline_threshold": 0.17, "glow_warm": 0.6, "exposure": 0.95,
+		"outline_threshold": 0.17, "glow_warm": 0.9, "exposure": 0.95,
 		"sun_glow": 1.0, "grain": 0.008,
 	},
 	{ # warm grade, violet shadows, soft vignette and bloom
@@ -45,7 +45,7 @@ const GLOW: Array[Vector3] = [
 const TOON: Array[float] = [0.0, 1.0, 0.0, 1.0, 0.0]
 ## Haze per preset: sun scatter and aerial perspective (distance fades to the fog colour).
 const HAZE: Array[Vector2] = [
-	Vector2(0.0, 0.4), Vector2(0.4, 0.75), Vector2(0.0, 0.4), Vector2(0.3, 0.6), Vector2(0.0, 0.4),
+	Vector2(0.0, 0.4), Vector2(0.55, 0.95), Vector2(0.0, 0.4), Vector2(0.3, 0.6), Vector2(0.0, 0.4),
 ]
 
 var preset: int = DEFAULT_PRESET
