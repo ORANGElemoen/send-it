@@ -1,5 +1,8 @@
 # VERTEX: changelog
 
+## 17 Dec 2026: six valley crags
+- Orange: more places to go in the empty valley. Free-standing sandstone crags (every side is rock), each a climb to a flat summit with a flag, finds and a climb-only chest: **Old Sentinel** (easy, 14 m), **Chalk Needle** (easy, 16 m), **Twin Fins** (medium, slab), **Weathered Tooth** and **Broken Anvil** (medium, dyno), **Hawk Stack** (hard, dyno + roof, 26 m). `Crag` (`scripts/map/crag.gd`), placed in `map_stages.tscn`, faces the mountain. Tests: `tests/crag_test.gd`, `tests/pitches_test.gd -- "Hawk Stack"`. Probe for flat sites: `tools/crag_probe.gd`.
+
 ## 17 Dec 2026: raised caves and ledge camps on the ridge
 - Orange: the map felt empty in places. Six new climb-only places on the outer ridge: **Hollow Ledge** (west, cave, medium, dyno), **Wind Gallery** (north, cave, hard, dyno + roof), **Sunstone Hollow** (north, cave, medium, slab), **Kestrel Nest** (south, cave, hard, slab + roof), **Eagle Perch** (east, ledge camp, easy) and **Lizard Ledge** (south, ledge camp, easy). Each is a 22 to 26 m route up a sandstone buttress to a shelf; a cave has a doorway into a closed lit chamber with loot and a chest, a camp has a bivouac, a chest and a view. `CliffCave` (`scripts/map/cliff_cave.gd`), plan and tools in `docs/open_world_fill.md`.
 - Chests up there are `climb_only`: `MapKit.container_spot` marks them, `CombatWorld` fills them, walking rivals skip them. Tests: `tests/cliff_test.gd`, `tests/pitches_test.gd -- "Hollow Ledge"`.
