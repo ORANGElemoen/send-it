@@ -1,5 +1,8 @@
 # VERTEX: changelog
 
+## 18 Dec 2026: ridge and mountain sites rebuilt as sculpted rock
+- Orange: the ten raised caves and ledge camps looked like square blocks stuck on the wall, some mirrored, some floating. They are now `RockButte` stages (`scripts/map/rock_butte.gd`) that sculpt a rounded, eroded ledge into the terrain itself (`WorldTerrain._butte_height`), so the rock is the real cliff. Routes (`TerrainFace`) put holds on the actual surface. Caves are cut into the cliff behind the ledge (`WorldTerrain._find_raised_mouths`), closed and lit, with loot and a chest. Fixed the mirrored orientation (a rotation matrix with swapped terms). `CliffCave` is removed. Trade-off: a heightfield cannot overhang, so these routes lost their roof pitches. Tests: `cliff_test`, bot climbs of all 10, prop/ground.
+
 ## 17 Dec 2026: signature VERTEX art style
 - Orange: make the game look like its own thing, not assets thrown together. Style guide in `docs/art_style.md` (palette ramp, light, materials, outlines). New default look preset **VERTEX** (F4 cycles: Off, VERTEX, Golden Hour, Storybook, Logo Glow). Post pass maps warm pixels onto the plum-crimson-orange-apricot-cream ramp (cool accents kept), ink edges, sun halo, light grain. One rock shader for all stone (`assets/terrain/vertex_rock.gdshader`, via `MapKit.rock_shader`) and the terrain shader share stepped sun light, canyon strata and warm rim (`vertex_toon.gdshaderinc`), driven by global uniform `look_toon` (set by `Look`). Peach aerial haze. `tools/art_shots.gd` takes vista shots per look.
 

@@ -9,7 +9,6 @@
 [ext_resource type="PackedScene" path="res://scenes/map/stage_extraction_tower.tscn" id="7_tower"]
 [ext_resource type="Script" path="res://scripts/map/route_wall.gd" id="8_route"]
 [ext_resource type="PackedScene" path="res://scenes/map/stage_proving_wall.tscn" id="9_proving"]
-[ext_resource type="Script" path="res://scripts/map/cliff_cave.gd" id="10_cliff"]
 [ext_resource type="Script" path="res://scripts/map/crag.gd" id="11_crag"]
 [ext_resource type="Script" path="res://scripts/map/rock_butte.gd" id="12_butte"]
 
@@ -98,85 +97,6 @@ route_name = "Summit Headwall"
 pitch_plan = PackedStringArray("plain:6", "dyno:6", "plain:3", "roof:3", "slab:6", "plain:4", "dyno:6", "plain:3", "roof:3")
 grade = 3
 height = 44.8
-
-[node name="HollowLedge" type="Node3D" parent="."]
-transform = Transform3D(0.0000, 0, -1.0000, 0, 1, 0, 1.0000, 0, 0.0000, -424.00, 3.48, -460.00)
-script = ExtResource("10_cliff")
-stage_name = "Hollow Ledge"
-radius = 9.0
-seed_value = 31
-cave_name = "Hollow Ledge"
-grade = 2
-height = 22.0
-shelf_depth = 9.0
-loot_tier = 2
-pitch_plan = PackedStringArray("plain:8", "dyno:6", "plain:8")
-
-[node name="EaglePerch" type="Node3D" parent="."]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 420.00, 5.09, -385.00)
-script = ExtResource("12_butte")
-stage_name = "Eagle Perch"
-radius = 12.0
-seed_value = 32
-site_name = "Eagle Perch"
-grade = 1
-height = 20.0
-half = Vector2(11, 9)
-edge = 5.0
-loot_tier = 1
-
-[node name="WindGallery" type="Node3D" parent="."]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -70.00, 0.64, -769.50)
-script = ExtResource("10_cliff")
-stage_name = "Wind Gallery"
-radius = 9.0
-seed_value = 33
-cave_name = "Wind Gallery"
-grade = 3
-height = 26.0
-shelf_depth = 12.5
-loot_tier = 3
-pitch_plan = PackedStringArray("plain:6", "dyno:6", "plain:3", "roof:3", "plain:8")
-
-[node name="SunstoneHollow" type="Node3D" parent="."]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 300.00, 1.55, -773.50)
-script = ExtResource("10_cliff")
-stage_name = "Sunstone Hollow"
-radius = 9.0
-seed_value = 34
-cave_name = "Sunstone Hollow"
-grade = 2
-height = 22.0
-shelf_depth = 7.5
-loot_tier = 2
-pitch_plan = PackedStringArray("plain:8", "slab:6", "plain:8")
-
-[node name="LizardLedge" type="Node3D" parent="."]
-transform = Transform3D(-1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, -1.0000, -300.00, 2.13, 58.50)
-script = ExtResource("10_cliff")
-stage_name = "Lizard Ledge"
-radius = 9.0
-seed_value = 35
-cave_name = "Lizard Ledge"
-kind = 1
-grade = 1
-height = 22.0
-shelf_depth = 10.0
-loot_tier = 1
-
-[node name="KestrelNest" type="Node3D" parent="."]
-transform = Transform3D(-1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, -1.0000, 60.00, 0.03, 67.00)
-script = ExtResource("10_cliff")
-stage_name = "Kestrel Nest"
-radius = 9.0
-seed_value = 36
-cave_name = "Kestrel Nest"
-grade = 3
-height = 26.0
-shelf_depth = 10.0
-loot_tier = 3
-pitch_plan = PackedStringArray("plain:8", "slab:6", "plain:3", "roof:3", "plain:6")
-
 
 [node name="AnvilFace" type="Node3D" parent="."]
 transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 0.00, 75.30, -330.00)
@@ -270,56 +190,143 @@ grade = 2
 height = 22.0
 loot_tier = 2
 pitch_plan = PackedStringArray("plain:8", "dyno:6", "plain:8")
+[node name="HollowLedge" type="Node3D" parent="."]
+transform = Transform3D(-0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, -0.0000, -423.00, 3.39, -460.00)
+script = ExtResource("12_butte")
+stage_name = "Hollow Ledge"
+radius = 12.0
+seed_value = 31
+site_name = "Hollow Ledge"
+kind = 1
+grade = 2
+height = 19.5
+half = Vector2(11, 9)
+edge = 5.0
+loot_tier = 2
+
+[node name="EaglePerch" type="Node3D" parent="."]
+transform = Transform3D(-0.0000, 0, -1.0000, 0, 1, 0, 1.0000, 0, -0.0000, 422.00, 1.07, -385.00)
+script = ExtResource("12_butte")
+stage_name = "Eagle Perch"
+radius = 12.0
+seed_value = 32
+site_name = "Eagle Perch"
+kind = 0
+grade = 1
+height = 26.0
+half = Vector2(11, 9)
+edge = 5.0
+loot_tier = 1
+
+[node name="WindGallery" type="Node3D" parent="."]
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -70.00, 0.30, -768.50)
+script = ExtResource("12_butte")
+stage_name = "Wind Gallery"
+radius = 12.0
+seed_value = 33
+site_name = "Wind Gallery"
+kind = 1
+grade = 3
+height = 16.0
+half = Vector2(11, 9)
+edge = 5.0
+loot_tier = 3
+
+[node name="SunstoneHollow" type="Node3D" parent="."]
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 300.00, 1.78, -772.50)
+script = ExtResource("12_butte")
+stage_name = "Sunstone Hollow"
+radius = 12.0
+seed_value = 34
+site_name = "Sunstone Hollow"
+kind = 1
+grade = 2
+height = 25.0
+half = Vector2(11, 9)
+edge = 5.0
+loot_tier = 2
+
+[node name="LizardLedge" type="Node3D" parent="."]
+transform = Transform3D(-1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, -1.0000, -300.00, 1.71, 57.50)
+script = ExtResource("12_butte")
+stage_name = "Lizard Ledge"
+radius = 12.0
+seed_value = 35
+site_name = "Lizard Ledge"
+kind = 0
+grade = 1
+height = 17.0
+half = Vector2(11, 9)
+edge = 5.0
+loot_tier = 1
+
+[node name="KestrelNest" type="Node3D" parent="."]
+transform = Transform3D(-1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, -1.0000, 60.00, 0.00, 66.00)
+script = ExtResource("12_butte")
+stage_name = "Kestrel Nest"
+radius = 12.0
+seed_value = 36
+site_name = "Kestrel Nest"
+kind = 1
+grade = 3
+height = 19.5
+half = Vector2(11, 9)
+edge = 5.0
+loot_tier = 3
 
 [node name="RangersNook" type="Node3D" parent="."]
-transform = Transform3D(0.4398, 0, 0.8981, 0, 1, 0, -0.8981, 0, 0.4398, -220.09, 3.18, -312.22)
-script = ExtResource("10_cliff")
+transform = Transform3D(0.4398, 0, -0.8981, 0, 1, 0, 0.8981, 0, 0.4398, -219.19, 3.21, -312.66)
+script = ExtResource("12_butte")
 stage_name = "Ranger's Nook"
-radius = 9.0
+radius = 12.0
 seed_value = 51
-cave_name = "Ranger's Nook"
-kind = 1
+site_name = "Ranger's Nook"
+kind = 0
 grade = 1
-height = 18.0
-shelf_depth = 8.0
+height = 25.0
+half = Vector2(11, 9)
+edge = 5.0
 loot_tier = 1
 
 [node name="TerraceHollow" type="Node3D" parent="."]
-transform = Transform3D(0.9664, 0, -0.2569, 0, 1, 0, 0.2569, 0, 0.9664, 60.97, 29.39, -295.50)
-script = ExtResource("10_cliff")
+transform = Transform3D(0.9664, 0, 0.2569, 0, 1, 0, -0.2569, 0, 0.9664, 61.35, 29.56, -296.95)
+script = ExtResource("12_butte")
 stage_name = "Terrace Hollow"
-radius = 9.0
+radius = 12.0
 seed_value = 52
-cave_name = "Terrace Hollow"
-grade = 2
-height = 22.0
-shelf_depth = 8.0
-loot_tier = 2
-pitch_plan = PackedStringArray("plain:8", "dyno:6", "plain:8")
-
-[node name="HighCampCave" type="Node3D" parent="."]
-transform = Transform3D(0.4398, 0, 0.8981, 0, 1, 0, -0.8981, 0, 0.4398, -67.14, 74.80, -412.53)
-script = ExtResource("10_cliff")
-stage_name = "High Camp Cave"
-radius = 9.0
-seed_value = 53
-cave_name = "High Camp Cave"
-grade = 3
-height = 24.0
-shelf_depth = 14.0
-loot_tier = 3
-pitch_plan = PackedStringArray("plain:6", "dyno:6", "plain:3", "roof:3", "plain:6")
-
-[node name="SkylinePerch" type="Node3D" parent="."]
-transform = Transform3D(-0.3296, 0, -0.9441, 0, 1, 0, 0.9441, 0, -0.3296, 156.56, 75.23, -505.69)
-script = ExtResource("10_cliff")
-stage_name = "Skyline Perch"
-radius = 9.0
-seed_value = 54
-cave_name = "Skyline Perch"
+site_name = "Terrace Hollow"
 kind = 1
 grade = 2
-height = 24.0
-shelf_depth = 10.0
+height = 26.0
+half = Vector2(11, 9)
+edge = 5.0
+loot_tier = 2
+
+[node name="HighCampCave" type="Node3D" parent="."]
+transform = Transform3D(0.4398, 0, -0.8981, 0, 1, 0, 0.8981, 0, 0.4398, -67.14, 74.78, -412.53)
+script = ExtResource("12_butte")
+stage_name = "High Camp Cave"
+radius = 12.0
+seed_value = 53
+site_name = "High Camp Cave"
+kind = 1
+grade = 3
+height = 16.0
+half = Vector2(11, 9)
+edge = 5.0
 loot_tier = 3
-pitch_plan = PackedStringArray("plain:8", "slab:6", "plain:10")
+
+[node name="SkylinePerch" type="Node3D" parent="."]
+transform = Transform3D(-0.3296, 0, 0.9441, 0, 1, 0, -0.9441, 0, -0.3296, 156.08, 75.03, -505.52)
+script = ExtResource("12_butte")
+stage_name = "Skyline Perch"
+radius = 12.0
+seed_value = 54
+site_name = "Skyline Perch"
+kind = 0
+grade = 2
+height = 26.0
+half = Vector2(11, 9)
+edge = 5.0
+loot_tier = 3
+

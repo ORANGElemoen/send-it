@@ -106,6 +106,9 @@ var holes := PackedByteArray()
 var cave_mouths: Array = []
 var forest: Forest
 var caves: Array[Cave] = []
+## Where each raised cave (a RockButte of kind CAVE) goes into its cliff: RockButte ->
+## {"pos": Vector3 (the mouth, on the plateau), "dir": Vector3 (into the rock), "length": tunnel metres}.
+var raised_mouths: Dictionary = {}
 ## The road tunnels with a Canyon Shuttle (RoadTunnel).
 var shuttles: Array[RoadTunnel] = []
 ## Forgotten packs, bivvies, drones... each one a loot spot.
@@ -245,6 +248,7 @@ func build(yielding: bool = false) -> void:
 	await _compute_heights(yielding)
 	await _step(yielding, 0.3, "Finding the caves")
 	_find_caves()
+	_find_raised_mouths()
 	var t1 := Time.get_ticks_msec()
 	await _build_chunks(yielding)
 	_build_edge_walls()
@@ -656,6 +660,63 @@ func _find_caves() -> void:
 					maxf(heights[(iz + 1) * (CELLS + 1) + ix], heights[(iz + 1) * (CELLS + 1) + ix + 1]))
 				if top < floor_h + Cave.MOUTH_HEIGHT + 2.0 and along > -1.0:
 					holes[iz * CELLS + ix] = 1
+
+
+## For each RockButte cave: walk in from its plateau until the cliff rises past the tunnel, work out
+## how long the tunnel must be so the chamber is buried, and cut the terrain away over the tunnel.
+func _find_raised_mouths() -> void:
+	raised_mouths.clear()
+	var stages := get_node_or_null(stages_path)
+	if stages == null:
+		return
+	for child in stages.get_children():
+		var rb := child as RockButte
+		if rb == null or rb.kind != RockButte.Kind.CAVE:
+			continue
+		var w := rb.global_transform * Vector3(0, 0, -1.5)
+		var dir3 := -rb.global_basis.z
+		var dir := Vector2(dir3.x, dir3.z).normalized()
+		var side := Vector2(-dir.y, dir.x)
+		var p := Vector2(w.x, w.z)
+		var floor_h := height_at(p.x, p.y)
+		var steps := 0
+		while height_at(p.x, p.y) < floor_h + 2.0 and steps < 200:
+			p += dir * 0.5
+			steps += 1
+		# The tunnel runs on until the ground over the whole chamber is above its roof.
+		var length := 10.0
+		while length < 34.0:
+			var low := 1.0e9
+			for k in [-RockButte.CHAMBER_HALF - 1.0, 0.0, RockButte.CHAMBER_HALF + 1.0]:
+				for a in [0.0, RockButte.CHAMBER_DEPTH]:
+					var q: Vector2 = p + dir * (length + a) + side * k
+					low = minf(low, height_at(q.x, q.y))
+			if low >= floor_h + RockButte.CHAMBER_HEIGHT + 2.5:
+				break
+			length += 1.0
+		raised_mouths[rb] = {"pos": Vector3(p.x, floor_h, p.y), "dir": Vector3(dir.x, 0, dir.y), "length": length}
+		_cut_tunnel_holes(p, dir, floor_h, RockButte.TUNNEL_HALF, RockButte.TUNNEL_HEIGHT, length + 1.0)
+
+
+## Cuts the terrain away over a tunnel: every cell in front of the mouth and along its length that is
+## lower than the tunnel's roof.
+func _cut_tunnel_holes(p: Vector2, dir: Vector2, floor_h: float, half_width: float, tunnel_h: float, length: float) -> void:
+	var side := Vector2(-dir.y, dir.x)
+	var lo := _grid_index(p - Vector2(length + 10.0, length + 10.0))
+	var hi := _grid_index(p + Vector2(length + 10.0, length + 10.0))
+	for iz in range(lo.y, mini(hi.y + 1, CELLS)):
+		for ix in range(lo.x, mini(hi.x + 1, CELLS)):
+			var cx := CENTER.x - SIZE * 0.5 + (ix + 0.5) * CELL
+			var cz := CENTER.y - SIZE * 0.5 + (iz + 0.5) * CELL
+			var rel := Vector2(cx, cz) - p
+			var along := rel.dot(dir)
+			var across := absf(rel.dot(side))
+			if along < -1.0 or along > length or across > half_width + 1.0:
+				continue
+			var top := maxf(maxf(heights[iz * (CELLS + 1) + ix], heights[iz * (CELLS + 1) + ix + 1]),
+				maxf(heights[(iz + 1) * (CELLS + 1) + ix], heights[(iz + 1) * (CELLS + 1) + ix + 1]))
+			if top < floor_h + tunnel_h + 2.0:
+				holes[iz * CELLS + ix] = 1
 
 
 ## Shapes the ground along the road out of a road tunnel at p (out = -dir) into a ramp

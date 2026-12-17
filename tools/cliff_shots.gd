@@ -31,7 +31,7 @@ func _init() -> void:
 		var views := [
 			["front", Vector3(16, h * 0.45, 40), Vector3(0, h * 0.6, -2)],
 			["shelf", Vector3(-4, h + 7.0, 14.0), Vector3(0, h, -5)],
-			["inside", Vector3(0, h + 2.4, -4.0), Vector3(0, h + 1.8, -14)],
+			["mouth", Vector3(2, h + 2.5, 8.0), Vector3(0, h + 2.0, -16)],
 		]
 		for v in views:
 			cam.global_position = s.global_transform * (v[1] as Vector3)
