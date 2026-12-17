@@ -37,7 +37,7 @@ static func attach(scene: Node, player: Player, climber: Climber, start := true)
 	# Combat: hits on the ground cost health (on a wall they only drain grip).
 	var world := scene.get_node_or_null(^"CombatWorld") as CombatWorld
 	if world != null and world.combat != null:
-		world.combat.hit_landed.connect(Autoloads.vitals().on_hit)
+		world.combat.hit_landed.connect(Callable(Autoloads.vitals(), &"on_hit"))
 		# Weapons show in the HUD's hotbar instead of combat's own text line.
 		hud.combat_world = world
 		world.show_info = false
