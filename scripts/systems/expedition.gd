@@ -12,6 +12,7 @@ static func attach(scene: Node, player: Player, climber: Climber, start := true)
 	Autoloads.vitals().reset()
 	Autoloads.vitals().bind(player, climber)
 	Expedition.apply_skills(climber)
+	DebugPanel.attach(scene, climber)
 	var hud := VitalsHud.new()
 	hud.player = player
 	hud.climber = climber

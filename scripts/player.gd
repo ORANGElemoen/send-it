@@ -70,6 +70,12 @@ func _ready() -> void:
 	_climber.player = self
 	if tuning == null:
 		tuning = _climber.tuning
+	if not DebugPanel.cheats_allowed():
+		# A build without cheats ignores whatever the tuning file says.
+		tuning.god_mode = false
+		tuning.infinite_grip = false
+		tuning.fly_enabled = false
+		tuning.noclip = false
 	if not camera_rig_path.is_empty():
 		_camera_rig = get_node_or_null(camera_rig_path)
 	collision_layer = BODY_LAYER

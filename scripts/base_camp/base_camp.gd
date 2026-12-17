@@ -31,6 +31,7 @@ func _ready() -> void:
 	_quests = get_node(^"/root/Quests")
 	get_node(^"/root/Inventory").call(&"back_at_camp")
 	hud.setup(climber)
+	DebugPanel.attach(self, climber)
 	dialogue.closed.connect(_on_dialogue_closed)
 	dialogue.travel_requested.connect(ride_to_canyon)
 	_quests.quest_changed.connect(_on_quest_changed)
