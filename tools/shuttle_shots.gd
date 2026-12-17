@@ -16,11 +16,12 @@ func _init() -> void:
 	var n := 0
 	for t: Node3D in terrain.shuttles:
 		for view in 2:
-			var local := Vector3(0, 0.1, 12.0) if view == 0 else Vector3(-4.0, 0.1, 6.5)
+			var local := [Vector3(0, 0.1, 12.0), Vector3(0, 0.1, 30.0), Vector3(0, 0.1, 44.0)][view] as Vector3
+			local.y = terrain.height_at(t.to_global(local).x, t.to_global(local).z) - t.global_position.y + 0.3
 			player.teleport(t.to_global(local))
 			if rig != null and "yaw" in rig:
-				rig.set("yaw", t.global_rotation.y + (0.0 if view == 0 else 0.9))
-			for _f in 100:
+				rig.set("yaw", t.global_rotation.y + [0.0, 0.0, PI][view])
+			for _f in 60:
 				await process_frame
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png(out_dir.path_join("tunnel_%d_%d.png" % [n + 1, view]))

@@ -15,7 +15,7 @@ const TRADER := 10
 const STOCKS: Dictionary[StringName, Array] = {
 	&"juniper": [
 		[&"chalk", 40], [&"energy_bar", 25], [&"water", 20], [&"bandage", 40],
-		[&"climbing_axe", 150], [&"flare_pistol", 220],
+		[&"headlamp", 90], [&"battery", 25], [&"flare_pistol", 220],
 		[&"first_aid", 120], [&"rope", 120], [&"pitons", 60],
 		# Learning bench gear (tent thread); shown once ItemDB knows the item.
 		[&"liquid_chalk", 70], [&"trail_mix", 45], [&"steel_axe", 260],
@@ -115,7 +115,7 @@ func buy(i: int) -> bool:
 	# Upgrades (the big pack) are learned, not carried.
 	var learning := get_node_or_null(^"/root/Learning")
 	if ItemDB.info(id).get("upgrade", false) and learning != null and learning.has_method(&"grant_upgrade"):
-		Wallet.spend_money(price)
+		Inventory.spend_money(price)
 		learning.call(&"grant_upgrade", id)
 		_show_delta("-%d" % price, UiStyle.HEALTH)
 		_refresh()
@@ -346,6 +346,10 @@ func _refresh_detail() -> void:
 
 
 func _show_delta(text: String, col: Color) -> void:
+	if col == UiStyle.HEALTH and not text.begins_with("-"):
+		var audio := get_node_or_null(^"/root/Audio")
+		if audio != null:
+			audio.call(&"play_sfx", &"ui_deny", -4.0, 0.2)
 	_delta.text = text
 	_delta.add_theme_color_override("font_color", col)
 	if _delta_tween:

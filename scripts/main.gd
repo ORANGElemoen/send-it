@@ -29,6 +29,11 @@ var best_time := 0.0
 ## Names of the routes topped out this run.
 var sent: Array[String] = []
 var _leave_until := 0
+## For the run log (scripts/systems/run_log.gd).
+var _deployed_msec := 0
+var _last_cause := ""
+var _lost_value := 0
+var _logged := false
 
 
 func _ready() -> void:
@@ -63,6 +68,7 @@ func _ready() -> void:
 		if fall_m > 2.0:
 			hud.flash("Crash pad: soft landing", Color("9fe0a0")))
 	climber.loot_picked.connect(_on_loot_picked)
+	climber.loot_blocked.connect(func(_name: String) -> void: hud.flash("Pack full. Drop something to take this", Color("ff6b3d")))
 	_build_summit()
 	Inventory.pack_dropped.connect(_on_pack_dropped)
 	Inventory.retry_kit_given.connect(_on_retry_kit)
@@ -79,7 +85,10 @@ func _ready() -> void:
 		Vitals.downed.connect(Quests.clear_run)
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	hud.flash("Climb, loot, then top out the Extraction Tower", Color("fff3e0"))
+	var map := get_node_or_null(^"MapStages") as MapStages
+	var side: String = ["west", "middle", "east"][map.open_exit] if map != null else "middle"
+	hud.flash("Climb, loot, then top out the Extraction Tower: today it is the %s of the three on the summit (orange smoke)" % side, Color("fff3e0"))
+	Storm.attach(self, player, climber, hud)
 	_wired = true
 
 
@@ -90,7 +99,8 @@ func _process(delta: float) -> void:
 		run_time += delta
 	hud.update_stats(height_m(), run_time, best_time)
 	_rescue_from_void(delta)
-	if player.is_on_floor() and not player.climbing and player.global_position.y > 5.0:
+	if player.is_on_floor() and not player.climbing and player.global_position.y > 5.0 \
+			and not Vitals.is_downed:
 		_check_top()
 
 
@@ -123,12 +133,21 @@ func _world_parts_building() -> bool:
 	return false
 
 
+var _restart_until := 0
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not _wired:
 		return
 	if event.is_action_pressed(&"return_to_camp"):
 		_ride_back()
 	elif event.is_action_pressed(&"restart"):
+		# Restarting mid-expedition abandons the pack, so it asks like B does.
+		if Inventory.in_expedition and not finished and not Vitals.is_downed \
+				and Time.get_ticks_msec() > _restart_until:
+			_restart_until = Time.get_ticks_msec() + 4000
+			hud.flash("Restart now and you lose your pack. Press / again to go", Color("ff6b3d"))
+			return
 		LoadingScreen.go_to(get_tree(), get_tree().current_scene.scene_file_path, true)
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED \
 			and not debug_panel.visible and not InventoryScreen.any_open and not WorldMapScreen.any_open:
@@ -143,6 +162,7 @@ func _ride_back() -> void:
 			_leave_until = Time.get_ticks_msec() + 4000
 			hud.flash("Leave now and you lose your pack. Press B again to go", Color("ff6b3d"))
 			return
+		log_run("abandoned", {"value": Inventory.carried_value(), "weight": Inventory.carried_weight()})
 		Quests.clear_run()
 		Inventory.lose_pack()
 	# Coming home with the haul gets the extraction picture.
@@ -163,6 +183,9 @@ func _on_grabbed(_limb: int, hold: Hold) -> void:
 
 ## You went down: the pack lies where you fell (a newer bag replaces an older one).
 func _on_pack_dropped(items: Array, where: Vector3) -> void:
+	_lost_value = 0
+	for s: Dictionary in items:
+		_lost_value += ItemDB.value(s.id) * int(s.count)
 	for old in get_tree().get_nodes_in_group(&"death_bags"):
 		old.queue_free()
 	DeathBag.spawn(self, items, where)
@@ -220,9 +243,13 @@ func _on_extracted() -> void:
 		return
 	finished = true
 	running = false
+	var storm := get_tree().get_first_node_in_group(&"storm")
+	if storm != null:
+		storm.call(&"stop")
 	_settle_race()
 	# Pack to the stash, found Bolts to the wallet, then the quests.
 	var haul := Inventory.end_expedition()
+	log_run("extracted", haul)
 	Quests.report_extract()
 	# Cheats (infinite grip) and automatic test runs don't count as records.
 	var counts := not climber.tuning.infinite_grip and player.debug_move == Vector2.INF
@@ -322,3 +349,23 @@ func _save_best(t: float) -> void:
 	cfg.load(records_path)
 	cfg.set_value("extraction", "best_time", t)
 	cfg.save(records_path)
+
+
+## Writes this trip to the run log, once. Outcome: extracted, shuttle, died or abandoned.
+func log_run(outcome: String, haul: Dictionary) -> void:
+	if _logged:
+		return
+	_logged = true
+	var storm := get_tree().get_first_node_in_group(&"storm") as Storm
+	var started := storm != null and storm.elapsed >= storm.tuning.storm_start_sec
+	var seconds := (Time.get_ticks_msec() - _deployed_msec) / 1000.0
+	RunLog.record(outcome, seconds, int(haul.get("value", 0)), float(haul.get("weight", 0.0)),
+		_last_cause if outcome == "died" else "", started)
+
+
+func _on_downed_log() -> void:
+	log_run("died", {"value": _lost_value})
+
+
+func _on_damaged_log(_amount: float, source: String) -> void:
+	_last_cause = source

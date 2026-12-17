@@ -240,6 +240,20 @@ extends Resource
 ## The rival throws at you when you're below it within this many metres.
 @export_range(1, 20, 0.5) var rival_throw_range: float = 7.0
 
+@export_group("Storm")
+## A storm closes in on the canyon (a soft Fortnite-style zone around the open exit).
+## False turns it off.
+@export var storm_enabled: bool = true
+## Seconds after you deploy before the storm warning, and how long the wall takes to close.
+@export_range(30, 1800, 10) var storm_start_sec: float = 600.0
+@export_range(30, 1200, 10) var storm_close_sec: float = 480.0
+## Radius (m) of the safe zone around the exit when the storm starts, and when it has closed.
+@export_range(100, 1000, 10) var storm_start_radius: float = 600.0
+@export_range(20, 300, 5) var storm_end_radius: float = 60.0
+## In the storm: extra grip drain (0.5 = 50% more), and how much faster rivals throw.
+@export_range(0, 3, 0.05) var storm_drain_extra: float = 0.5
+@export_range(1, 4, 0.1) var storm_throw_boost: float = 2.0
+
 @export_group("Race")
 ## A rival also climbs the Extraction Tower. Top out before it does and you earn this
 ## many Bolts (paid on extraction). 0 turns the prize off; the rival still races you.

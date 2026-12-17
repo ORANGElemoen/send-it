@@ -73,15 +73,22 @@ const CAVES: Array = [
 	# Road tunnels with a Canyon Shuttle (RoadTunnel): the entries after the caves.
 	[-420.0, -620.0, -1.0, 0.0],
 	[430.0, -250.0, 1.0, 0.0],
+	# North and south ridges, so there is a shuttle on all four sides of the map.
+	[-190.0, -700.0, 0.0, -1.0],
+	[170.0, 20.0, 0.0, 1.0],
 ]
 const CAVE_NAMES: Array[String] = ["Echo Cave", "Ember Grotto", "Deep Hollow"]
 ## The drivers at the road tunnels, in the order of the CAVES entries after the caves.
 const SHUTTLE_DRIVERS: Array[Dictionary] = [
 	{"name": "Marlo", "tone": Color("2f7f86")},
 	{"name": "Juno", "tone": Color("e4572e")},
+	{"name": "Nia", "tone": Color("8a6bb5")},
+	{"name": "Dax", "tone": Color("d8a23a")},
 ]
 ## Physics layer that also marks the edge of the world.
 const EDGE_LAYER := 2
+## How far a road tunnel's road runs out, ramping down to the valley (metres).
+const ROAD_RAMP := 70.0
 
 @export var seed_value: int = 11
 @export var stages_path: NodePath = ^"../MapStages"
@@ -111,6 +118,8 @@ var _detail := FastNoiseLite.new()
 var _wobble: Array[PackedFloat32Array] = []
 var _pads: Array[Vector4] = []
 var _built := false
+## Group of the one terrain in a scene, so stages can find it.
+const GROUP := &"world_terrain"
 
 
 ## Emitted as the world is built behind a loading screen (fraction 0..1).
@@ -121,6 +130,7 @@ var building := false
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	var loading := get_node_or_null(^"/root/Loading")
 	if loading != null and bool(loading.get("active")) and not Engine.is_editor_hint():
 		# Build a slice per frame so the loading bar can move and the screen never freezes.
@@ -218,6 +228,13 @@ func trail_points(index: int, steps := 24) -> PackedVector2Array:
 ## frame between slices and reports progress; otherwise it finishes at once.
 func build(yielding: bool = false) -> void:
 	collision_verified = false
+	if not Engine.is_editor_hint():
+		# A scene saved while the editor had retired the old floor must not start without one:
+		# put it back (flat at y = 0, level with the start clearing) until the terrain is proven.
+		var floor_node := get_node_or_null(ground_path) as Node3D
+		if floor_node != null:
+			floor_node.position.y = 0.0
+			floor_node.visible = true
 	for child in get_children():
 		child.queue_free()
 	_setup_noise()
@@ -249,6 +266,7 @@ func build(yielding: bool = false) -> void:
 		traders.build(self, forest, lost_gear)
 	await _step(yielding, 0.95, "Camp gear and traders")
 	_built = true
+	_settle_stage_props()
 	var ground := get_node_or_null(ground_path) as Node3D
 	if yielding and ground != null:
 		# Keep the old floor under the player until a ray proves the new ground is solid.
@@ -268,11 +286,36 @@ func build(yielding: bool = false) -> void:
 	built.emit()
 
 
+func is_built() -> bool:
+	return _built
+
+
+## Up-component of the ground normal at a point (1 = flat, 0 = vertical).
+func slope_up(x: float, z: float) -> float:
+	var dx := height_at(x + 1.0, z) - height_at(x - 1.0, z)
+	var dz := height_at(x, z + 1.0) - height_at(x, z - 1.0)
+	return Vector3(-dx, 2.0, -dz).normalized().y
+
+
+## Stages that were built before the ground existed drop their dressing onto it now.
+func _settle_stage_props() -> void:
+	if Engine.is_editor_hint():
+		return
+	var stages := get_node_or_null(stages_path)
+	if stages == null:
+		return
+	for child in stages.get_children():
+		if child is MapStage and not (child as MapStage).building:
+			(child as MapStage).settle(self)
+
+
 ## True once a ray has found this terrain's own collision at the start.
 var collision_verified := false
 
 
 func _retire_old_floor(ground: Node3D) -> void:
+	if Engine.is_editor_hint():
+		return  # never change the scene's Ground in the editor: saving would keep it
 	ground.visible = false  # the terrain is the floor now
 	ground.position.y = -300.0  # and its endless plane mustn't cap the caves' dark pitches
 	collision_verified = true
@@ -297,13 +340,16 @@ func _ground_hit(xz: Vector2) -> Node:
 	if ground != null:
 		for n in ground.find_children("*", "CollisionObject3D", true, false):
 			skip.append((n as CollisionObject3D).get_rid())
-	q.exclude = skip
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
-	if hit.is_empty():
-		return null
-	var c := hit["collider"] as Node
-	if c != null and c.get_parent() == self and String(c.name).begins_with("Collision_"):
-		return c
+	# Props, trees or other scenes' floors may sit in front of the ground: skip past them.
+	for _i in 8:
+		q.exclude = skip
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if hit.is_empty():
+			return null
+		var c := hit["collider"] as Node
+		if c != null and c.get_parent() == self and String(c.name).begins_with("Collision_"):
+			return c
+		skip.append(hit["rid"])
 	return null
 
 
@@ -553,6 +599,10 @@ func _find_caves() -> void:
 				if dist < 16.0 and (Vector2(gx, gz) - p).dot(dir) < 1.0:
 					var k := iz * (CELLS + 1) + ix
 					heights[k] = lerpf(heights[k], floor_h, smoothstep(16.0, 10.0, dist))
+		# A road tunnel's mouth sits on a shelf; grade a road ramp from it down to the
+		# valley so the Shuttle is on a road that reaches the ground.
+		if cave_mouths.size() > CAVE_NAMES.size():
+			_grade_road(p, dir, floor_h)
 		# Cut every cell in front of the tunnel that is lower than its roof.
 		var side := Vector2(-dir.y, dir.x)
 		var lo2 := _grid_index(p - Vector2(45, 45))
@@ -570,6 +620,30 @@ func _find_caves() -> void:
 					maxf(heights[(iz + 1) * (CELLS + 1) + ix], heights[(iz + 1) * (CELLS + 1) + ix + 1]))
 				if top < floor_h + Cave.MOUTH_HEIGHT + 2.0 and along > -1.0:
 					holes[iz * CELLS + ix] = 1
+
+
+## Shapes the ground along the road out of a road tunnel at p (out = -dir) into a ramp
+## that slopes from the tunnel floor down (or up) to the natural ground ROAD_RAMP m away.
+func _grade_road(p: Vector2, dir: Vector2, floor_h: float) -> void:
+	var out := -dir
+	var side := Vector2(-dir.y, dir.x)
+	var h_end := height_at(p.x + out.x * ROAD_RAMP, p.y + out.y * ROAD_RAMP)
+	var lo := _grid_index(Vector2(minf(p.x, p.x + out.x * ROAD_RAMP), minf(p.y, p.y + out.y * ROAD_RAMP)) - Vector2(14, 14))
+	var hi := _grid_index(Vector2(maxf(p.x, p.x + out.x * ROAD_RAMP), maxf(p.y, p.y + out.y * ROAD_RAMP)) + Vector2(14, 14))
+	for iz in range(lo.y, hi.y + 1):
+		for ix in range(lo.x, hi.x + 1):
+			var gx := CENTER.x - SIZE * 0.5 + ix * CELL
+			var gz := CENTER.y - SIZE * 0.5 + iz * CELL
+			var rel := Vector2(gx, gz) - p
+			var along := rel.dot(out)
+			if along < 6.0 or along > ROAD_RAMP + 10.0:
+				continue
+			var w := 1.0 - smoothstep(5.0, 12.0, absf(rel.dot(side)))
+			if w <= 0.0:
+				continue
+			var target := lerpf(floor_h, h_end, smoothstep(8.0, ROAD_RAMP, along))
+			var k := iz * (CELLS + 1) + ix
+			heights[k] = lerpf(heights[k], target, w)
 
 
 func _build_chunks(yielding: bool = false) -> void:

@@ -126,7 +126,7 @@ Players can fight, ambush, steal, sabotage, bluff and ally, but climbing must no
   (ropes, anchors) with a visible warning, and a grace window after a fall.
 
 ## 6. Extraction and loss [Brief]
-- [Built] **Canyon Shuttle tunnels (16 Dec):** two road tunnels in the ridge (west and east sides of the map), each with a dirt road, the yellow Canyon Shuttle parked at the mouth and a driver (Marlo, Juno). A quick press of E on the driver tells you the fare; holding E pays and drives you back to Base Camp. It is a paid early exit, not an extraction: the pack comes home with you (like an extraction), but there is no extraction quest or record credit and the run's loot hand-ins are forgotten. Fare `shuttle_fare` (120 Bolts, tuning group "Canyon Shuttle"): taken from Bolts in your pack, belt and pouch first, then your wallet; if you can't cover it nothing is taken. `RoadTunnel` / `ShuttleDriver` in `scripts/map/`, mouths in `WorldTerrain.CAVES` after the three caves. Test: `tests/shuttle_test.gd`.
+- [Built] **Canyon Shuttle tunnels (16 Dec):** four road tunnels in the ridge (west Marlo, east Juno, north Nia, south Dax), the road ramping down to the valley, each with a dirt road, the yellow Canyon Shuttle parked at the mouth and a driver (Marlo, Juno). A quick press of E on the driver tells you the fare; holding E pays and drives you back to Base Camp. It is a paid early exit, not an extraction: the pack comes home with you (like an extraction), but there is no extraction quest or record credit and the run's loot hand-ins are forgotten. Fare `shuttle_fare` (120 Bolts, tuning group "Canyon Shuttle"): taken from Bolts in your pack, belt and pouch first, then your wallet; if you can't cover it nothing is taken. `RoadTunnel` / `ShuttleDriver` in `scripts/map/`, mouths in `WorldTerrain.CAVES` after the three caves. Test: `tests/shuttle_test.gd`.
 - [Built] Standing on top of the Extraction Tower extracts: it records time, weight and value.
   Nothing stops or locks: you can keep exploring. Other tops count as "SENT".
 - [Suggestion] Extraction route = the hardest climb on the map, with a timed pickup at the top.
@@ -309,3 +309,25 @@ solo vs squads. Claude's leanings are noted as [Suggestion] above where relevant
 ## Backpack tiers and shoes [Built]
 - Backpacks (tier 1 starter, tier 2 Alpine, tier 3 Expedition): more slots, a higher "heavy" limit before sprinting stops, and the same load feels lighter for grip and stamina drain. Bought once at Juniper's after learning the blueprint at the tent bench.
 - Shoes: one worn pair, kept if you go down. Grip shoes add grip rings that refill on the ground, speed shoes move you faster, combos mix speed, stamina, carry and grip. Numbers: ItemDB "shoe" entries and tuning group "Tent and learning".
+
+## Loot shuffle [Built 17 Dec]
+- Every loot spot is always there, but what lies in it is drawn fresh from its tier each time the world is built (each deploy). Tier pools are `MapKit.LOOT`: common (food, chalk, pitons, small cash), good (rope, first aid, camera, 120 Bolt tin) and rare (geode, 350 Bolt tin, old ice axe). Orange's call: shuffle the finds, not the places.
+- `MapKit.seed_loot(n)` fixes the draw for tests. Test: `tests/loot_shuffle_test.gd`.
+
+## The storm [Built 17 Dec, soft version]
+Orange's call (17 Dec): a soft storm, not a hard timer, with a Fortnite-style closing zone. Runs should last about 20 minutes.
+- `Storm` (`scripts/map/storm.gd`, added to the canyon by `main.gd`; not in Base Camp or the tutorial). `storm_start_sec` (600 s) after you deploy, a warning shows at 60 s before, then a wall of weather closes in on the open exit over `storm_close_sec` (480 s), from `storm_start_radius` (600 m) down to `storm_end_radius` (60 m).
+- Outside the wall you are in the storm (it builds up over 40 m past the wall): grip drains `storm_drain_extra` (50%) faster, rivals throw `storm_throw_boost` (2x) faster, fog thickens and darkens, wind rises, rain streaks fall. Nothing kills you; extracting or leaving ends it.
+- A line at the top of the screen counts down ("STORM IN 0:45"), then shows how far the wall is, or "IN THE STORM  exit 240 m". Group "Storm" in F1 holds the numbers; `storm_enabled` turns it off.
+- The zone centres on the extraction route (`Storm.center`); a later change can move it to a rotating exit. Test: `tests/storm_test.gd`.
+
+## Run log [Built 17 Dec]
+Every trip into the canyon adds one line to `user://runs.csv` (`RunLog`, `scripts/systems/run_log.gd`; on Windows under `%APPDATA%\Godot\app_userdata\`): when, outcome (extracted, shuttle, died, abandoned), seconds, loot value, kg, cause of death, and whether the storm had started. It exists so Orange's playtests can be read as numbers (is a run about 20 minutes? do people die before or after the storm?). Test: `tests/run_log_test.gd`.
+
+## Three summit exits [Built 17 Dec]
+Orange (17 Dec): rotating exits are fine as long as all of them are equally difficult.
+- Three identical towers stand in a row on the summit (`TowerWest`, `ExtractionTower`, `TowerEast` in `map_stages.tscn`, 26 m apart, `exit_id` 0, 1, 2). Each deploy `MapStages` picks one (`open_exit`); that one is the **Extraction Tower**: orange landing pad, smoke beacon, map and compass marker, extraction on top-out, the storm zone and the rival race all use it. The other two ("West Tower", "East Tower", "Centre Tower") are dormant: grey pad, no beacon, topping out only counts as a send.
+- Equal by construction: same size, grade, width and the same hold layout (every face is generated from `FACE_SEED`), standing on the same flat summit. `tests/exits_test.gd` has the steady bot climb all three and checks the grip used and the time match (32 lowest grip, 26 s each today). Only the rocks round each tower's foot differ.
+- You always have to climb the mountain to reach the summit first, so the approach is the same too. A message at deploy tells you which of the three (west, middle, east) is open; look for the orange smoke.
+- Force one for testing: `MapStages.force_open = 1..3` (the exits test and screenshot tool take an index 0 to 2).
+

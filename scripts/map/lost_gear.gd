@@ -105,6 +105,9 @@ func _kenney(parent: Node3D, model: String, pos: Vector3, rot_y: float, scl: flo
 	node.rotation.y = rot_y
 	node.scale = Vector3.ONE * scl
 	parent.add_child(node)
+	# Each model drops onto the ground under itself, so a fire ring or log on a slope doesn't hover.
+	var at := node.global_position
+	node.global_position.y = _terrain.height_at(at.x, at.z) - 0.04
 
 
 ## A camera drone that came down hard: body, four arms, a snapped rotor.

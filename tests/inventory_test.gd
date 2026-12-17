@@ -60,25 +60,25 @@ func _test_drag_and_drop() -> void:
 	var STASH: int = inv.STASH
 	var PACK: int = inv.PACK
 	var POUCH: int = inv.POUCH
-	inv.add_item(&"climbing_axe")
+	inv.add_item(&"flare_pistol")
 	inv.add_item(&"rope")
 	inv.add_item(&"chalk", 3)
 	_check(inv.count_in(STASH, &"rope") == 1, "at camp, new items land in the stash")
 
 	# Stash -> belt slot 3 (not just the first free one).
-	_check(inv.move_to_slot(STASH, _slot_of(STASH, &"climbing_axe"), BELT, 3), "drag axe onto belt slot 4")
-	_check(_belt_id(3) == &"climbing_axe" and _belt_id(0) == StringName(), "axe sits in the slot it was dropped on")
-	# Drop the rope on the same slot: they swap, the axe goes back to the stash.
-	_check(inv.move_to_slot(STASH, _slot_of(STASH, &"rope"), BELT, 3), "drag rope onto the axe")
-	_check(_belt_id(3) == &"rope" and inv.count_in(STASH, &"climbing_axe") == 1, "swap sends the axe back to the stash")
+	_check(inv.move_to_slot(STASH, _slot_of(STASH, &"flare_pistol"), BELT, 3), "drag pistol onto belt slot 4")
+	_check(_belt_id(3) == &"flare_pistol" and _belt_id(0) == StringName(), "pistol sits in the slot it was dropped on")
+	# Drop the rope on the same slot: they swap, the pistol goes back to the stash.
+	_check(inv.move_to_slot(STASH, _slot_of(STASH, &"rope"), BELT, 3), "drag rope onto the pistol")
+	_check(_belt_id(3) == &"rope" and inv.count_in(STASH, &"flare_pistol") == 1, "swap sends the pistol back to the stash")
 	# Reorder on the belt.
 	_check(inv.move_to_slot(BELT, 3, BELT, 0), "drag rope from belt slot 4 to slot 1")
 	_check(_belt_id(0) == &"rope" and _belt_id(3) == StringName(), "belt reorder moves it")
-	inv.move_to_slot(STASH, _slot_of(STASH, &"climbing_axe"), BELT, 1)
+	inv.move_to_slot(STASH, _slot_of(STASH, &"flare_pistol"), BELT, 1)
 	inv.select_slot(1)
-	_check(inv.equipped_item() == &"climbing_axe", "selecting slot 2 puts the axe in your hands")
+	_check(inv.equipped_item() == &"flare_pistol", "selecting slot 2 puts the pistol in your hands")
 	inv.move_to_slot(BELT, 1, BELT, 0)
-	_check(_belt_id(0) == &"climbing_axe" and _belt_id(1) == &"rope", "belt swap of two items")
+	_check(_belt_id(0) == &"flare_pistol" and _belt_id(1) == &"rope", "belt swap of two items")
 	_check(inv.equipped_item() == &"rope", "hands follow the selected slot after a swap")
 
 	# Other containers: stash -> pack -> pouch and back.

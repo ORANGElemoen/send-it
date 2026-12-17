@@ -87,6 +87,12 @@ func _climb_face(main: Node, face: ClimbFace) -> void:
 	guide.height = face.height
 	var rig: CameraRig = main.get_node("CameraRig")
 	_c.grip = 100.0
+	# Each wall starts fresh: the steady climber chalks up as it climbs, and chalk used
+	# on one wall made the next (easier) wall look hard.
+	root.get_node("Inventory").reset_profile()
+	var vitals: Node = root.get_node_or_null("Vitals")
+	if vitals != null:
+		vitals.call("reset")
 	if _c.active:
 		_c.let_go()
 	var pos := face.start_point() + out * 1.0

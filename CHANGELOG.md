@@ -1,5 +1,8 @@
 # VERTEX: changelog
 
+## 17 Dec 2026: world audit, props sit on the ground
+- New `tests/prop_ground_test.gd` checks every prop and forest instance against the ground. Fixed props hanging over cliff edges on stages (`MapStage.settle`), cave dressing floating in rock, lost-gear camps hovering on slopes. Report: `docs/world_audit.md`. Tools: `tools/cam_shots.gd`, `tools/shots_at.gd`.
+
 ## 16 Dec 2026: backpack tiers and equippable shoes
 - **Backpacks**, bought once at Juniper's, best one counts: tier 1 starter (12 slots, heavy at 18 kg), tier 2 Alpine pack (+3 slots, heavy limit x1.35, load feels 15% lighter, learn at the bench, 450 Bolts), tier 3 Expedition pack (the old big pack: +6 slots, x1.8, 30% lighter, 900 Bolts). "Feels lighter" scales grip and stamina drain (`Vitals.felt_weight()`). Tuning group "Tent and learning".
 - **Shoes**: one worn pair (right-click, or Wear in the item menu; FEET row under the pouch). Worn shoes survive going down. Grip shoes (Rental / Crag / Comp: +0.5 / +1 / +1.5 grip rings, topped up whenever you stand on the ground), speed shoes (Trail / Fell / Peak runners: +8 / 14 / 20%), combos: Approach shoes (speed + stamina), Haul boots (stamina + carry), Send kicks (grip + speed). Stats live in `ItemDB` ("shoe"); `Inventory.shoes`, `wear_from()`, `take_off_shoes()`, `shoe_stat()`. Tier 1 pairs are always sold, tiers 2 and 3 need bench blueprints.
@@ -8,8 +11,11 @@
 ## 16 Dec 2026: summit ration (tier 3 food, second wind)
 - New tier 3 food `summit_ration` (Juniper, 110 Bolts, blueprint needs Trail mix): refills stamina fully, adds 40 bonus stamina and a 30 s **second wind**: passive stamina regen (4/s, also on the wall; a pale blue "SECOND WIND 30s" chip shows). Tuning: `summit_ration_bonus_stamina`, `second_wind_regen_per_sec`, `second_wind_seconds`. Model in `loot_model.gd`, icon rendered. Test: `tests/boost_test.gd`.
 
+## 16 Dec 2026: Shuttle on all four sides, trucks on the ground
+- Orange: Marlo's truck floated high above the ground (the tunnel mouth sat on a shelf over a cliff). `WorldTerrain._grade_road` now grades a 70 m ramp from each road tunnel down to the valley, `RoadTunnel` lays the dirt road as a ribbon that follows it, and the truck and driver stand on the terrain height. Trees keep clear of the road. New tunnels north (Nia) and south (Dax): a shuttle on all four sides. Test checks truck, driver and a walkable ramp.
+
 ## 16 Dec 2026: Canyon Shuttle road tunnels (paid early exit)
-- Two new tunnels in the ridge that look like road tunnels, not caves: a dirt road runs out of the mouth, the yellow Canyon Shuttle (with the VERTEX logo) is parked there, and a driver (Marlo west, Juno east) stands beside it. Press E to hear the fare, hold E to pay `shuttle_fare` (120 Bolts) and ride back to Base Camp with your pack. Not an extraction: no quest or record credit. Bolts come out of pack, belt and pouch first, then the wallet.
+- Four tunnels in the ridge that look like road tunnels, not caves: a dirt road runs out of the mouth, the yellow Canyon Shuttle (with the VERTEX logo) is parked there, and a driver (Marlo west, Juno east) stands beside it. Press E to hear the fare, hold E to pay `shuttle_fare` (120 Bolts) and ride back to Base Camp with your pack. Not an extraction: no quest or record credit. Bolts come out of pack, belt and pouch first, then the wallet.
 - New: `RoadTunnel`, `ShuttleDriver` (`scripts/map/`), `WorldTerrain.shuttles`, tuning group "Canyon Shuttle", `tests/shuttle_test.gd`, `tools/shuttle_shots.gd`.
 
 ## 16 Dec 2026: better chalk and food tiers stack on top
@@ -182,3 +188,4 @@ Earlier history is in git (`git log`) and in the PR list of ORANGElemoen/send-it
 - New: roaming rivals that loot, arm themselves and attack (docs/rivals.md).
 - New: chests, supply crates and abandoned backpacks with guns, ammo, flares and loot (E to open, hold E to take all).
 - New: challenge a waiting rival to a race (E), with a countdown, a Bolts prize and the "Prove It" quest.
+- Ground (old endless floor) is never moved in the editor (saving the scene used to keep it retired at y -300) and is reset to y 0, visible, at the start of every runtime build, so an already-saved scene still has a floor. The ground proof ray skips props and other scenes' floors.

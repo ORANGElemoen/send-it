@@ -20,6 +20,9 @@ const DRAW_RANGE := 260.0
 		if is_inside_tree():
 			rebuild()
 
+## Ground flatter than this (up-component of its normal) can hold dressing props.
+const SETTLE_MIN_UP := 0.8
+
 var rng := RandomNumberGenerator.new()
 
 
@@ -55,6 +58,11 @@ func rebuild() -> void:
 	_dress_ground()
 	if not Engine.is_editor_hint():
 		MapKit.limit_range(self, DRAW_RANGE)
+		# Dressing that reaches past the flat pad follows the real ground (if it is built yet:
+		# otherwise the terrain calls settle() itself when it finishes).
+		var terrain := get_tree().get_first_node_in_group(WorldTerrain.GROUP) as WorldTerrain
+		if terrain != null and terrain.is_built():
+			settle(terrain)
 
 
 ## Loose pebbles and dry grass over the flattened pad, so the ground round a stage
@@ -64,6 +72,11 @@ func _dress_ground() -> void:
 	dress.seed = seed_value * 7919 + 13
 	MapKit.scatter(self, dress, MapKit.PEBBLES, int(radius * 2.5), Vector3.ZERO, 2.0, radius, 0.7, 1.6)
 	MapKit.scatter(self, dress, ["Grass_Wispy_Short", "Grass_Wispy_Tall"], int(radius * 1.5), Vector3.ZERO, 3.0, radius, 0.6, 1.1)
+
+
+## Override: true for the one extraction tower that is the way out on this run.
+func is_open_exit() -> bool:
+	return false
 
 
 ## Override: add the stage's rocks and props as children.
@@ -85,3 +98,22 @@ func spawn_point() -> Vector3:
 func terrain_pads() -> Array[Vector4]:
 	var p := global_position
 	return [Vector4(p.x, p.z, radius, p.y)]
+
+
+## Drops scattered dressing (tagged by MapKit.scatter) onto the terrain: pebbles, grass,
+## rocks and dead trees at the edge of the pad stand on the slope instead of hanging over
+## it, and anything on ground too steep to stand on is removed. Safe to call twice.
+func settle(terrain: WorldTerrain) -> void:
+	for child in get_children():
+		if not (child is Node3D) or not child.has_meta(MapKit.SETTLE_Y):
+			continue
+		var n := child as Node3D
+		var p := n.global_position
+		if terrain.slope_up(p.x, p.z) < SETTLE_MIN_UP:
+			n.queue_free()
+			continue
+		# The lowest ground within a trunk's reach, so nothing hovers on a bumpy edge.
+		var h := terrain.height_at(p.x, p.z)
+		for d: Vector2 in [Vector2(0.7, 0), Vector2(-0.7, 0), Vector2(0, 0.7), Vector2(0, -0.7)]:
+			h = minf(h, terrain.height_at(p.x + d.x, p.z + d.y))
+		n.global_position.y = h + float(n.get_meta(MapKit.SETTLE_Y))

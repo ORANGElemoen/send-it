@@ -101,6 +101,8 @@ func go(path: String, quick: bool = false, art: String = "") -> void:
 	if active and not _fading_out:
 		return  # already loading something
 	_serial += 1
+	# An older go() may have died mid-build: don't stay stuck in the build state.
+	_building = false
 	active = true
 	_path = path
 	_hold = QUICK_HOLD if quick else min_seconds
