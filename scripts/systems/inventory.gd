@@ -59,6 +59,9 @@ var in_expedition := false
 ## or empty. Going down again with a full pack replaces it (the old bag is lost for good).
 ## Kept in memory only, so it survives pressing / but not quitting the game.
 var death_bag: Dictionary = {}
+## What you already carried when this trip began (see begin_expedition).
+var _trip_start_value := 0
+var _trip_start_weight := 0.0
 ## Set when you go down; the next expedition starts with the retry kit.
 var retry_kit_pending := false
 ## True from getting the kit until you extract or reach Base Camp, so dying over and
@@ -811,6 +814,9 @@ func use_item(item_id: StringName) -> bool:
 func begin_expedition() -> void:
 	if in_expedition:
 		lose_pack()
+	# Loot you brought home last time is still in the pack: only count what this trip adds.
+	_trip_start_value = carried_value()
+	_trip_start_weight = carried_weight()
 	in_expedition = true
 	expedition_started.emit()
 	_changed()
@@ -828,12 +834,14 @@ func begin_expedition() -> void:
 			retry_kit_given.emit(given)
 
 
-## Made it out (topped out the extraction route, or rode the van back):
-## everything in the pack goes to the stash. Returns {value, weight, items}.
+## Made it out (topped out the extraction route, or rode the van back). Your pack, pouch
+## and belt stay as they are: sell, trade or stash them yourself at Base Camp. Only cash
+## (found Bolts) goes into the wallet. Returns {value, weight, items, bolts}.
 func end_expedition() -> Dictionary:
 	if not in_expedition:
 		return {}
-	var summary := {"value": carried_value(), "weight": carried_weight(), "items": _summary(PACK)}
+	var summary := {"value": maxi(carried_value() - _trip_start_value, 0),
+			"weight": maxf(carried_weight() - _trip_start_weight, 0.0), "items": _summary(PACK)}
 	in_expedition = false
 	kit_outstanding = false
 	retry_kit_pending = false
@@ -845,12 +853,6 @@ func end_expedition() -> Dictionary:
 		cash += n
 	summary["bolts"] = cash
 	Wallet.add_money(cash)
-	var left: Array = []
-	for s: Dictionary in items_in(PACK):
-		var n := _add(STASH, s.id, int(s.count))
-		if n < int(s.count):
-			left.append({"id": s.id, "count": int(s.count) - n})
-	_slots[PACK] = left  # whatever doesn't fit in the stash stays packed
 	expedition_ended.emit(true, summary)
 	_changed()
 	return summary

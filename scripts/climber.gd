@@ -38,6 +38,8 @@ const TORSO_HEIGHT := 1.185
 ## Distance from the wall to the torso centre.
 const BODY_DIST := 0.36
 const NO_CLIMB := &"no_climb"
+## Polished rock (see RoutePitches): only climbable while leaping across it.
+const SMOOTH_ROCK := &"smooth_rock"
 
 @export var tuning: Tuning
 
@@ -398,7 +400,9 @@ func _catch_with_piton() -> bool:
 	for i in pitons.size():
 		var p: Vector3 = pitons[i].pos
 		var drop := chest.y - p.y
-		if drop < 0.2 or Vector2(p.x - chest.x, p.z - chest.z).length() > tuning.piton_max_side:
+		# Below you, or no higher than your reach: you slip off just under a piton you
+		# hammered in at your hands, and it still holds you.
+		if drop < -tuning.piton_reach or Vector2(p.x - chest.x, p.z - chest.z).length() > tuning.piton_max_side:
 			continue
 		if best < 0 or p.y > (pitons[best].pos as Vector3).y:
 			best = i
@@ -468,10 +472,17 @@ func _move_vertically(dist: float) -> void:
 		elif not _follow_wall(_center + up * dist, -up):
 			velocity.y = 0.0
 		return
-	if not _ray(_center, up * 0.75).is_empty():
+	var overhead := _ray(_center, up * 0.75)
+	if not overhead.is_empty():
 		# Something overhead, like the underside of a ledge: climb onto it.
-		if not _mantle_at(_center + Vector3.UP * 2.0, 1.9, 0.5):
-			velocity.y = 0.0
+		if _mantle_at(_center + Vector3.UP * 2.0, 1.9, 0.5):
+			return
+		# Or an inside corner, where a slab meets a steeper wall: carry on up the new surface.
+		if _climbable(overhead) and normal.dot(overhead["normal"]) < 0.97 \
+				and not _wall(_center + up * 0.5, -normal * 1.1).is_empty():
+			_attach(overhead, _center)
+			return
+		velocity.y = 0.0
 		return
 	if _wall(_center + up * 0.6, -normal * 1.1).is_empty():
 		# The wall ends just above the hands: pull up over the edge.
@@ -781,7 +792,11 @@ func _wall(from: Vector3, along: Vector3) -> Dictionary:
 ## Too steep to walk on, not too far overhanging, and not marked no_climb.
 func _climbable(hit: Dictionary) -> bool:
 	var n: Vector3 = hit["normal"]
-	return n.y > -0.5 and n.y < tuning.walk_min_normal_y() and not (hit["collider"] as Node).is_in_group(NO_CLIMB)
+	var body := hit["collider"] as Node
+	# Smooth, polished rock can only be crossed in a leap.
+	if body.is_in_group(SMOOTH_ROCK) and _leap_left <= 0.0:
+		return false
+	return n.y > -0.5 and n.y < tuning.walk_min_normal_y() and not body.is_in_group(NO_CLIMB)
 
 
 ## Reused by _standable so it does not allocate a shape and query every call.

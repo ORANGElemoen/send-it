@@ -474,6 +474,18 @@ extends Resource
 @export_range(0.15, 0.6, 0.01) var fly_double_tap_sec: float = 0.3
 
 
+@export_group("Route pitches")
+## How far a roof pitch leans out over you, in degrees past vertical (climbing works up to ~30).
+@export_range(8, 30, 1) var roof_angle_deg: float = 25.0
+## How far a slab pitch leans back, in degrees (walking starts at 45 degrees of slope, so keep this under 40).
+@export_range(8, 40, 1) var slab_angle_deg: float = 24.0
+## Dyno pitches: how far the catch hold is from your shoulder when you stand at the foot of the
+## smooth band (metres), by grade. A leap works from 0.9 to 2.0, so the harder grades are
+## close to the limit.
+@export_range(0.95, 1.95, 0.05) var dyno_reach_grade_1: float = 1.2
+@export_range(0.95, 1.95, 0.05) var dyno_reach_grade_2: float = 1.45
+@export_range(0.95, 1.95, 0.05) var dyno_reach_grade_3: float = 1.7
+
 ## Grip drain on a surface with this outward normal, compared to a vertical
 ## wall: slabs are cheap, walls and overhangs cost the full amount.
 func slope_drain(normal: Vector3) -> float:

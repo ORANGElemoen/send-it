@@ -126,7 +126,7 @@ Players can fight, ambush, steal, sabotage, bluff and ally, but climbing must no
   (ropes, anchors) with a visible warning, and a grace window after a fall.
 
 ## 6. Extraction and loss [Brief]
-- [Built] **Canyon Shuttle tunnels (16 Dec):** four road tunnels in the ridge (west Marlo, east Juno, north Nia, south Dax), the road ramping down to the valley, each with a dirt road, the yellow Canyon Shuttle parked at the mouth and a driver (Marlo, Juno). A quick press of E on the driver tells you the fare; holding E pays and drives you back to Base Camp. It is a paid early exit, not an extraction: the pack comes home with you (like an extraction), but there is no extraction quest or record credit and the run's loot hand-ins are forgotten. Fare `shuttle_fare` (120 Bolts, tuning group "Canyon Shuttle"): taken from Bolts in your pack, belt and pouch first, then your wallet; if you can't cover it nothing is taken. `RoadTunnel` / `ShuttleDriver` in `scripts/map/`, mouths in `WorldTerrain.CAVES` after the three caves. Test: `tests/shuttle_test.gd`.
+- [Built] **Canyon Shuttle tunnels (16 Dec):** four road tunnels in the ridge (west Marlo, east Juno, north Nia, south Dax), the road ramping down to the valley, each with a dirt road, the yellow Canyon Shuttle parked at the mouth and a driver (Marlo, Juno). E on the driver opens the same talk window as Juniper and Old Mags: "Ride to Base Camp (120 Bolts)", "What is this place?", "How do I extract?" (the extraction tower is the proper way out, the shuttle is a paid shortcut) and "See you.". Choosing the ride pays and drives you back to Base Camp; if you're short it says so and the window stays open. The tunnel inside is one smooth arched rock lining (no slab seams): lit by lanterns at the mouth so the truck and driver are clear, fading to black about 14 m in, so you cannot see the end. It is a paid early exit, not an extraction: the pack comes home with you (like an extraction), but there is no extraction quest or record credit and the run's loot hand-ins are forgotten. Fare `shuttle_fare` (120 Bolts, tuning group "Canyon Shuttle"): taken from Bolts in your pack, belt and pouch first, then your wallet; if you can't cover it nothing is taken. `RoadTunnel` / `ShuttleDriver` in `scripts/map/`, mouths in `WorldTerrain.CAVES` after the three caves. Test: `tests/shuttle_test.gd`.
 - [Built] Standing on top of the Extraction Tower extracts: it records time, weight and value.
   Nothing stops or locks: you can keep exploring. Other tops count as "SENT".
 - [Suggestion] Extraction route = the hardest climb on the map, with a timed pickup at the top.
@@ -147,7 +147,7 @@ buy, barter and gamble, then ride a van out to the open world. Separate scene fr
   camp (before extracting, the run's loot is lost).
 - [Suggestion] Grades: V-grades for every route plus a trail-style mark (green circle V0-2,
   blue square V3-4, black diamond V5-6, double black V7+). Start Wall V3, map routes easy V1,
-  medium V4, hard V6.
+  medium V4, hard V6, the Extraction Tower V7 (the V7 Project quest).
 
 ## 6d. Getting Started (tutorial) [Built, see `docs/tutorial.md`]
 Orange (15 Dec 2026): new players start in a separate tutorial area that explains the controls
@@ -330,6 +330,12 @@ Orange (17 Dec): rotating exits are fine as long as all of them are equally diff
 - Equal by construction: same size, grade, width and the same hold layout (every face is generated from `FACE_SEED`), standing on the same flat summit. `tests/exits_test.gd` has the steady bot climb all three and checks the grip used and the time match (32 lowest grip, 26 s each today). Only the rocks round each tower's foot differ.
 - You always have to climb the mountain to reach the summit first, so the approach is the same too. A message at deploy tells you which of the three (west, middle, east) is open; look for the orange smoke.
 - Force one for testing: `MapStages.force_open = 1..3` (the exits test and screenshot tool take an index 0 to 2).
+
+
+## Route pitches: dyno, roof, slab [Prototype 17 Dec, see `docs/route_pitches.md`]
+- A `ClimbFace` can be cut into pitches with `pitch_plan` (e.g. `["plain:4", "dyno:6", "roof:5", "slab:6"]`). The rock and holds follow the face as it leans out or back.
+- Dyno: rest ledge, jugs to hang on, then a pale polished band you cannot climb, only leap across (Space) to the catch hold. Roof: a 25 degree overhang, full grip drain, over the lip onto a deep ledge. Slab: leans back 24 degrees, cheap on grip but sparse, crumbly chips and no rest jugs.
+- Test wall: Proving Wall, about 50 m from the Practice Slab (Ctrl+teleports: walk there from the start). Numbers are in the tuning group "Route pitches".
 
 ## World clock and the storm [changed 17 Dec, Orange's playtest]
 - The day-night cycle is a world clock that never restarts: it keeps running while you are in Base Camp, the tent or a menu (`DayNight.advanced_hour`, catch-up on the next canyon load), so riding out at a different time of day starts the trip at that time of day. Only a New Run resets it.
