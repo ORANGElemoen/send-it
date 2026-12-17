@@ -111,6 +111,8 @@ static func prop(parent: Node3D, model: String, pos: Vector3, rot_y: float, scl:
 	parent.add_child(node)
 	if model.begins_with("Rock_"):
 		stone_up(node)
+	else:
+		desert_up(node, model)
 	if collide != "" and not Engine.is_editor_hint():
 		var body := StaticBody3D.new()
 		var shape := CollisionShape3D.new()
@@ -143,6 +145,48 @@ static func mark_settle(node: Node3D, local_y: float, model: String, scl: Vector
 	elif model.contains("Tree") or model.begins_with("Pine"):
 		sink = 0.3  # roots go into the slope
 	node.set_meta(SETTLE_Y, local_y - sink)
+
+
+## Grass becomes golden dry tufts and bushes/plants silvery sage (assets/nature/vertex_plant.gdshader),
+## like the canyon plants in Orange's references. Other models keep their own colours.
+static func plant_colours(model: String) -> Array:
+	if model.begins_with("Grass_"):
+		return [Color("8c5a22"), Color("f2c261")]
+	if model.begins_with("Bush_Common") or model.begins_with("Plant_") or model == "Fern_1":
+		return [Color("5c6b54"), Color("b8c7a8")]
+	return []
+
+
+static var _plant_mats := {}
+
+
+static func plant_material(tex: Texture2D, pair: Array, height: float) -> ShaderMaterial:
+	var key := "%s|%s|%s" % [tex.resource_path, pair[0].to_html(), height]
+	if not _plant_mats.has(key):
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://assets/nature/vertex_plant.gdshader")
+		mat.set_shader_parameter(&"albedo_tex", tex)
+		mat.set_shader_parameter(&"dark", pair[0])
+		mat.set_shader_parameter(&"tip", pair[1])
+		mat.set_shader_parameter(&"height", height)
+		_plant_mats[key] = mat
+	return _plant_mats[key]
+
+
+static func plant_height(model: String) -> float:
+	return 0.9 if model.begins_with("Grass") else 1.2
+
+
+static func desert_up(node: Node, model: String) -> void:
+	var pair := plant_colours(model)
+	if pair.is_empty():
+		return
+	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(i) as BaseMaterial3D
+			if src == null or src.albedo_texture == null or src.albedo_texture.resource_path.contains("Flowers"):
+				continue
+			mi.set_surface_override_material(i, plant_material(src.albedo_texture, pair, plant_height(model)))
 
 
 ## Boulders from the MegaKit are bright yellow; give them the same dusty stone as the cliffs.

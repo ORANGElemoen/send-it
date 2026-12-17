@@ -386,8 +386,24 @@ func _model_mesh(model: String) -> Mesh:
 		if not mi.is_empty():
 			mesh = (mi[0] as MeshInstance3D).mesh
 		node.free()
+	if mesh != null:
+		mesh = _desert_recolour(model, mesh)
 	_mesh_cache[model] = mesh
 	return mesh
+
+
+## Same desert recolour as MapKit.desert_up, on the shared MultiMesh mesh.
+func _desert_recolour(model: String, mesh: Mesh) -> Mesh:
+	var pair := MapKit.plant_colours(model)
+	if pair.is_empty():
+		return mesh
+	var out := mesh.duplicate() as Mesh
+	for i in out.get_surface_count():
+		var src := out.surface_get_material(i) as BaseMaterial3D
+		if src == null or src.albedo_texture == null or src.albedo_texture.resource_path.contains("Flowers"):
+			continue
+		out.surface_set_material(i, MapKit.plant_material(src.albedo_texture, pair, MapKit.plant_height(model)))
+	return out
 
 
 ## A far-away pine: a trunk and two cones, about 7 m tall like Pine_1.
