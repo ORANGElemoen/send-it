@@ -1,17 +1,12 @@
 class_name CampHud
 extends CanvasLayer
 ## Base Camp's on-screen info: money, quest tracker, "press E" prompt,
-## controls and a grip ring for the practice boulder.
-
-const HINT := "WASD move   Shift sprint   Space jump   Mouse look   E talk   I inventory\n" \
-	+ "Climb the Camp Boulder behind the fire, or talk to Dusty at the van to ride to the canyon\n" \
-	+ "/ restart camp   Esc menu"
+## tips and a grip ring for the practice boulder.
 
 var _money: Label
 var _quests: QuestTracker
 var _prompt: Label
 var _message: Label
-var _hint: Label
 var _title: Label
 var _grip: Hud.GripMeter
 var _msg_tween: Tween
@@ -19,17 +14,14 @@ var _msg_tween: Tween
 
 ## Big title top-left ("YOUR TENT" inside your tent).
 var title_text := "BASE CAMP"
-## Controls line bottom-left.
-var hint_text := HINT
 
 
-## Changes the title and controls line (the tent uses its own).
-func set_texts(title: String, hint: String) -> void:
+## Changes the title (the tent uses its own). Controls are in the tutorial and
+## the Settings screen; short tips fade in bottom-left (TipToast).
+func set_texts(title: String) -> void:
 	title_text = title
-	hint_text = hint
 	if _title != null:
 		_title.text = title
-		_hint.text = hint
 
 
 func setup(climber: Climber) -> void:
@@ -67,13 +59,7 @@ func _ready() -> void:
 	_message.modulate.a = 0.0
 	add_child(_message)
 
-	_hint = _label(15, HORIZONTAL_ALIGNMENT_LEFT, Color.WHITE)
-	_hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_hint.position = Vector2(24, -86)
-	_hint.size = Vector2(1000, 70)
-	_hint.text = hint_text
-	_hint.modulate.a = 0.75
-	add_child(_hint)
+	add_child(TipToast.new())
 
 
 ## (quest_lines is unused now: the QuestTracker reads the Quests autoload itself.)
@@ -87,7 +73,6 @@ func set_prompt(text: String) -> void:
 
 
 func set_talking(talking: bool) -> void:
-	_hint.visible = not talking
 	_prompt.visible = not talking
 
 

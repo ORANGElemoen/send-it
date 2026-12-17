@@ -3,6 +3,8 @@ extends Node3D
 ## Third-person camera. On the ground it orbits freely around the player; on a
 ## wall it drifts round behind the climber. Move the mouse to look around.
 
+const GROUP := &"camera_rig"
+
 @export var climber_path: NodePath
 @export var player_path: NodePath
 @export var climb_distance := 3.6
@@ -30,8 +32,14 @@ func _ready() -> void:
 	_camera.fov = 65.0
 	add_child(_camera)
 	_camera.make_current()
+	add_to_group(GROUP)
 	_focus = _target_focus()
 	_distance = _target_distance()
+
+
+## Where the player this camera follows is standing right now.
+func target_position() -> Vector3:
+	return _player.global_position if _player != null else global_position
 
 
 func is_climbing() -> bool:

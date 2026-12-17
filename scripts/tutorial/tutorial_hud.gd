@@ -23,7 +23,6 @@ var _settings: Node
 func _ready() -> void:
 	super._ready()
 	_route.visible = false
-	_hint.visible = false
 	_build_card()
 	_settings = get_node_or_null(^"/root/Settings")
 

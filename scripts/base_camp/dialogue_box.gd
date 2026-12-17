@@ -1,6 +1,6 @@
 class_name DialogueBox
 extends CanvasLayer
-## The talk window at the bottom of the screen. Click a choice or press its
+## The talk card at the right edge of the screen, with the speaker's face. Click a choice or press its
 ## number key; Esc closes. Content comes from CampDialogue.
 
 signal closed
@@ -12,11 +12,19 @@ signal spoke(npc_id: StringName)
 ## A choice ran an action; `result` is the line shown for it ("" for none).
 signal acted(action: String, result: String)
 
+const CARD_WIDTH := 340.0
+
 var npc: CampNpc
+## Distance from the top of the screen. Scenes with the climb watch top-right
+## (the canyon) set this lower so the card sits under it.
+var top_offset := 24.0
 var _node_id := ""
 var _choices: Array = []
 var _panel: PanelContainer
 var _name: Label
+var _role: Label
+var _portrait: PortraitView
+var _fade: Tween
 var _text: Label
 var _result: Label
 var _list: VBoxContainer
@@ -25,30 +33,55 @@ var _list: VBoxContainer
 func _ready() -> void:
 	layer = 8
 	_panel = PanelContainer.new()
-	_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_panel.offset_left = -400
-	_panel.offset_right = 400
-	_panel.offset_bottom = -30
-	_panel.offset_top = -330
+	# A card at the right edge, under the climb watch: you see who is talking
+	# and nothing covers the middle of the screen.
+	_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_panel.offset_right = -24
+	_panel.offset_left = -24 - CARD_WIDTH
+	_panel.offset_top = top_offset
+	_panel.offset_bottom = top_offset
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.11, 0.12, 0.22, 0.94)
+	style.bg_color = Color(0.1, 0.085, 0.15, 0.92)
 	style.border_color = Color("f08a3c")
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(14)
-	style.set_content_margin_all(20)
+	style.set_content_margin_all(14)
 	_panel.add_theme_stylebox_override("panel", style)
 	add_child(_panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	_panel.add_child(box)
-	_name = _label(24, Color("ffb35c"))
-	box.add_child(_name)
-	_result = _label(18, Color("7fe0b0"))
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 12)
+	box.add_child(head)
+	var frame := PanelContainer.new()
+	var fs := StyleBoxFlat.new()
+	fs.bg_color = Color("2a2a45")
+	fs.border_color = Color("ffb35c")
+	fs.set_border_width_all(2)
+	fs.set_corner_radius_all(10)
+	fs.set_content_margin_all(2)
+	fs.set_expand_margin_all(0)
+	frame.add_theme_stylebox_override("panel", fs)
+	frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	head.add_child(frame)
+	_portrait = PortraitView.new()
+	frame.add_child(_portrait)
+	var names := VBoxContainer.new()
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	names.alignment = BoxContainer.ALIGNMENT_CENTER
+	head.add_child(names)
+	_name = _label(22, Color("ffb35c"), 160)
+	names.add_child(_name)
+	_role = _label(14, Color("c9bfae"), 160)
+	names.add_child(_role)
+	_result = _label(15, Color("7fe0b0"), CARD_WIDTH - 28)
 	box.add_child(_result)
-	_text = _label(18, Color("fff3e0"))
+	_text = _label(16, Color("fff3e0"), CARD_WIDTH - 28)
 	box.add_child(_text)
 	_list = VBoxContainer.new()
+	_list.add_theme_constant_override("separation", 2)
 	box.add_child(_list)
 	visible = false
 
@@ -59,9 +92,17 @@ func is_open() -> bool:
 
 func open(who: CampNpc) -> void:
 	npc = who
-	_name.text = "%s  -  %s" % [who.display_name, who.role]
+	_name.text = who.display_name
+	_role.text = who.role
 	_result.text = ""
+	_portrait.show_npc(who)
+	_panel.offset_top = top_offset
+	_panel.modulate.a = 0.0
 	visible = true
+	if _fade != null:
+		_fade.kill()
+	_fade = create_tween()
+	_fade.tween_property(_panel, "modulate:a", 1.0, 0.18)
 	_show("start")
 
 
@@ -70,6 +111,7 @@ func close() -> void:
 		return
 	visible = false
 	npc = null
+	_portrait.clear()
 	closed.emit()
 
 
@@ -141,13 +183,15 @@ func _show(id: String) -> void:
 		b.text = "%d.  %s" % [i + 1, _choices[i]["text"]]
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.flat = true
-		b.add_theme_font_size_override("font_size", 18)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.custom_minimum_size.x = CARD_WIDTH - 28
+		b.add_theme_font_size_override("font_size", 16)
 		b.add_theme_color_override("font_color", Color("f3e9dc"))
 		b.add_theme_color_override("font_hover_color", Color("ffb35c"))
 		b.pressed.connect(choose.bind(i))
 		_list.add_child(b)
-	# Grow upwards from the bottom of the screen to fit the content.
-	_panel.offset_top = _panel.offset_bottom - 10.0
+	# Shrink back to fit the new content.
+	_panel.reset_size.call_deferred()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -163,10 +207,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
-func _label(font_size: int, col: Color) -> Label:
+func _label(font_size: int, col: Color, width: float) -> Label:
 	var l := Label.new()
 	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", col)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(760, 0)
+	l.custom_minimum_size = Vector2(width, 0)
 	return l

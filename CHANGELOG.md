@@ -1,5 +1,11 @@
 # VERTEX: changelog
 
+## 17 Dec 2026: less screen clutter (NPC talk card, name tags, tips)
+- Orange: the talk window left the middle of the screen. `DialogueBox` is now a card on the right edge (under the climb watch in the canyon) with a live portrait of the speaker (`PortraitView`: a second copy of the NPC in its own tiny 3D world, rendered only while talking), their name, role and lines.
+- NPCs show only their **name** above their head (out to `tag_range`); the role line ("Route board: quests") fades in when you are within `role_range` (6 m) of them.
+- The controls list in the bottom-left is gone from the world, Base Camp and the tent (the tutorial card and Settings > Controls keep it). Instead `TipToast` fades short tips in and out bottom-left: walking up to an NPC (once each) and walking at a climbable wall (every 2 min at most). They follow the "Game tips" setting.
+- Tests: `tests/base_camp_test.gd` (portrait, card on the right, role line distance, NPC tip, no controls list).
+
 ## 17 Dec 2026: tuning panel and cheats work everywhere
 - Orange: F1 panel, God mode, Fly and Noclip in Base Camp, the tent and the tutorial too, not only the open world. `DebugPanel.attach(scene, climber)` is called by `Expedition.attach` (open world, tutorial) and by Base Camp and the tent. Cheat switches carry over between scenes. A small "FLYING" line shows while you fly. The panel frees the mouse itself and gives it back when it closes.
 - **No cheats in release builds:** `DebugPanel.cheats_allowed()` is true in the editor and debug builds, or when the export has the custom feature `cheats`. The Windows preset now has `custom_features="cheats"` (Orange's playtest exes). For a Steam build, empty that field in `export_presets.cfg`: the panel, F1 and fly vanish and `Player` forces god mode, infinite grip, fly and noclip off. Test: `tests/fly_panel_test.gd`.
