@@ -84,6 +84,7 @@ func _run() -> void:
 			on += int((b as CheckBox).button_pressed)
 	_check(god and on == 2, "god mode box and the Debug row stay in step (%d on)" % on)
 	panel._apply("god_mode", false)
+	panel._apply("fly_enabled", false)
 	panel._apply("max_grip", 50.0)
 	_check(panel._changed_count() == 1, "one changed setting is counted (%d)" % panel._changed_count())
 

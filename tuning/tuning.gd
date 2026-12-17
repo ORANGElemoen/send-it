@@ -463,7 +463,7 @@ extends Resource
 @export var god_mode: bool = false
 ## Double-tap Space to fly like creative mode in Minecraft: hold Space to rise,
 ## Ctrl to sink, Shift to go faster. Double-tap Space again to land.
-@export var fly_enabled: bool = true
+@export var fly_enabled: bool = false
 ## While flying, pass through rock, trees and walls. Off: you bump into things.
 @export var noclip: bool = false
 ## Flying speed in m/s (before Shift).
