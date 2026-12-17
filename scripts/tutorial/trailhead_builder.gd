@@ -196,7 +196,12 @@ func _notice_board(at: Vector3) -> void:
 func _weapons_range() -> void:
 	# Your end: rack with spare axes, table with rocks and the flare box.
 	_asset(PROPS + "WeaponStand.gltf", Vector3(-5.0, 0, RANGE_Z + 1.0), PI * 0.5, Vector3.ONE, "box")
-	_asset(PROPS + "Pickaxe_Bronze.gltf", Vector3(-5.0, 0.55, RANGE_Z + 1.6), PI * 0.5, Vector3.ONE * 0.9).rotation.z = 0.25
+	# The same ice axe model as the one in your hand, not the pack's bronze pickaxe.
+	var spare_axe := LootModel.build(&"climbing_axe")
+	spare_axe.position = Vector3(-5.0, 0.9, RANGE_Z + 1.6)
+	spare_axe.rotation = Vector3(PI * 0.5, 0.4, 0.0)
+	spare_axe.scale = Vector3.ONE * 1.8
+	add_child(spare_axe)
 	_asset(PROPS + "Table_Large.gltf", Vector3(5.0, 0, RANGE_Z + 1.0), PI * 0.5, Vector3.ONE * 0.8, "box")
 	_asset(DUNGEON + "box_small_decorated.glb", Vector3(5.0, 0.66, RANGE_Z + 2.0), 0.2, Vector3.ONE * 0.4)
 	# A line of stones on the floor: stand here.

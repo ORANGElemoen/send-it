@@ -22,6 +22,7 @@ var screen: InventoryScreen
 var target: Node
 
 var _label: Label
+var _pill: PanelContainer
 var _hold: UseHold
 var _scan := 0.0
 var _pressing := false
@@ -39,21 +40,31 @@ static func attach(scene: Node, who: Node3D, inv_screen: InventoryScreen) -> Int
 
 func _ready() -> void:
 	layer = 6
+	# The prompt sits in a small dark pill so it reads against any rock or sky.
+	var row := CenterContainer.new()
+	row.anchor_left = 0.0
+	row.anchor_right = 1.0
+	row.anchor_top = 0.72
+	row.anchor_bottom = 0.72
+	row.grow_vertical = Control.GROW_DIRECTION_BOTH
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(row)
+	_pill = PanelContainer.new()
+	var box := UiStyle.panel(Color(UiStyle.INK, 0.82), 18)
+	box.content_margin_left = 20
+	box.content_margin_right = 20
+	box.content_margin_top = 6
+	box.content_margin_bottom = 8
+	_pill.add_theme_stylebox_override("panel", box)
+	_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pill.visible = false
+	row.add_child(_pill)
 	_label = Label.new()
 	_label.add_theme_font_size_override("font_size", 20)
 	_label.add_theme_color_override("font_color", UiStyle.CREAM)
-	_label.add_theme_color_override("font_outline_color", UiStyle.INK)
-	_label.add_theme_constant_override("outline_size", 8)
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE)
-	_label.anchor_left = 0.0
-	_label.anchor_right = 1.0
-	_label.offset_left = 0
-	_label.offset_right = 0
-	_label.anchor_top = 0.72
-	_label.anchor_bottom = 0.72
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_label)
+	_pill.add_child(_label)
 	_hold = UseHold.new()
 	add_child(_hold)
 
@@ -74,6 +85,7 @@ func _process(delta: float) -> void:
 		_scan = 0.1
 		target = _nearest()
 		_label.text = _prompt_text() if target != null else ""
+		_pill.visible = _label.text != ""
 
 
 ## E went down. Returns true if it was meant for something in the world.

@@ -81,13 +81,23 @@ Press F1 in game for live sliders on every feel number. "Save to tuning.tres" wr
 back to `tuning/tuning.tres` when you run from the editor. "Infinite grip" is handy for
 testing routes (those runs don't count as a best time).
 
-## Credits
-Character and animations: Universal Animation Library by Quaternius (CC0). See `CREDITS.md`.
+## Credits and licences
+All third-party art, models and sounds are CC0, MIT-style or royalty-free, with sources listed in
+[`CREDITS.md`](CREDITS.md). The generated audio library (ElevenLabs sounds, Suno music) has
+its terms noted there too; check them before any commercial release.
 
 ## Tests
+Each suite in `tests/` is a headless script that prints `... PASSED` when it succeeds.
 ```
-godot --headless --path . --script res://tests/smoke_test.gd
-godot --headless --path . --script res://tests/combat_test.gd
-godot --headless --path . --script res://tests/base_camp_test.gd
-godot --headless --path . --script res://tests/systems_test.gd
+godot --headless --import --path .                          # first run, and after adding files
+tools/run_tests.sh                                          # every suite, with a pass/fail list
+tools/run_tests.sh godot combat                             # only suites whose name contains "combat"
+godot --headless --path . --script res://tests/smoke_test.gd   # a single suite
 ```
+The full run takes several minutes; `smoke_test.gd` alone is about three.
+
+## More docs
+[`docs/gdd.md`](docs/gdd.md) design, [`ROADMAP.md`](ROADMAP.md) plan,
+[`DEVELOPMENT_STATUS.md`](DEVELOPMENT_STATUS.md) what works,
+[`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) bugs, [`CHANGELOG.md`](CHANGELOG.md) history,
+[`CLAUDE.md`](CLAUDE.md) notes for the AI builder.

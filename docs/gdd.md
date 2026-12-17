@@ -356,3 +356,6 @@ F4 cycles them in game; the choice saves to `user://look.cfg`. `tools/look_shots
 
 ## Economy pass [17 Dec]
 A simulation of 2000 containers per kind and tier showed average contents worth 180 to 540 Bolts at list value, so four crates funded the whole shop. Retuned (guesses for Orange to judge): loose Bolts in chests and backpacks times `loot_bolts_scale` (0.4), and the stash and Juniper pay `sell_ratio` (0.4) of an item's value (`ItemDB.sell_value`). Shop prices and quest rewards are unchanged. Aim: the tent after one to two good runs, the big pack after about five.
+
+## Run summary [Built 17 Dec]
+Extracting (and going down) now shows a stats block (`RunSummary`, `scripts/ui/run_summary.gd`): time out, climb time and best, highest point, routes sent, time in the storm, loot kept and Bolts banked (or, after a death, what the bag holds and what took you down). The numbers come from `main.gd run_stats()`. The win panel stays up 30 s. Also fixed: the run log's seconds column was measured from game launch, not from deploy. Test: `tests/run_summary_test.gd`.

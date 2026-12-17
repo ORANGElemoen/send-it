@@ -1,13 +1,13 @@
 class_name MenuStyle
 extends RefCounted
-## Shared look for menus (pause menu, settings): dark navy panels with the
-## orange accent the inventory and dialogue boxes already use.
+## Shared look for menus (pause menu, settings): plum panels (art style guide palette)
+## with the orange accent the inventory and dialogue boxes already use.
 
-const PANEL := Color(0.1, 0.11, 0.19, 0.96)
+const PANEL := Color(0.12, 0.06, 0.2, 0.96)
 const ACCENT := Color("f08a3c")
-const ACCENT_SOFT := Color("ffb35c")
-const TEXT := Color("fff3e0")
-const MUTED := Color(1.0, 0.95, 0.88, 0.6)
+const ACCENT_SOFT := Color("ffc47a")
+const TEXT := Color("fff0d2")
+const MUTED := Color(1.0, 0.9, 0.78, 0.62)
 const DANGER := Color("ff6b3d")
 
 static var _theme: Theme

@@ -38,7 +38,7 @@ func _ready() -> void:
 	offset_bottom = -22
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.1, 0.085, 0.15, 0.82)
+	style.bg_color = Color(0.12, 0.06, 0.2, 0.82)
 	style.border_color = Color("f08a3c")
 	style.border_width_left = 3
 	style.set_corner_radius_all(10)

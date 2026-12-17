@@ -41,7 +41,7 @@ void fragment() {
 	// Signature look: calm the busy rock texture toward its average colour, so faces read as
 	// clean planes and the stepped light does the shaping.
 	vec3 avg = textureLod(albedo_tex, px.xz, 9.0).rgb;
-	col = mix(col, avg + (col - avg) * 0.45, look_toon);
+	col = mix(col, avg + (col - avg) * 0.35, look_toon);
 	vec3 a = col * tint.rgb;
 	if (use_vertex_color) {
 		a *= vcol;
@@ -49,6 +49,7 @@ void fragment() {
 
 	float strata = vtx_strata(wp) * strata_strength * look_toon * (1.0 - abs(tn.y));
 	a *= mix(vec3(1.0), vec3(0.84, 0.68, 0.66), strata);
+	a *= vtx_rock_tone(wp, 1.0 - abs(tn.y), look_toon);
 	ALBEDO = a;
 	ROUGHNESS = 1.0;
 
@@ -61,7 +62,7 @@ void fragment() {
 		wn = normalize((MODEL_MATRIX * vec4(tn, 0.0)).xyz);
 	}
 	vec3 bump = w.x * vec3(0.0, n1.y, n1.x) + w.y * vec3(n2.x, 0.0, n2.y) + w.z * vec3(n3.x, n3.y, 0.0);
-	wn = normalize((FRONT_FACING ? wn : -wn) + bump * normal_scale * 0.6);
+	wn = normalize((FRONT_FACING ? wn : -wn) + bump * normal_scale * 0.6 * (1.0 - 0.55 * look_toon));
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 
 	EMISSION = vtx_rim(NORMAL, VIEW, rim_color, rim_strength * 0.3);

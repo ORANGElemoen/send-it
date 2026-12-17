@@ -155,6 +155,36 @@ func _run() -> void:
 
 	screen.close()
 	_check(not screen.is_open and not _any_open(), "closing the screen frees the mouse")
+
+	# Everyone out here talks through the same portrait card as Base Camp.
+	var desk: TraderDesk = scene.get_node("TraderDesk")
+	var player: Player = desk.player
+	var card: DialogueBox = desk.box
+	for who in people:
+		var wt := who as WorldTrader
+		desk.talk_to(wt)
+		_check(card.is_open() and card._portrait.has_picture() and not player.input_enabled, "%s opens the portrait card" % wt.display_name())
+		_check(card.current_text() != "" and card.current_text() != "...", "%s has something to say" % wt.display_name())
+		if wt.is_trader():
+			_check(card.choice_texts()[0] == "What are you buying?", "%s offers their buying screen" % wt.display_name())
+			card.choose(0)
+			_check(not card.is_open() and desk.screen.is_open and desk.screen.trader == wt, "%s: the choice opens the sell screen" % wt.display_name())
+			desk.screen.close()
+		else:
+			_check(card.choice_texts()[0] == "Got any tips?", "%s offers tips" % wt.display_name())
+			card.choose(0)
+			var seen := {card.current_text(): true}
+			for i in 12:
+				card.choose(0)  # Another tip?
+				seen[card.current_text()] = true
+			_check(seen.size() >= 4, "%s gives random tips (%d different)" % [wt.display_name(), seen.size()])
+			card.close()
+		_check(player.input_enabled and not card.is_open() and not desk.screen.is_open, "%s: control comes back" % wt.display_name())
+	var bram := _trader(traders, "bram")
+	desk.talk_to(bram)
+	card.choose(1)  # Any advice?
+	_check(card.current_text() != "", "Bram has advice too")
+	card.close()
 	if _failures.is_empty():
 		print("TRADER TEST PASSED")
 		quit(0)

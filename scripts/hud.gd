@@ -11,6 +11,7 @@ var _stats: Label
 var _message: Label
 var _win_panel: PanelContainer
 var _win_label: Label
+var _win_stats: GridContainer
 var _prompt: Label
 ## A hint from the world ("E  Trade with ..."), shown when there is no grip warning.
 var world_prompt := ""
@@ -46,7 +47,7 @@ func _ready() -> void:
 
 	# Messages: a pill under the top edge.
 	_msg_box = PanelContainer.new()
-	var pill := UiStyle.panel(Color(0.1, 0.085, 0.15, 0.78), 22)
+	var pill := UiStyle.panel(Color(0.12, 0.06, 0.2, 0.78), 22)
 	pill.content_margin_left = 22
 	pill.content_margin_right = 22
 	pill.content_margin_top = 6
@@ -82,7 +83,7 @@ func _ready() -> void:
 	add_child(_dot)
 
 	_win_panel = PanelContainer.new()
-	_win_panel.add_theme_stylebox_override("panel", UiStyle.panel(Color(0.08, 0.07, 0.13, 0.94), 18, Color(UiStyle.STAMINA, 0.6)))
+	_win_panel.add_theme_stylebox_override("panel", UiStyle.panel(Color(0.1, 0.05, 0.17, 0.94), 18, Color(UiStyle.STAMINA, 0.6)))
 	_win_panel.custom_minimum_size = Vector2(440, 0)
 	_win_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	_win_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -124,13 +125,22 @@ func flash(text: String, color: Color = Color.WHITE) -> void:
 	_msg_tween.tween_property(_msg_box, "modulate:a", 0.0, 0.6)
 
 
-func show_win(time_s: float, best_s: float, new_best: bool, weight: float, value: int) -> void:
+func show_win(time_s: float, best_s: float, new_best: bool, weight: float, value: int, stats: Dictionary = {}) -> void:
 	_win_title.text = "EXTRACTED!"
-	_win_label.text = "Time  %s%s\nBest  %s\nLoot  %s   %.1f kg\n\nB  back to Base Camp\n/  new run, or just keep exploring" % [
-		_fmt_time(time_s), "   NEW BEST" if new_best else "", "--" if best_s <= 0.0 else _fmt_time(best_s),
-		get_node(^"/root/Wallet").call(&"format", value), weight]
+	if _win_stats != null:
+		_win_stats.queue_free()
+		_win_stats = null
+	if stats.is_empty():
+		_win_label.text = "Time  %s%s\nBest  %s\nLoot  %s   %.1f kg\n\nB  back to Base Camp\n/  new run, or just keep exploring" % [
+			_fmt_time(time_s), "   NEW BEST" if new_best else "", "--" if best_s <= 0.0 else _fmt_time(best_s),
+			get_node(^"/root/Wallet").call(&"format", value), weight]
+	else:
+		_win_stats = RunSummary.grid(stats)
+		_win_label.get_parent().add_child(_win_stats)
+		_win_label.get_parent().move_child(_win_stats, _win_label.get_index())
+		_win_label.text = "B  back to Base Camp\n/  new run, or just keep exploring"
 	_win_panel.visible = true
-	get_tree().create_timer(10.0).timeout.connect(_win_panel.hide)
+	get_tree().create_timer(30.0 if not stats.is_empty() else 10.0).timeout.connect(_win_panel.hide)
 
 
 static func _fmt_time(t: float) -> String:
@@ -175,7 +185,7 @@ class GripMeter extends Control:
 		var spare := climber.reserve_bars()
 		var rings := ceili(spare - 0.001)
 		var pad := 7.0 + rings * 6.0
-		draw_circle(centre, rad + pad, Color(0.1, 0.085, 0.15, 0.55))
+		draw_circle(centre, rad + pad, Color(0.12, 0.06, 0.2, 0.55))
 		draw_arc(centre, rad, 0, TAU, 64, Color(1, 1, 1, 0.12), 5.0, true)
 		if ratio > 0.0:
 			draw_arc(centre, rad, -PI * 0.5, -PI * 0.5 + TAU * ratio, 64, col, 5.0, true)

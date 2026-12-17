@@ -8,21 +8,21 @@ extends RefCounted
 const ICON_DIR := "res://assets/ui/icons/"
 const ITEM_ICON_DIR := "res://assets/ui/item_icons/"
 
-const INK := Color("1a1626")             # panel fill
-const INK_SOFT := Color(0.1, 0.085, 0.15, 0.62)
-const LINE := Color(1, 0.95, 0.88, 0.14) # thin panel border
-const CREAM := Color("fff3e0")
-const MUTED := Color(1, 0.95, 0.88, 0.55)
+const INK := Color("1f0f33")             # panel fill: plum, from the art style guide
+const INK_SOFT := Color(0.12, 0.06, 0.2, 0.7)
+const LINE := Color(1, 0.77, 0.48, 0.28) # thin panel border: apricot hairline
+const CREAM := Color("fff0d2")
+const MUTED := Color(1, 0.9, 0.78, 0.6)
 const ORANGE := Color("ff6b3d")
 const HEALTH := Color("ff5a4a")
 const HEALTH_DARK := Color("7a2320")
-const STAMINA := Color("f2c14e")
+const STAMINA := Color("ffc93c")
 const STAMINA_DARK := Color("6e5418")
-const GRIP := Color("4fd1a5")
-const TEAL := Color("2ec4b6")
+const GRIP := Color("45c4a0")
+const TEAL := Color("2fa7a0")
 
 ## Background tint of an inventory slot per ItemDB.Kind.
-const KIND_COLS: Array[Color] = [Color("8a5a2b"), Color("2f5d7a"), Color("2f6e55"), Color("6a3a72")]
+const KIND_COLS: Array[Color] = [Color("8a4f2b"), Color("2a5f66"), Color("4a6a32"), Color("7a2f55")]
 
 static var _icons: Dictionary[String, Texture2D] = {}
 

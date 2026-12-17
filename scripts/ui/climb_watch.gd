@@ -136,7 +136,7 @@ func _draw_clock(at: Vector2) -> void:
 			draw_line(c + Vector2.from_angle(a) * 8.5, c + Vector2.from_angle(a) * 11.0, UiStyle.STAMINA, 1.6, true)
 	else:
 		draw_circle(c, 8.0, Color("cfd8ff"))
-		draw_circle(c + Vector2(4, -3), 7.0, Color(0.1, 0.085, 0.15, 1.0))
+		draw_circle(c + Vector2(4, -3), 7.0, Color(0.12, 0.06, 0.2, 1.0))
 	UiStyle.text(self, at + Vector2(30, 17), ClimbWatch.clock_text(clock_hours), 14)
 
 
