@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/map/route_wall.gd" id="8_route"]
 [ext_resource type="PackedScene" path="res://scenes/map/stage_proving_wall.tscn" id="9_proving"]
 [ext_resource type="Script" path="res://scripts/map/cliff_cave.gd" id="10_cliff"]
+[ext_resource type="Script" path="res://scripts/map/crag.gd" id="11_crag"]
 
 [node name="MapStages" type="Node3D"]
 script = ExtResource("1_stages")
@@ -174,3 +175,73 @@ height = 26.0
 shelf_depth = 10.0
 loot_tier = 3
 pitch_plan = PackedStringArray("plain:8", "slab:6", "plain:3", "roof:3", "plain:6")
+
+[node name="OldSentinel" type="Node3D" parent="."]
+transform = Transform3D(-0.5914, 0, -0.8064, 0, 1, 0, 0.8064, 0, -0.5914, -300.00, 0.70, -130.00)
+script = ExtResource("11_crag")
+stage_name = "Old Sentinel"
+radius = 9.0
+seed_value = 41
+crag_name = "Old Sentinel"
+grade = 1
+height = 14.0
+loot_tier = 1
+
+[node name="TwinFins" type="Node3D" parent="."]
+transform = Transform3D(-0.5547, 0, 0.8321, 0, 1, 0, -0.8321, 0, -0.5547, 300.00, 1.90, -150.00)
+script = ExtResource("11_crag")
+stage_name = "Twin Fins"
+radius = 9.0
+seed_value = 42
+crag_name = "Twin Fins"
+grade = 2
+height = 21.0
+loot_tier = 2
+pitch_plan = PackedStringArray("plain:8", "slab:6", "plain:7")
+
+[node name="WeatheredTooth" type="Node3D" parent="."]
+transform = Transform3D(0.4990, 0, -0.8666, 0, 1, 0, 0.8666, 0, 0.4990, -330.00, 4.00, -540.00)
+script = ExtResource("11_crag")
+stage_name = "Weathered Tooth"
+radius = 9.0
+seed_value = 43
+crag_name = "Weathered Tooth"
+grade = 2
+height = 22.0
+loot_tier = 2
+pitch_plan = PackedStringArray("plain:8", "dyno:6", "plain:8")
+
+[node name="HawkStack" type="Node3D" parent="."]
+transform = Transform3D(0.6715, 0, 0.7410, 0, 1, 0, -0.7410, 0, 0.6715, 320.00, 3.10, -640.00)
+script = ExtResource("11_crag")
+stage_name = "Hawk Stack"
+radius = 9.0
+seed_value = 44
+crag_name = "Hawk Stack"
+grade = 3
+height = 26.0
+loot_tier = 3
+pitch_plan = PackedStringArray("plain:6", "dyno:6", "plain:3", "roof:3", "plain:8")
+
+[node name="ChalkNeedle" type="Node3D" parent="."]
+transform = Transform3D(0.9222, 0, -0.3867, 0, 1, 0, 0.3867, 0, 0.9222, -130.00, 0.50, -660.00)
+script = ExtResource("11_crag")
+stage_name = "Chalk Needle"
+radius = 9.0
+seed_value = 45
+crag_name = "Chalk Needle"
+grade = 1
+height = 16.0
+loot_tier = 1
+
+[node name="BrokenAnvil" type="Node3D" parent="."]
+transform = Transform3D(-0.8204, 0, 0.5718, 0, 1, 0, -0.5718, 0, -0.8204, 230.00, 1.10, -20.00)
+script = ExtResource("11_crag")
+stage_name = "Broken Anvil"
+radius = 9.0
+seed_value = 46
+crag_name = "Broken Anvil"
+grade = 2
+height = 22.0
+loot_tier = 2
+pitch_plan = PackedStringArray("plain:8", "dyno:6", "plain:8")

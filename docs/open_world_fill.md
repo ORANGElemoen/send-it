@@ -30,3 +30,10 @@ Hollow Ledge (W, cave, g2, dyno), Eagle Perch (E, perch, g1), Wind Gallery (N, c
 Sunstone Hollow (N, cave, g2, slab), Lizard Ledge (S, perch, g1), Kestrel Nest (S, cave, g3, slab+roof).
 Tests: `tests/cliff_test.gd` (loot, solid shelf, closed chamber, chests) and
 `tests/pitches_test.gd -- "<route name>"` (a bot tops each route). Screenshots: `tools/cliff_shots.gd`.
+
+## Crag (`scripts/map/crag.gd`)
+A free-standing closed rock block (11 x 11 m) with a route up the front (`ClimbFace` with `build_rock`) to
+a flat summit: flag, two loot spots and a climb-only chest marker. Stepped blocks and boulders at the foot.
+Exports: `crag_name`, `grade`, `height`, `pitch_plan`, `loot_tier`. Placed on flat valley ground (check
+with `tools/crag_probe.gd`), turned to face the mountain. Sites: Old Sentinel, Twin Fins, Weathered Tooth,
+Hawk Stack, Chalk Needle, Broken Anvil. Test: `tests/crag_test.gd` (route, loot, solid summit, rock on every side).
