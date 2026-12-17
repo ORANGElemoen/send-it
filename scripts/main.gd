@@ -81,6 +81,7 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	hud.flash("Climb, loot, then top out the Extraction Tower", Color("fff3e0"))
+	Storm.attach(self, player, climber, hud)
 	_wired = true
 
 
@@ -231,6 +232,9 @@ func _on_extracted() -> void:
 		return
 	finished = true
 	running = false
+	var storm := get_tree().get_first_node_in_group(&"storm")
+	if storm != null:
+		storm.call(&"stop")
 	_settle_race()
 	# Pack to the stash, found Bolts to the wallet, then the quests.
 	var haul := Inventory.end_expedition()

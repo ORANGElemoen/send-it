@@ -183,7 +183,7 @@ func _update_throw(delta: float) -> void:
 	_throw_timer -= delta
 	if _throw_timer <= 0.0 and can_see_target():
 		_warn_timer = combat.tuning.rival_warn_sec
-		_throw_timer = combat.tuning.rival_throw_cooldown
+		_throw_timer = combat.tuning.rival_throw_cooldown / _storm_boost()
 		warned.emit()
 
 
@@ -274,3 +274,9 @@ func _pack_items() -> Array:
 	for i in rng.randi_range(2, 3):
 		items.append(extras[i])
 	return items
+
+
+## Rivals throw faster while you are in the storm.
+func _storm_boost() -> float:
+	var storm := get_tree().get_first_node_in_group(&"storm")
+	return float(storm.call(&"throw_boost")) if storm != null else 1.0
