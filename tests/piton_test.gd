@@ -68,6 +68,18 @@ func _run() -> void:
 	await _frames(100)
 	_check(c.place_piton() and c.pitons.size() == 1, "and you can set it again")
 
+	# Slip right where you hammered it in (the piton is at your hands, above your chest):
+	# it still catches you.
+	caught.clear()
+	c.tuning.infinite_grip = false
+	c.grip = -5.0  # (hanging by a piton rests you a little each tick, so go well under zero)
+	for i in 30:
+		await physics_frame
+		if not caught.is_empty():
+			break
+	_check(not caught.is_empty() and c.active, "slipping right at the piton you just placed is caught")
+	c.grip = 100.0
+
 	# Climb higher, then run out of grip: the piton catches you.
 	player.debug_move = Vector2(0, -1)
 	c.tuning.infinite_grip = true

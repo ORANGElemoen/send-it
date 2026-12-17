@@ -28,6 +28,9 @@ func _run() -> void:
 	_c = main.get_node("Climber")
 	_combat = world.combat
 	_combat.tuning.rival_wake_range = 0.0
+	# The soft storm starts after 10 minutes of run time and drains grip faster; this test is
+	# long enough to reach it, so switch it off (tests/storm_test.gd covers it).
+	_combat.tuning.storm_start_sec = 100000.0
 	await _check_loose_hold(main)
 	# Optional: `-- Last` climbs only walls whose name contains "Last".
 	var only := "" if OS.get_cmdline_user_args().is_empty() else OS.get_cmdline_user_args()[0]

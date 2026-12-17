@@ -10,6 +10,8 @@ const BASE_CAMP_SCENE := "res://scenes/base_camp.tscn"
 ## for Base Camp's quests.
 const START_WALL_DIFFICULTY := 3
 const FACE_DIFFICULTY := {1: 1, 2: 4, 3: 6}
+## The Extraction Tower is the hardest route in the canyon: a double black, V7.
+const EXTRACTION_DIFFICULTY := 7
 
 ## Height of the top of the start wall (metres).
 @export var summit_height := 14.0
@@ -226,7 +228,7 @@ func _check_top() -> void:
 			if face.is_extraction:
 				# Key 6 drops you up there to look around; that doesn't count.
 				if (get_node("MapStages") as MapStages).is_extraction_top(pos):
-					_on_sent(face.route_name, FACE_DIFFICULTY[face.grade])
+					_on_sent(face.route_name, EXTRACTION_DIFFICULTY)
 					_on_extracted()
 			else:
 				_on_sent(face.route_name, FACE_DIFFICULTY[face.grade])

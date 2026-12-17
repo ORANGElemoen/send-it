@@ -66,8 +66,8 @@ Gameplay reports what happens: `report_send(route, area, difficulty)`,
 | Black Diamond | Old Mags | Send a V5+ route | 400 Bolts | First Send |
 | The V7 Project | Old Mags | Send a V7 | 800 Bolts, 5 chalk | Black Diamond |
 
-Canyon grades for quests: Practice Slab V1, Start Wall V3, Red Spire V4, Extraction Tower V6
-(black diamond). Nothing is V7 yet.
+Canyon grades for quests: Practice Slab V1, Start Wall V3, Red Spire V4, hard walls V6, Extraction Tower V7
+(double black): topping it out is the V7 Project.
 
 ## Money and items (`economy_link.gd`)
 Base Camp never stores money itself. `EconomyLink` calls the economy system's `Inventory`
@@ -78,7 +78,7 @@ Juniper only sells what the learning bench has unlocked (`Learning.is_unlocked`)
 
 ## A run
 The van starts a run (`main.gd` calls `Expedition.attach`). Only topping out the Extraction Tower
-extracts: pack to the stash, found Bolts to the wallet, quests updated. Then B rides back, or keep
+extracts: pack, pouch and belt stay with you, found Bolts to the wallet, quests updated. Then B rides back, or keep
 exploring. Going down, pressing R, or riding back (B twice)
 before extracting loses the pack, never the pouch.
 

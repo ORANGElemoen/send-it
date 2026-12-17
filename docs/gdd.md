@@ -147,7 +147,7 @@ buy, barter and gamble, then ride a van out to the open world. Separate scene fr
   camp (before extracting, the run's loot is lost).
 - [Suggestion] Grades: V-grades for every route plus a trail-style mark (green circle V0-2,
   blue square V3-4, black diamond V5-6, double black V7+). Start Wall V3, map routes easy V1,
-  medium V4, hard V6.
+  medium V4, hard V6, the Extraction Tower V7 (the V7 Project quest).
 
 ## 6d. Getting Started (tutorial) [Built, see `docs/tutorial.md`]
 Orange (15 Dec 2026): new players start in a separate tutorial area that explains the controls
