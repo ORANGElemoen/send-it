@@ -487,6 +487,9 @@ extends Resource
 @export_range(8, 30, 1) var roof_angle_deg: float = 25.0
 ## How far a slab pitch leans back, in degrees (walking starts at 45 degrees of slope, so keep this under 40).
 @export_range(8, 40, 1) var slab_angle_deg: float = 24.0
+## Natural rock walls: how wide the top of the rock is compared with its foot (1 = straight sides).
+@export_range(0.5, 1.0, 0.02) var rock_taper: float = 0.72
+
 ## Dyno pitches: how far the catch hold is from your shoulder when you stand at the foot of the
 ## smooth band (metres), by grade. A leap works from 0.9 to 2.0, so the harder grades are
 ## close to the limit.
