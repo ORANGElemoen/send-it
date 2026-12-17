@@ -212,11 +212,11 @@ class HudView extends Control:
 	# Top-left: money and pack.
 	func _draw_wallet() -> void:
 		var m := VitalsHud.MARGIN
-		var money = str(Autoloads.wallet().get_money())
-		var kg = Autoloads.inventory().carried_weight()
-		var used = Autoloads.inventory().used_slots(InvIds.PACK)
-		var cap = Autoloads.inventory().capacity(InvIds.PACK)
-		var heavy = Autoloads.vitals().is_heavy()
+		var money: String = str(Autoloads.wallet().get_money())
+		var kg: float = Autoloads.inventory().carried_weight()
+		var used: int = Autoloads.inventory().used_slots(InvIds.PACK)
+		var cap: int = Autoloads.inventory().capacity(InvIds.PACK)
+		var heavy: bool = Autoloads.vitals().is_heavy()
 		var w1 := 46.0 + UiStyle.text_width(money, 20) + 18.0
 		var r := Rect2(m, m, w1 + 178.0, 54)
 		draw_style_box(UiStyle.panel(), r)

@@ -62,8 +62,14 @@ func _run() -> void:
 	for path in files:
 		if not only.is_empty() and not path.contains(only[0]):
 			continue
+		var is_class := FileAccess.get_file_as_string(path).contains("\nclass_name ") or FileAccess.get_file_as_string(path).begins_with("class_name ")
 		var f := FileAccess.open(probe, FileAccess.WRITE)
-		f.store_string("extends SceneTree\nconst T := preload(\"%s\")\nfunc _initialize() -> void:\n\tprint(\"COMPILED_OK\")\n\tquit()\n" % path)
+		# Class scripts are preloaded, which reproduces the early compile a test sees; plain
+		# scripts (scene scripts, the autoloads themselves) are only ever loaded once the
+		# autoloads exist, so they are just reloaded. The reload forces a full compile (a
+		# preload alone can pass with errors inside).
+		var pre := "const T := preload(\"%s\")\n" % path if is_class else ""
+		f.store_string("extends SceneTree\n%sfunc _initialize() -> void:\n\tvar s := ResourceLoader.load(\"%s\", \"\", ResourceLoader.CACHE_MODE_REPLACE) as GDScript\n\tif s != null and s.can_instantiate():\n\t\tprint(\"COMPILED_OK\")\n\tquit()\n" % [pre, path])
 		f.close()
 		var out: Array = []
 		OS.execute(OS.get_executable_path(), ["--headless", "--path", project, "--script", probe], out, true)
