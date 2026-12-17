@@ -446,7 +446,20 @@ func _connect_services() -> void:
 		elif id == &"water":
 			_play_stream(_gulp(), -6.0)
 		elif id == &"energy_bar":
-			_play_stream(CombatSfx.stream(&"crunch"), -12.0, 1.5))
+			_play_stream(CombatSfx.stream(&"crunch"), -12.0, 1.5)
+		elif id == &"liquid_chalk":
+			play_sfx(&"climbing_chalk_apply", 0.0, 0.3, 0.02)
+			get_tree().create_timer(0.35).timeout.connect(_play_stream.bind(_gulp(), -14.0, 1.6))
+		elif id == &"chalk_bucket":
+			# A big scoop: two handfuls.
+			play_sfx(&"climbing_chalk_apply", 2.0, 0.3)
+			get_tree().create_timer(0.3).timeout.connect(play_sfx.bind(&"climbing_chalk_apply", 0.0, 0.0, 0.1))
+		elif id == &"trail_mix":
+			_play_stream(CombatSfx.stream(&"crunch"), -13.0, 1.9)
+			get_tree().create_timer(0.18).timeout.connect(_play_stream.bind(CombatSfx.stream(&"crunch"), -14.0, 1.6))
+		elif id == &"summit_ration":
+			_play_stream(CombatSfx.stream(&"crunch"), -10.0, 1.1)
+			get_tree().create_timer(0.3).timeout.connect(_play_stream.bind(_gulp(), -8.0, 0.9)))
 	inventory.use_feedback.connect(func(_text: String, ok: bool) -> void:
 		if not ok:
 			play_sfx(&"ui_deny", -8.0, 0.3))
