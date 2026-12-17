@@ -176,7 +176,7 @@ func _place_undergrowth(y: bool = false) -> void:
 				var r := _rng.randf_range(1.5, 5.0)
 				var x := t.x + sin(a) * r
 				var z := t.z + cos(a) * r
-				if not _free(x, z, 1.0) or not _flat_enough(x, z, 0.75) or not _level_round(x, z, 2.5, 1.0):
+				if not _free(x, z, 1.0) or not _flat_enough(x, z, 0.9) or not _level_round(x, z, 2.5, 1.0):
 					continue
 				var model := UNDERGROWTH[_rng.randi() % UNDERGROWTH.size()]
 				var s := _rng.randf_range(0.7, 1.3)
