@@ -37,7 +37,7 @@ func _build_stage() -> void:
 	for i in tents.size():
 		var p: Vector3 = tents[i]
 		var yaw := atan2(p.x, p.z)  # the model's door is on its -Z side
-		if MapKit.camp_prop(self, "tent", p, yaw, 0.9, true) == null:
+		if MapKit.camp_prop(self, "tent", p, yaw, 0.9, true, MapKit.CANVAS[i % MapKit.CANVAS.size()]) == null:
 			MapKit.tent(self, p, yaw + PI, MapKit.CANVAS[i % MapKit.CANVAS.size()])
 	# Camp dressing: a cauldron over the fire, chairs, sleeping bags and packs left behind.
 	MapKit.camp_prop(self, "Cauldron", Vector3(0, 0, 0), 0.0, 0.5)
