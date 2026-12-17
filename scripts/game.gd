@@ -24,6 +24,7 @@ func _enter_tree() -> void:
 	_keys("debug_panel", [KEY_F1, KEY_QUOTELEFT, KEY_TAB])  # ` works without holding Fn on laptops
 	_keys("free_mouse", [KEY_ESCAPE])
 	_keys("cycle_look", [KEY_F3])  # try the climber outfits
+	_keys("cycle_shader_look", [KEY_F4])  # try the shader looks (Look autoload)
 	# Weapons: left click uses what's in your hand (axe swing, flare shot),
 	# right click aims the flare pistol, F throws a rock, V swings the axe.
 	_keys("attack", [])
