@@ -15,6 +15,9 @@ const ROAD_WIDTH := 5.0
 const ROAD_OUT := 24.0
 const TRUCK := "res://assets/vehicles/kenney_racing/vehicle-truck-yellow.glb"
 const TRUCK_SCALE := 1.9
+## The tunnel is fully lit up to FADE_START metres in and black from DARK_FROM.
+const FADE_START := 3.0
+const DARK_FROM := 14.0
 const ROCK := Color("8a5a44")
 
 @export var driver_name := "Marlo"
@@ -57,18 +60,19 @@ func _build_stage() -> void:
 			Vector3.ONE * rng.randf_range(1.0, 1.9), "hull")
 	_road()
 	_lining()
-	# Lanterns along the roof so it reads as a lit road tunnel, not a cave. Bright and
-	# wide, so it still reads at dusk and night. (Compatibility renderer: at most 8 lights
-	# touch a mesh, so 6 lanterns and one fill light.)
-	for z in [-4.0, -12.0, -20.0]:
+	# Two pairs of lanterns near the mouth light the truck, the driver and the first few
+	# metres. Further in the lining fades to black (see _lining), so it reads as a dark road
+	# tunnel you can't see the end of. (Compatibility renderer: at most 8 lights touch a mesh.)
+	for z in [-3.0, -9.0]:
 		for sx: float in [-1.0, 1.0]:
-			_lamp(Vector3(sx * (w - 0.5), h - 1.2, z), Color("ffd9a0"), 3.2, 13.0)
+			_lamp(Vector3(sx * (w - 0.5), h - 1.2, z), Color("ffd9a0"), 3.0, 10.0)
 	var fill := OmniLight3D.new()
 	fill.light_color = Color("ffcf94")
-	fill.light_energy = 1.6
-	fill.omni_range = 18.0
-	fill.position = Vector3(0, h - 1.5, -1.0)
+	fill.light_energy = 1.4
+	fill.omni_range = 12.0
+	fill.position = Vector3(0, h - 1.5, 1.0)
 	add_child(fill)
+	_veil()
 	# Orange timber frame at the mouth.
 	for sx: float in [-1.0, 1.0]:
 		MapKit.box(self, Vector3(0.5, h + 0.5, 0.5), Vector3(sx * (w + 0.1), (h + 0.5) * 0.5, 2.6), Color("a8714a"), 0.0, true)
@@ -98,8 +102,10 @@ func _lining() -> void:
 	var z1 := -LENGTH + 0.03
 	var steps := 14
 	var verts := PackedVector3Array()
+	var cols := PackedColorArray()
 	for j in steps + 1:
 		var z := lerpf(z0, z1, float(j) / steps)
+		var lit := fade_light(z)
 		for k in n:
 			var p := ring[k]
 			# Gentle lumps, only ever inward, so the lining never pokes through the slabs.
@@ -110,6 +116,7 @@ func _lining() -> void:
 			if p.y <= 0.0:
 				inward = Vector2.ZERO
 			verts.append(Vector3(p.x + inward.x * lump, p.y + inward.y * lump, z))
+			cols.append(Color(lit, lit, lit))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in steps:
@@ -119,6 +126,7 @@ func _lining() -> void:
 			var c := a + n
 			var d := c + 1
 			for idx: int in [a, b, c, b, d, c]:
+				st.set_color(cols[idx])
 				st.add_vertex(verts[idx])
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
@@ -126,7 +134,30 @@ func _lining() -> void:
 	mi.mesh = st.commit()
 	var lining := _mat.duplicate() as StandardMaterial3D
 	lining.cull_mode = BaseMaterial3D.CULL_DISABLED
+	lining.vertex_color_use_as_albedo = true
 	mi.material_override = lining
+	add_child(mi)
+
+
+## How lit the tunnel is at local z: full at the mouth, fading to black by DARK_FROM.
+static func fade_light(z: float) -> float:
+	return 1.0 - smoothstep(FADE_START, DARK_FROM, -z)
+
+
+## A black, unlit curtain across the tunnel where the fade reaches black, so the rockslide
+## and the far end are never seen: the tunnel just goes dark.
+func _veil() -> void:
+	var w := Cave.MOUTH_WIDTH * 0.5
+	var mi := MeshInstance3D.new()
+	mi.name = "DarkVeil"
+	var q := BoxMesh.new()
+	q.size = Vector3(w * 2.0, Cave.MOUTH_HEIGHT, 0.1)
+	mi.mesh = q
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color.BLACK
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mi.material_override = mat
+	mi.position = Vector3(0, Cave.MOUTH_HEIGHT * 0.5, -DARK_FROM - 0.5)
 	add_child(mi)
 
 
@@ -177,6 +208,7 @@ func _road() -> void:
 func _road_part(node_name: String, z_from: float, z_to: float) -> void:
 	var terrain := get_parent() as WorldTerrain
 	var verts := PackedVector3Array()
+	var cols := PackedColorArray()
 	var idx := PackedInt32Array()
 	var z := z_from
 	var rows := 0
@@ -187,6 +219,8 @@ func _road_part(node_name: String, z_from: float, z_to: float) -> void:
 				var wp := to_global(Vector3(sx * ROAD_WIDTH * 0.5, 0, z))
 				y = terrain.height_at(wp.x, wp.z) - global_position.y + 0.05
 			verts.append(Vector3(sx * ROAD_WIDTH * 0.5, y, z))
+			var lit := fade_light(z)
+			cols.append(Color(lit, lit, lit))
 		if rows > 0:
 			var i := rows * 2
 			idx.append_array([i - 2, i - 1, i, i - 1, i + 1, i])
@@ -199,6 +233,7 @@ func _road_part(node_name: String, z_from: float, z_to: float) -> void:
 	normals.resize(verts.size())
 	normals.fill(Vector3.UP)
 	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = cols
 	arrays[Mesh.ARRAY_INDEX] = idx
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
@@ -208,6 +243,7 @@ func _road_part(node_name: String, z_from: float, z_to: float) -> void:
 	var mat := MapKit.flat(Color("b98a63"))
 	mat.roughness = 1.0
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.vertex_color_use_as_albedo = true
 	mi.material_override = mat
 	add_child(mi)
 
