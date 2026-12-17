@@ -143,7 +143,7 @@ func show_win(time_s: float, best_s: float, new_best: bool, weight: float, value
 	_win_title.text = "EXTRACTED!"
 	_win_label.text = "Time  %s%s\nBest  %s\nLoot  %s   %.1f kg\n\nB  back to Base Camp\n/  new run, or just keep exploring" % [
 		_fmt_time(time_s), "   NEW BEST" if new_best else "", "--" if best_s <= 0.0 else _fmt_time(best_s),
-		Wallet.format(value), weight]
+		get_node(^"/root/Wallet").call(&"format", value), weight]
 	_win_panel.visible = true
 	get_tree().create_timer(10.0).timeout.connect(_win_panel.hide)
 
@@ -202,7 +202,7 @@ class GripMeter extends Control:
 			draw_arc(centre, rr, -PI * 0.5, -PI * 0.5 + TAU * fill, 64, shade, 4.0, true)
 		if rings > 0:
 			UiStyle.text(self, centre + Vector2(-(rad + pad) - 32.0, 5), "x%d" % (rings + 1), 14, UiStyle.CREAM, HORIZONTAL_ALIGNMENT_RIGHT, 28)
-		var cap := Vitals.grip_cap()
+		var cap := float(get_node(^"/root/Vitals").call(&"grip_cap"))
 		if cap < 0.99:
 			var a := -PI * 0.5 + TAU * cap
 			draw_arc(centre, rad, a, -PI * 0.5 + TAU, 32, Color(0.05, 0.04, 0.08, 0.7), 5.0, true)
