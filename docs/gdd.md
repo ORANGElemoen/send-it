@@ -331,3 +331,9 @@ Orange (17 Dec): rotating exits are fine as long as all of them are equally diff
 - You always have to climb the mountain to reach the summit first, so the approach is the same too. A message at deploy tells you which of the three (west, middle, east) is open; look for the orange smoke.
 - Force one for testing: `MapStages.force_open = 1..3` (the exits test and screenshot tool take an index 0 to 2).
 
+## World clock and the storm [changed 17 Dec, Orange's playtest]
+- The day-night cycle is a world clock that never restarts: it keeps running while you are in Base Camp, the tent or a menu (`DayNight.advanced_hour`, catch-up on the next canyon load), so riding out at a different time of day starts the trip at that time of day. Only a New Run resets it.
+- The storm runs on how long you have been out in the canyon, not on extracting: topping out the Extraction Tower no longer stops it, so roaming the open world after the exit still brings the storm in. A new trip (retry or a new ride out) starts a new storm. The exit area stays inside the safe zone.
+
+
+- [Built] **Fly, noclip and the tuning panel (17 Dec):** debug tools for exploring fast. Double-tap Space to fly (Space up, Ctrl down, Shift faster, double-tap to land), `noclip` in tuning group "Debug" lets you fly through the world. The F1 panel has fold-away sections, search, and pinned cheats; the mouse wheel never edits a slider. Test: `tests/fly_panel_test.gd`.
