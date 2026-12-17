@@ -29,6 +29,11 @@ var best_time := 0.0
 ## Names of the routes topped out this run.
 var sent: Array[String] = []
 var _leave_until := 0
+## For the run log (scripts/systems/run_log.gd).
+var _deployed_msec := 0
+var _last_cause := ""
+var _lost_value := 0
+var _logged := false
 
 
 func _ready() -> void:
@@ -155,6 +160,7 @@ func _ride_back() -> void:
 			_leave_until = Time.get_ticks_msec() + 4000
 			hud.flash("Leave now and you lose your pack. Press B again to go", Color("ff6b3d"))
 			return
+		log_run("abandoned", {"value": Inventory.carried_value(), "weight": Inventory.carried_weight()})
 		Quests.clear_run()
 		Inventory.lose_pack()
 	# Coming home with the haul gets the extraction picture.
@@ -175,6 +181,9 @@ func _on_grabbed(_limb: int, hold: Hold) -> void:
 
 ## You went down: the pack lies where you fell (a newer bag replaces an older one).
 func _on_pack_dropped(items: Array, where: Vector3) -> void:
+	_lost_value = 0
+	for s: Dictionary in items:
+		_lost_value += ItemDB.value(s.id) * int(s.count)
 	for old in get_tree().get_nodes_in_group(&"death_bags"):
 		old.queue_free()
 	DeathBag.spawn(self, items, where)
@@ -238,6 +247,7 @@ func _on_extracted() -> void:
 	_settle_race()
 	# Pack to the stash, found Bolts to the wallet, then the quests.
 	var haul := Inventory.end_expedition()
+	log_run("extracted", haul)
 	Quests.report_extract()
 	# Cheats (infinite grip) and automatic test runs don't count as records.
 	var counts := not climber.tuning.infinite_grip and player.debug_move == Vector2.INF
@@ -337,3 +347,23 @@ func _save_best(t: float) -> void:
 	cfg.load(records_path)
 	cfg.set_value("extraction", "best_time", t)
 	cfg.save(records_path)
+
+
+## Writes this trip to the run log, once. Outcome: extracted, shuttle, died or abandoned.
+func log_run(outcome: String, haul: Dictionary) -> void:
+	if _logged:
+		return
+	_logged = true
+	var storm := get_tree().get_first_node_in_group(&"storm") as Storm
+	var started := storm != null and storm.elapsed >= storm.tuning.storm_start_sec
+	var seconds := (Time.get_ticks_msec() - _deployed_msec) / 1000.0
+	RunLog.record(outcome, seconds, int(haul.get("value", 0)), float(haul.get("weight", 0.0)),
+		_last_cause if outcome == "died" else "", started)
+
+
+func _on_downed_log() -> void:
+	log_run("died", {"value": _lost_value})
+
+
+func _on_damaged_log(_amount: float, source: String) -> void:
+	_last_cause = source

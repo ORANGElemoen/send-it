@@ -97,6 +97,7 @@ godot --headless --path . --script res://tests/save_slots_test.gd  # SAVE SLOTS 
 godot --headless --path . --script res://tests/prop_ground_test.gd  # PROP GROUND TEST PASSED (nothing floats or is buried)
 godot --headless --path . --script res://tests/loot_shuffle_test.gd  # LOOT SHUFFLE TEST PASSED
 godot --headless --path . --script res://tests/storm_test.gd  # STORM TEST PASSED
+godot --headless --path . --script res://tests/run_log_test.gd  # RUN LOG TEST PASSED
 godot --path .                                              # play
 ```
 
