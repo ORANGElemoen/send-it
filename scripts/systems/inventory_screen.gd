@@ -568,7 +568,7 @@ func _open_ext_menu(i: int, tile: Control = null) -> void:
 	add_child(catcher)
 	_menu = catcher
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UiStyle.panel(Color(0.1, 0.085, 0.16, 0.99), 12, Color(1, 0.95, 0.88, 0.25)))
+	panel.add_theme_stylebox_override("panel", UiStyle.panel(Color(0.12, 0.06, 0.2, 0.99), 12, Color(1, 0.77, 0.48, 0.32)))
 	catcher.add_child(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)
@@ -721,7 +721,7 @@ func _open_menu(c: int, i: int, tile: Control = null) -> void:
 	add_child(catcher)
 	_menu = catcher
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UiStyle.panel(Color(0.1, 0.085, 0.16, 0.99), 12, Color(1, 0.95, 0.88, 0.25)))
+	panel.add_theme_stylebox_override("panel", UiStyle.panel(Color(0.12, 0.06, 0.2, 0.99), 12, Color(1, 0.77, 0.48, 0.32)))
 	catcher.add_child(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)

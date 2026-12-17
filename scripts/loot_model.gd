@@ -559,16 +559,7 @@ static func _torus(p: Node3D, inner: float, outer: float, pos: Vector3, col: Col
 
 
 static func _place(p: Node3D, mi: MeshInstance3D, pos: Vector3, col: Color, rot: Vector3, metal := 0.0, glow := 0.0) -> void:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = col
-	mat.metallic = metal
-	mat.roughness = 0.8 - metal * 0.4
-	if col.a < 1.0:
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	if glow > 0.0:
-		mat.emission_enabled = true
-		mat.emission = col
-		mat.emission_energy_multiplier = glow
+	var mat := PropStyle.material(col, metal, glow)
 	mi.material_override = mat
 	mi.position = pos
 	mi.rotation_degrees = rot

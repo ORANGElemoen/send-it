@@ -46,7 +46,7 @@ func _ready() -> void:
 
 	# Messages: a pill under the top edge.
 	_msg_box = PanelContainer.new()
-	var pill := UiStyle.panel(Color(0.1, 0.085, 0.15, 0.78), 22)
+	var pill := UiStyle.panel(Color(0.12, 0.06, 0.2, 0.78), 22)
 	pill.content_margin_left = 22
 	pill.content_margin_right = 22
 	pill.content_margin_top = 6
@@ -82,7 +82,7 @@ func _ready() -> void:
 	add_child(_dot)
 
 	_win_panel = PanelContainer.new()
-	_win_panel.add_theme_stylebox_override("panel", UiStyle.panel(Color(0.08, 0.07, 0.13, 0.94), 18, Color(UiStyle.STAMINA, 0.6)))
+	_win_panel.add_theme_stylebox_override("panel", UiStyle.panel(Color(0.1, 0.05, 0.17, 0.94), 18, Color(UiStyle.STAMINA, 0.6)))
 	_win_panel.custom_minimum_size = Vector2(440, 0)
 	_win_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	_win_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -175,7 +175,7 @@ class GripMeter extends Control:
 		var spare := climber.reserve_bars()
 		var rings := ceili(spare - 0.001)
 		var pad := 7.0 + rings * 6.0
-		draw_circle(centre, rad + pad, Color(0.1, 0.085, 0.15, 0.55))
+		draw_circle(centre, rad + pad, Color(0.12, 0.06, 0.2, 0.55))
 		draw_arc(centre, rad, 0, TAU, 64, Color(1, 1, 1, 0.12), 5.0, true)
 		if ratio > 0.0:
 			draw_arc(centre, rad, -PI * 0.5, -PI * 0.5 + TAU * ratio, 64, col, 5.0, true)

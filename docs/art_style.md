@@ -53,8 +53,17 @@ subtle: about one pixel, never black. Do not add outline meshes to assets.
 Chunky, faceted, slightly exaggerated. Cliffs are blocks and ledges with flat tops, arches
 and spires like the loading screen. Props are simple and readable at 50 m.
 
+## Characters, items and pickups
+Lit by the same stepped sun as the rock, so they sit in the world: `climber_body.gdshader`
+(clothes, painted by bone) and `assets/look/vertex_prop.gdshader` (gear, pickups, held items;
+build it with `PropStyle.material(col, metal, glow)`, never a bare StandardMaterial3D).
+Shade is violet (the unlit side is lifted with wine/plum), faces away from the camera get the warm
+rim, metal is dull and cool. Climbers carry a rack on the harness (quickdraws and cams, slings
+in `ClimberLook.rack_a/b/c`) and a tapered chalk bag. Item icons are rendered from the pickup
+models (`tools/item_icons.gd`): rerun it after changing an item model or this shader.
+
 ## UI
-Warm dark glass panels, cream text, orange for hot things, teal for safe or info.
+Warm dark glass panels in plum (`UiStyle.INK`, `MenuStyle.PANEL`) with an apricot hairline, cream text, orange for hot things, teal for safe or info. Interaction prompts sit in a small pill so they read on any background.
 No floating place names: flag or compass icon plus distance only.
 
 ## Presets (F4 in game)

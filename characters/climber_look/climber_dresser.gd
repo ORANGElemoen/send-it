@@ -54,7 +54,7 @@ var _follows_current := true
 var _skeleton: Skeleton3D
 var _body_mat: ShaderMaterial
 ## Gear materials by ClimberLook property name, so a new look just recolours them.
-var _gear_mats: Dictionary[String, StandardMaterial3D] = {}
+var _gear_mats: Dictionary[String, ShaderMaterial] = {}
 
 
 static func load_look(index: int) -> ClimberLook:
@@ -110,7 +110,7 @@ func apply_look(new_look: ClimberLook) -> void:
 		colors[z] = Vector3(c.r, c.g, c.b)
 	_body_mat.set_shader_parameter("zone_color", colors)
 	for key in _gear_mats:
-		_gear_mats[key].albedo_color = look.get(key)
+		_gear_mats[key].set_shader_parameter(&"albedo", look.get(key))
 
 
 func _paint_body() -> void:
@@ -157,8 +157,42 @@ func _build_gear() -> void:
 		_part(thigh, _torus(0.076, 0.096), "harness", Vector3(0.094 * side, 0.86, 0.005), Vector3(-8, 0, 0))
 		for k in 2:
 			_part("DEF-hips", _torus(0.012, 0.02), "hardware", Vector3(0.15 * side, 0.93, 0.03 - 0.06 * k), Vector3(0, 0, 90))
-	_part("DEF-hips", _cylinder(0.055, 0.11), "chalk_bag", Vector3(0, 0.92, -0.175))
-	_part("DEF-hips", _cylinder(0.045, 0.012), "bedroll", Vector3(0, 0.977, -0.175))
+	# Chalk bag (tapered, chalk showing at the open mouth) hung low on the back.
+	_part("DEF-hips", _cone(0.066, 0.05, 0.13), "chalk_bag", Vector3(0, 0.915, -0.18), Vector3(8, 0, 0))
+	_part("DEF-hips", _torus(0.055, 0.07), "harness", Vector3(0, 0.985, -0.18), Vector3.ZERO, Vector3(1.0, 1.0, 0.9))
+	_part("DEF-hips", _cylinder(0.052, 0.012), "bedroll", Vector3(0, 0.975, -0.18))
+	# The rack: quickdraws on both gear loops, a few cams up front. Colours follow the
+	# look's sling/rack slots, so every climber carries a different jangle of gear.
+	for side in [-1.0, 1.0]:
+		for k in 3:
+			_quickdraw(Vector3(0.17 * side, 0.93, 0.07 - 0.07 * k), RACK_KEYS[(k + (0 if side > 0.0 else 1)) % RACK_KEYS.size()])
+		for k in 2:
+			_cam(Vector3(0.15 * side, 0.93, 0.115 + 0.05 * k), RACK_KEYS[(k + 1) % RACK_KEYS.size()])
+
+
+## Colours of the slings on the rack, in order; each is a ClimberLook property.
+const RACK_KEYS: Array[String] = ["rack_a", "rack_b", "rack_c"]
+
+
+## Gear on the rack is drawn a little oversize so it still reads at game distance.
+const RACK_SCALE := 1.9
+
+
+## Two carabiners joined by a short sling, hanging from a gear loop at `top`.
+func _quickdraw(top: Vector3, sling_key: String) -> void:
+	var k := RACK_SCALE
+	var ring := Vector3(1.0, 1.0, 1.5)
+	_part("DEF-hips", _torus(0.011 * k, 0.019 * k), "hardware", top + Vector3(0, -0.02 * k, 0), Vector3(0, 0, 90), ring)
+	_part("DEF-hips", _box(Vector3(0.012, 0.06, 0.022) * k), sling_key, top + Vector3(0, -0.062 * k, 0))
+	_part("DEF-hips", _torus(0.011 * k, 0.019 * k), "hardware", top + Vector3(0, -0.105 * k, 0), Vector3(0, 0, 90), ring)
+
+
+## A spring-loaded cam: four-lobed head on a stem, a coloured sling to the harness.
+func _cam(top: Vector3, sling_key: String) -> void:
+	var k := RACK_SCALE
+	_part("DEF-hips", _box(Vector3(0.01, 0.05, 0.02) * k), sling_key, top + Vector3(0, -0.03 * k, 0))
+	_part("DEF-hips", _cylinder(0.006 * k, 0.07 * k), "hardware", top + Vector3(0, -0.085 * k, 0))
+	_part("DEF-hips", _cylinder(0.022 * k, 0.022 * k), "hardware", top + Vector3(0, -0.125 * k, 0), Vector3(0, 0, 90))
 
 
 ## Adds `mesh` on `bone`, placed at `pos`/`rot_deg`/`scl` in rest skeleton space.
@@ -181,13 +215,10 @@ func _part(bone: String, mesh: Mesh, color_key: String, pos: Vector3,
 	attach.add_child(mi)
 
 
-func _gear_mat(key: String) -> StandardMaterial3D:
+func _gear_mat(key: String) -> ShaderMaterial:
 	if not _gear_mats.has(key):
-		var m := StandardMaterial3D.new()
-		m.roughness = 0.4 if key == "lens" or key == "hardware" else 0.8
-		m.rim_enabled = true
-		m.rim = 0.2
-		m.rim_tint = 0.6
+		# Hardware is dull metal; the lens catches a little light (glow).
+		var m := PropStyle.material(Color.WHITE, 0.6 if key == "hardware" else 0.0, 0.0) as ShaderMaterial
 		_gear_mats[key] = m
 	return _gear_mats[key]
 
@@ -212,6 +243,15 @@ static func _cylinder(radius: float, height: float) -> CylinderMesh:
 	var m := CylinderMesh.new()
 	m.top_radius = radius
 	m.bottom_radius = radius
+	m.height = height
+	m.radial_segments = 20
+	return m
+
+
+static func _cone(top_radius: float, bottom_radius: float, height: float) -> CylinderMesh:
+	var m := CylinderMesh.new()
+	m.top_radius = top_radius
+	m.bottom_radius = bottom_radius
 	m.height = height
 	m.radial_segments = 20
 	return m

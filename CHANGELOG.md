@@ -1,5 +1,8 @@
 # VERTEX: changelog
 
+## 17 Dec 2026: climbers, items and UI on the VERTEX style
+- Orange: everything should read as one game. Climbers, rivals and NPCs (`climber_body.gdshader`) and all item pickups and gear (`assets/look/vertex_prop.gdshader`, `PropStyle.material`) now use the same stepped sun, warm rim and violet shade as the rock, and fall back to plain lighting with F4 Off. Climbers carry a quickdraw and cam rack on the harness gear loops (slings from `ClimberLook.rack_a/b/c`, from Orange's gear photos) and a tapered chalk bag. HUD, menus, inventory and dialogue panels moved to the plum + apricot hairline palette (`UiStyle`, `MenuStyle`); inventory slot kinds use palette colours. The "E Pick up" prompt sits in a pill so it reads on any background. HUD layout is unchanged. Item icons re-rendered. Shots: `tools/restyle_shots.gd`, `tools/restyle_items.gd`.
+
 ## 17 Dec 2026: signature VERTEX art style
 - Orange: make the game look like its own thing, not assets thrown together. Style guide in `docs/art_style.md` (palette ramp, light, materials, outlines). New default look preset **VERTEX** (F4 cycles: Off, VERTEX, Golden Hour, Storybook, Logo Glow). Post pass maps warm pixels onto the plum-crimson-orange-apricot-cream ramp (cool accents kept), ink edges, sun halo, light grain. One rock shader for all stone (`assets/terrain/vertex_rock.gdshader`, via `MapKit.rock_shader`) and the terrain shader share stepped sun light, canyon strata and warm rim (`vertex_toon.gdshaderinc`), driven by global uniform `look_toon` (set by `Look`). Peach aerial haze. `tools/art_shots.gd` takes vista shots per look.
 

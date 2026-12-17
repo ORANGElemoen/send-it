@@ -2,6 +2,8 @@ shader_type spatial;
 // Paints the UAL mannequin as clothes by bone: each vertex takes the colour of
 // the zone (skin, top, sleeve, glove, ...) of the bone that moves it most.
 // Zones and colours are set by ClimberDresser from a ClimberLook.
+// Lit like the rock (stepped sun light, warm rim): the art style guide's one light.
+#include "res://assets/terrain/vertex_toon.gdshaderinc"
 
 uniform int bone_zone[64];
 // Linear colours (ClimberDresser converts from sRGB).
@@ -26,6 +28,12 @@ void vertex() {
 void fragment() {
 	ALBEDO = v_color;
 	ROUGHNESS = roughness_value;
-	RIM = rim_amount;
-	RIM_TINT = 0.6;
+	SPECULAR = 0.0;
+	EMISSION = vtx_rim(NORMAL, VIEW, vec3(1.0, 0.72, 0.42), 0.35 + rim_amount);
+}
+
+void light() {
+	float r = vtx_ramp(dot(NORMAL, LIGHT));
+	// Shade is violet, never black: lift the unlit side with the style guide's wine/plum.
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * r / PI + vec3(0.30, 0.15, 0.36) * (1.0 - r) * look_toon / PI;
 }
