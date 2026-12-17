@@ -696,6 +696,9 @@ func _update_mix(dt: float) -> void:
 	var wind_db := -16.0
 	if outdoors:
 		wind_db += clampf(_player.global_position.y / 30.0, 0.0, 1.0) * 10.0
+		var storm := get_tree().get_first_node_in_group(&"storm")
+		if storm != null:
+			wind_db += float(storm.call(&"depth")) * 9.0
 	_set_bed(_wind, outdoors, wind_db, dt)
 	var camp_gain := -80.0
 	if _player != null and _player.is_inside_tree():

@@ -22,6 +22,8 @@ var moon: DirectionalLight3D
 
 ## 0 in full daylight, 1 in the dead of night.
 var night := 0.0
+## 0 to 1: how deep in the storm the player is (thickens the fog).
+var storm := 0.0
 ## How much of the dawn/dusk glow there is (0 to 1).
 var twilight := 0.0
 
@@ -157,7 +159,8 @@ func _apply(force: bool) -> void:
 	var fog_day: Color = (_base.fog_color as Color).lerp(Color("ff9d68"), twilight * 0.5)
 	env.fog_light_color = fog_day.lerp(Color("0d1530"), night)
 	env.fog_light_energy = k * lerpf(1.0, 0.7, night)
-	env.fog_density = _base.fog_density * lerpf(1.0, tuning.night_fog_boost, night)
+	env.fog_density = _base.fog_density * lerpf(1.0, tuning.night_fog_boost, night) * (1.0 + storm * 2.5)
+	env.fog_light_color = env.fog_light_color.lerp(Color("5b5249"), storm * 0.7)
 
 	_sky_t -= get_process_delta_time()
 	if force or _sky_t <= 0.0:
