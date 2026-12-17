@@ -15,6 +15,7 @@ extends RefCounted
 
 const KINDS := ["plain", "dyno", "roof", "slab"]
 ## Bodies in this group can only be climbed while leaping (see Climber).
+const LEDGE_EVERY := 7.0
 const SMOOTH_GROUP := &"smooth_rock"
 const TINT_POLISH := Color("f7e3cf")
 static var _tuning: Tuning
@@ -100,7 +101,7 @@ static func build_rock(parent: Node3D, pitches: Array[Dictionary], width: float,
 
 
 static func _wedge(parent: Node3D, p: Dictionary, width: float, depth: float, mat: Material) -> Node3D:
-	var y0 := float(p.y0)
+	var y0 := float(p.y0) - (1.0 if float(p.y0) < 0.01 else 0.0)
 	var y1 := float(p.y1)
 	var zb := -depth
 	var hw := width * 0.5
@@ -213,24 +214,44 @@ static func add_holds(face: ClimbFace, pitches: Array[Dictionary], rng: RandomNu
 	for i in pitches.size():
 		var p := pitches[i]
 		p["grade"] = face.grade
-		# A standing rest ledge at the foot of each dyno and wherever a slab tops out, and 1.9 m
+		# A standing rest ledge at the foot of each dyno and slab and wherever a slab tops out, and 1.9 m
 		# under a roof (so there is head room on it; the roof starts leaning out at p.y0).
-		if String(p.kind) == "dyno":
+		if String(p.kind) == "dyno" or (String(p.kind) == "slab" and i > 0):
 			face.rest_ledge(float(p.y0), float(p.z0))
+			if String(p.kind) == "dyno" and float(p.y1) < face.height - 1.0:
+				face.rest_ledge(float(p.y1), float(p.z0))  # pull onto it after the catch
 		elif i > 0 and String(pitches[i - 1].kind) == "slab":
 			# Deeper, because the slab below leans away from it: you come up at its front edge.
 			face.rest_ledge(float(p.y0), float(p.z0), 1.4)
-		elif String(p.kind) == "roof" and i > 0 and float(p.y0) - 1.9 > float(pitches[i - 1].y0) + 0.5:
+		elif String(p.kind) == "roof" and i > 0 and String(pitches[i - 1].kind) != "dyno" \
+				and float(p.y0) - 1.9 > float(pitches[i - 1].y0) + 2.5:
 			face.rest_ledge(float(p.y0) - 1.9, float(p.z0))
 		match String(p.kind):
 			"dyno":
 				_dyno_holds(face, p, pitches, rng)
 			"roof":
-				_zigzag(face, p, pitches, rng, 0.5, [0.35, 0.45, 0.1, 0.1], 0.0, 0.0)
+				_zigzag(face, p, pitches, rng, 0.5, [0.55, 0.35, 0.05, 0.05], 0.0, 0.0)
+				# A pair of jugs halfway where you can hang on both and shake out.
+				var mid := (float(p.y0) + float(p.y1)) * 0.5
+				face.hold_on(pitches, face.route_x(mid) - 0.28, mid, Hold.Type.JUG)
+				face.hold_on(pitches, face.route_x(mid) + 0.28, mid, Hold.Type.JUG)
 			"slab":
 				_zigzag(face, p, pitches, rng, 0.85, [0.0, 0.4, 0.4, 0.2], 0.2, 0.0)
 			_:
 				face.plain_holds(p, pitches, rng)
+				# A rest ledge every LEDGE_EVERY metres, like the plain cliff routes have.
+				var ly := float(p.y0) + LEDGE_EVERY
+				# Keep clear of the next pitch's own ledge: two ledges less than 2 m apart leave no head room.
+				var cut := float(p.y1) - 0.3
+				if i + 1 < pitches.size():
+					match String(pitches[i + 1].kind):
+						"dyno", "slab":
+							cut = float(p.y1) - 2.3
+						"roof":
+							cut = float(p.y1) - 4.2
+				while ly < minf(cut, face.height - 2.5):
+					face.rest_ledge(ly, float(p.z0))
+					ly += LEDGE_EVERY
 
 
 ## Two columns of hands and foot chips up one pitch. `mix` is the chance of a

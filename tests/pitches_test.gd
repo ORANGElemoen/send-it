@@ -23,18 +23,21 @@ func _run() -> void:
 	var player: Player = main.get_node("Player")
 	var c: Climber = main.get_node("Climber")
 	world.combat.tuning.rival_wake_range = 0.0
+	# Optional: `-- High Wall` climbs that route instead (any route name).
+	var route := "Proving Wall" if OS.get_cmdline_user_args().is_empty() else OS.get_cmdline_user_args()[0]
 	var face: ClimbFace
 	for f in get_nodes_in_group("climb_faces"):
-		if (f as ClimbFace).route_name == "Proving Wall":
+		if (f as ClimbFace).route_name == route:
 			face = f
-	_check(face != null, "the Proving Wall exists")
+	_check(face != null, "%s exists" % route)
 	if face == null:
 		quit(1)
 		return
 	var pitches := RoutePitches.plan(face.pitch_plan, face.height)
-	_check(pitches.size() == 6, "the plan has 6 pitches")
-	_check(RoutePitches.z_at(pitches, 17.9) > 1.5, "the roof sticks out")
-	_check(RoutePitches.z_at(pitches, 23.9) < -1.0, "the slab leans back")
+	if route == "Proving Wall":
+		_check(pitches.size() == 6, "the plan has 6 pitches")
+		_check(RoutePitches.z_at(pitches, 17.9) > 1.5, "the roof sticks out")
+		_check(RoutePitches.z_at(pitches, 23.9) < -1.0, "the slab leans back")
 	var out := face.global_basis.z.normalized()
 	var guide := RivalBot.new()
 	root.add_child(guide)
@@ -54,6 +57,7 @@ func _run() -> void:
 	if vitals != null:
 		vitals.call("reset")
 	var lowest := 100.0
+	var dbg_done := false
 	var ok := false
 	var max_y := 0.0
 	for i in 120 * 240:
@@ -67,6 +71,13 @@ func _run() -> void:
 		if not player.climbing and c.grip_ratio() < 0.75:
 			mv = Vector2.ZERO
 		player.debug_move = mv
+		if OS.get_environment("PITCH_DEBUG") != "" and i % 30 == 0 and y < float(OS.get_environment("PITCH_DEBUG")):
+			print("  dbg t=%.1f y=%.2f grip=%.0f n=%s vel=%s hands=%s" % [i / 120.0, y, c.grip, c.normal.snapped(Vector3.ONE * 0.01), c.velocity.snapped(Vector2.ONE * 0.01), [c._holds[0].type if c._holds[0] else -1, c._holds[1].type if c._holds[1] else -1]])
+		if OS.get_environment("PITCH_STALL") != "" and i == int(float(OS.get_environment("PITCH_STALL")) * 120.0):
+			dbg_done = true
+			var top_hit: Dictionary = c._ray(c._center + Vector3.UP * 2.0, Vector3.DOWN * 1.9)
+			var up_hit: Dictionary = c._ray(c._center, c.up * 0.75)
+			print("STALL y=%.2f local=%s up_hit=%s top=%s standable=%s" % [y, face.to_local(c._center), up_hit.get("position"), top_hit.get("position"), c._standable(top_hit) if not top_hit.is_empty() else "-"])
 		if i % 240 == 0:
 			print("t=%3ds y=%5.1f grip=%3.0f climbing=%s" % [i / 120, y, c.grip, player.climbing])
 		if player.is_on_floor() and not player.climbing and player.global_position.y > top.y - 0.3:

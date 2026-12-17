@@ -68,6 +68,7 @@ blurb = "Medium climb, 45 m"
 radius = 8.0
 seed_value = 22
 route_name = "Terrace Crack"
+pitch_plan = PackedStringArray("plain:8", "slab:6", "plain:7", "dyno:6", "plain:8")
 grade = 2
 height = 45.8
 
@@ -79,6 +80,7 @@ blurb = "Medium climb, 48 m"
 radius = 8.0
 seed_value = 23
 route_name = "High Wall"
+pitch_plan = PackedStringArray("plain:8", "dyno:6", "plain:3", "roof:4", "plain:8", "slab:6")
 grade = 2
 height = 49.0
 
@@ -90,5 +92,6 @@ blurb = "Hard climb, 44 m"
 radius = 8.0
 seed_value = 24
 route_name = "Summit Headwall"
+pitch_plan = PackedStringArray("plain:6", "dyno:6", "plain:3", "roof:4", "slab:6", "plain:4", "dyno:6", "plain:3", "roof:4")
 grade = 3
 height = 44.8
