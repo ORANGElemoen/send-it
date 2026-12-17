@@ -290,6 +290,16 @@ static func crash_pad(parent: Node3D, pos: Vector3, rot_y: float, colour: int = 
 	return body
 
 
+## A field of crash pads in front of a wall (local z > 0 is out from the face), so you can
+## jump down from the top and land soft. `rows` of 4 pads from 2.5 m out, 3 m apart; the
+## farther rows catch the forward drift of a long fall.
+static func landing_field(parent: Node3D, rows: int, centre_x := 0.0) -> void:
+	for r in rows:
+		for c in 4:
+			var x := centre_x + (c - 1.5) * 2.3 + (0.6 if r % 2 == 1 else 0.0)
+			crash_pad(parent, Vector3(x, 0.0, 2.5 + r * 3.0), 0.0, (r + c) % 3)
+
+
 ## A spot with loot to pick up, in the "loot_spots" group.
 ## tier: 1 common, 2 good, 3 rare.
 static func loot_spot(parent: Node3D, pos: Vector3, tier: int) -> Marker3D:

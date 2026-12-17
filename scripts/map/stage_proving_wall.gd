@@ -4,7 +4,7 @@ extends MapStage
 ## the new moves can be tried in one go. From the ground up: a plain start, a dyno
 ## (rest on the jugs, then leap the smooth band), a roof (overhang, pull over the lip onto
 ## a deep ledge), a slab (leans back, sparse crumbly chips) and a plain finish.
-## A ramp on the right walks you back down from the top.
+## No ramp: jump off the top onto the crash pads in front.
 
 const WIDTH := 8.0
 const DEPTH := 14.0
@@ -24,8 +24,9 @@ func _build_stage() -> void:
 	face.rock_depth = DEPTH
 	face.pitch_plan = PLAN
 	add_child(face)
-	MapKit.flag(self, Vector3(2.5, HEIGHT, -1.5), MapKit.GRADE_COLORS[2])
-	MapKit.ramp(self, Vector3(WIDTH * 0.5, HEIGHT, -DEPTH * 0.5), Vector3(WIDTH * 0.5 + HEIGHT / tan(deg_to_rad(35)), 0, -DEPTH * 0.5), 3.0)
+	MapKit.flag(self, Vector3(2.5, HEIGHT, face.top_z() - 1.5), MapKit.GRADE_COLORS[2])
+	# No walk-down ramp: jump off the top and land on the crash pads in front.
+	MapKit.landing_field(self, 4)
 	MapKit.scatter(self, rng, MapKit.PEBBLES, 12, Vector3(0, 0, 4), 0.5, 6, 0.8, 1.4)
 
 

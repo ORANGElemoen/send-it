@@ -54,6 +54,6 @@ func _build_stage() -> void:
 	while not styled and y < height - 3.0:
 		MapKit.block(self, Vector3(2.4, 0.3, 0.7), Vector3(face.route_x(y), y - 0.15, 0.35), 0.0, tint.darkened(0.2))
 		y += LEDGE_EVERY
-	MapKit.flag(self, Vector3(2.5, height, -1.5), MapKit.GRADE_COLORS[grade])
+	MapKit.flag(self, Vector3(2.5, height, face.top_z() - 1.5), MapKit.GRADE_COLORS[grade])
 	for sx: float in [-1.0, 1.0]:
 		MapKit.prop(self, MapKit.ROCKS[rng.randi() % 3], Vector3(sx * (WIDTH * 0.5 + 1.5), -0.6, 1.0), rng.randf_range(0, TAU), Vector3.ONE * rng.randf_range(1.0, 1.5), "hull")

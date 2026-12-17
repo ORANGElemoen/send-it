@@ -1,7 +1,7 @@
 @tool
 extends MapStage
-## Red Spire: the medium wall. A stepped, free-standing 17 m spire. A ramp at the
-## back reaches the 6 m shoulder; the last 11 m to the top are climbing only.
+## Red Spire: the medium wall. A stepped, free-standing 17 m spire. Climb it, then
+## jump off onto the crash pads in front.
 ## Two small rest ledges on the route (5.5 m and 11.5 m).
 
 const TIERS: Array[Vector3] = [  # width, top height, depth
@@ -33,9 +33,9 @@ func _build_stage() -> void:
 		# A lantern on each ledge: a light to climb toward at night.
 		NightLight.lantern(self, Vector3(face.route_x(y) + 0.9, y, 0.35), 1.8, 8.0)
 
-	# Ramp at the back up to the shoulder.
+	# No walk-down ramp: jump off the top and land on the crash pads in front.
+	MapKit.landing_field(self, 3)
 	var base := TIERS[0]
-	MapKit.ramp(self, Vector3(base.x * 0.5, base.y, -base.z + 1.5), Vector3(base.x * 0.5 + base.y / tan(deg_to_rad(35)), 0, -base.z + 1.5), 2.5)
 
 	# Jagged sides: big MegaKit rocks leaning on the tiers, away from the front.
 	for i in 6:
