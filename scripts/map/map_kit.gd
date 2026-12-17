@@ -209,18 +209,21 @@ const LOOT := {
 ## Draws what each loot spot holds. Every spot is always there, but what lies in
 ## it is drawn fresh each time the world is built (every run), so finds differ.
 ## Tests can call seed_loot(n) to get the same draw twice.
-static var _loot_rng := _make_rng()
+static var _loot_rng: RandomNumberGenerator
 
 
-static func _make_rng() -> RandomNumberGenerator:
-	var r := RandomNumberGenerator.new()
-	r.randomize()
-	return r
+## Made on first use: static initialisers may not have run when @tool stages
+## build in the editor.
+static func _rng() -> RandomNumberGenerator:
+	if _loot_rng == null:
+		_loot_rng = RandomNumberGenerator.new()
+		_loot_rng.randomize()
+	return _loot_rng
 
 
 ## Fixes the loot draw (tests). Without it every world is a new draw.
 static func seed_loot(value: int) -> void:
-	_loot_rng.seed = value
+	_rng().seed = value
 
 
 ## Stops everything drawable under this node from drawing beyond a distance
@@ -291,7 +294,7 @@ static func crash_pad(parent: Node3D, pos: Vector3, rot_y: float, colour: int = 
 ## tier: 1 common, 2 good, 3 rare.
 static func loot_spot(parent: Node3D, pos: Vector3, tier: int) -> Marker3D:
 	var items: Array = LOOT[tier]
-	var item: Array = items[_loot_rng.randi() % items.size()]
+	var item: Array = items[_rng().randi() % items.size()]
 	return _spot(parent, pos, tier, item[0], item[1])
 
 
