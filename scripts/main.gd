@@ -36,6 +36,10 @@ var _deployed_msec := 0
 var _last_cause := ""
 var _lost_value := 0
 var _logged := false
+## For the run summary (RunSummary).
+var _max_height := 0.0
+var _storm_sec := 0.0
+var _last_haul := {}
 
 
 func _ready() -> void:
@@ -91,6 +95,7 @@ func _ready() -> void:
 	var side: String = ["west", "middle", "east"][map.open_exit] if map != null else "middle"
 	hud.flash("Climb, loot, then top out the Extraction Tower: today it is the %s of the three on the summit (orange smoke)" % side, Color("fff3e0"))
 	Storm.attach(self, player, climber, hud)
+	_deployed_msec = Time.get_ticks_msec()
 	_wired = true
 
 
@@ -100,6 +105,10 @@ func _process(delta: float) -> void:
 	if running and not finished:
 		run_time += delta
 	hud.update_stats(height_m(), run_time, best_time)
+	_max_height = maxf(_max_height, height_m())
+	var st := get_tree().get_first_node_in_group(&"storm") as Storm
+	if st != null and st.running and st.depth() > 0.1:
+		_storm_sec += delta
 	_rescue_from_void(delta)
 	if player.is_on_floor() and not player.climbing and player.global_position.y > 5.0 \
 			and not Vitals.is_downed:
@@ -259,7 +268,9 @@ func _on_extracted() -> void:
 		best_time = run_time
 		_save_best(best_time)
 	_celebrate()
-	hud.show_win(run_time, best_time, new_best, float(haul.get("weight", 0.0)), int(haul.get("value", 0)))
+	var stats := run_stats("extracted", haul)
+	stats["new_best"] = new_best
+	hud.show_win(run_time, best_time, new_best, float(haul.get("weight", 0.0)), int(haul.get("value", 0)), stats)
 
 
 ## The Extraction Tower has a rival climbing it. Topping out before it does earns
@@ -353,6 +364,14 @@ func _save_best(t: float) -> void:
 
 
 ## Writes this trip to the run log, once. Outcome: extracted, shuttle, died or abandoned.
+## What the run summary panels show (see RunSummary.rows).
+func run_stats(outcome: String, haul: Dictionary = {}) -> Dictionary:
+	return {"outcome": outcome, "seconds": (Time.get_ticks_msec() - _deployed_msec) / 1000.0, "run_s": run_time,
+		"best_s": best_time, "new_best": false, "height": _max_height, "sent": sent.duplicate(), "storm_sec": _storm_sec,
+		"value": int(haul.get("value", 0)), "weight": float(haul.get("weight", 0.0)), "bolts": int(haul.get("bolts", 0)),
+		"lost_value": _lost_value, "cause": _last_cause}
+
+
 func log_run(outcome: String, haul: Dictionary) -> void:
 	if _logged:
 		return

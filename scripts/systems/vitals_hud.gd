@@ -19,6 +19,7 @@ var _flash: ColorRect
 var _down_panel: PanelContainer
 var _down_label: Label
 var _down_icons: HBoxContainer
+var _down_stats: GridContainer
 var _flash_tween: Tween
 
 
@@ -82,6 +83,14 @@ func show_downed(lost: Array) -> void:
 		_down_label.text = "Your chalk pouch and stash are safe."
 	else:
 		_down_label.text = "Your pack (worth %s) lies where you fell, marked by a light. Go back for it before you go down again, or it's gone. Your chalk pouch and stash are safe." % Autoloads.wallet().format(v)
+	if _down_stats != null:
+		_down_stats.queue_free()
+		_down_stats = null
+	var scene := get_tree().current_scene
+	if scene != null and scene.has_method(&"run_stats"):
+		_down_stats = RunSummary.grid(scene.call(&"run_stats", "died") as Dictionary)
+		_down_label.get_parent().add_child(_down_stats)
+		_down_label.get_parent().move_child(_down_stats, _down_label.get_index() + 1)
 	_down_panel.visible = true
 
 

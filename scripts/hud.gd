@@ -11,6 +11,7 @@ var _stats: Label
 var _message: Label
 var _win_panel: PanelContainer
 var _win_label: Label
+var _win_stats: GridContainer
 var _prompt: Label
 ## A hint from the world ("E  Trade with ..."), shown when there is no grip warning.
 var world_prompt := ""
@@ -124,13 +125,22 @@ func flash(text: String, color: Color = Color.WHITE) -> void:
 	_msg_tween.tween_property(_msg_box, "modulate:a", 0.0, 0.6)
 
 
-func show_win(time_s: float, best_s: float, new_best: bool, weight: float, value: int) -> void:
+func show_win(time_s: float, best_s: float, new_best: bool, weight: float, value: int, stats: Dictionary = {}) -> void:
 	_win_title.text = "EXTRACTED!"
-	_win_label.text = "Time  %s%s\nBest  %s\nLoot  %s   %.1f kg\n\nB  back to Base Camp\n/  new run, or just keep exploring" % [
-		_fmt_time(time_s), "   NEW BEST" if new_best else "", "--" if best_s <= 0.0 else _fmt_time(best_s),
-		get_node(^"/root/Wallet").call(&"format", value), weight]
+	if _win_stats != null:
+		_win_stats.queue_free()
+		_win_stats = null
+	if stats.is_empty():
+		_win_label.text = "Time  %s%s\nBest  %s\nLoot  %s   %.1f kg\n\nB  back to Base Camp\n/  new run, or just keep exploring" % [
+			_fmt_time(time_s), "   NEW BEST" if new_best else "", "--" if best_s <= 0.0 else _fmt_time(best_s),
+			get_node(^"/root/Wallet").call(&"format", value), weight]
+	else:
+		_win_stats = RunSummary.grid(stats)
+		_win_label.get_parent().add_child(_win_stats)
+		_win_label.get_parent().move_child(_win_stats, _win_label.get_index())
+		_win_label.text = "B  back to Base Camp\n/  new run, or just keep exploring"
 	_win_panel.visible = true
-	get_tree().create_timer(10.0).timeout.connect(_win_panel.hide)
+	get_tree().create_timer(30.0 if not stats.is_empty() else 10.0).timeout.connect(_win_panel.hide)
 
 
 static func _fmt_time(t: float) -> String:
