@@ -59,10 +59,10 @@ func _ready() -> void:
 	_root.visible = false
 	_catcher.visible = false
 	any_open = false
-	Inventory.changed.connect(_refresh)
-	Inventory.changed.connect(_close_menu)  # the menu holds slot numbers: don't let them go stale
-	Inventory.item_dropped.connect(_on_item_dropped)
-	Inventory.use_feedback.connect(_on_use_feedback)
+	Autoloads.inventory().changed.connect(_refresh)
+	Autoloads.inventory().changed.connect(_close_menu)  # the menu holds slot numbers: don't let them go stale
+	Autoloads.inventory().item_dropped.connect(_on_item_dropped)
+	Autoloads.inventory().use_feedback.connect(_on_use_feedback)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -84,27 +84,27 @@ func _unhandled_input(event: InputEvent) -> void:
 		_hold_item(&"chalk", &"quick_chalk")
 	elif event.is_action_pressed(&"quick_heal"):
 		var on_body := 0
-		for c: int in [Inventory.BELT, Inventory.POUCH, Inventory.PACK]:
-			on_body += Inventory.count_in(c, &"bandage")
+		for c: int in [InvIds.BELT, InvIds.POUCH, InvIds.PACK]:
+			on_body += Autoloads.inventory().count_in(c, &"bandage")
 		_hold_item(&"bandage" if on_body > 0 else &"first_aid", &"quick_heal")
 	elif not is_open and event.is_action_pressed(&"hotbar_next"):
 		_hold.cancel()
-		Inventory.cycle_slot(1)
+		Autoloads.inventory().cycle_slot(1)
 	elif not is_open and event.is_action_pressed(&"hotbar_prev"):
 		_hold.cancel()
-		Inventory.cycle_slot(-1)
+		Autoloads.inventory().cycle_slot(-1)
 	else:
-		for i in Inventory.BELT_SLOTS:
+		for i in InvIds.BELT_SLOTS:
 			var act := StringName("hotbar_%d" % (i + 1))
 			if event.is_action_pressed(act):
 				_hold.cancel()
-				var s: Dictionary = Inventory.slots(Inventory.BELT)[i]
+				var s: Dictionary = Autoloads.inventory().slots(InvIds.BELT)[i]
 				if not s.is_empty() and ItemDB.kind(s.id) == ItemDB.Kind.CONSUMABLE \
 						and str(ItemDB.info(s.id).get("use", "")) != "":
 					# Consumables: holding the key uses it (begin says why if it can't).
-					_hold.begin(Inventory.BELT, i, act)
+					_hold.begin(InvIds.BELT, i, act)
 				else:
-					Inventory.select_slot(i)
+					Autoloads.inventory().select_slot(i)
 				get_viewport().set_input_as_handled()
 				return
 	if _hold.active and event.is_action_released(_hold.action):
@@ -113,9 +113,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Starts the hold bar for the first carried item of this id.
 func _hold_item(item_id: StringName, act: StringName) -> void:
-	var at := Inventory.find_on_body(item_id)
+	var at = Autoloads.inventory().find_on_body(item_id)
 	if at.x < 0:
-		Inventory.use_feedback.emit("No %s on you" % ItemDB.display_name(item_id).to_lower(), false)
+		Autoloads.inventory().use_feedback.emit("No %s on you" % ItemDB.display_name(item_id).to_lower(), false)
 		return
 	_hold.cancel()
 	_hold.begin(at.x, at.y, act)
@@ -208,9 +208,9 @@ func _build() -> void:
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 8)
 	cols.add_child(left)
-	_section(left, Inventory.BELT, 5)
-	_section(left, Inventory.PACK, 6)
-	_section(left, Inventory.POUCH, 2)
+	_section(left, InvIds.BELT, 5)
+	_section(left, InvIds.PACK, 6)
+	_section(left, InvIds.POUCH, 2)
 	_build_feet(left)
 
 	var sep := ColorRect.new()
@@ -225,7 +225,7 @@ func _build() -> void:
 	_stash_box = VBoxContainer.new()
 	_stash_box.add_theme_constant_override("separation", 8)
 	right.add_child(_stash_box)
-	_section(_stash_box, Inventory.STASH, 5, true)
+	_section(_stash_box, InvIds.STASH, 5, true)
 	_ext_box = VBoxContainer.new()
 	_ext_box.add_theme_constant_override("separation", 8)
 	_ext_box.visible = false
@@ -306,7 +306,7 @@ func _build_feet(parent: Control) -> void:
 func _refresh_feet() -> void:
 	if _feet_name == null:
 		return
-	var id := Inventory.shoes
+	var id = Autoloads.inventory().shoes
 	_feet_icon.texture = UiStyle.item_icon(id) if id != &"" else UiStyle.icon("ui_backpack")
 	_feet_icon.modulate.a = 1.0 if id != &"" else 0.25
 	_feet_name.text = "FEET   %s" % (ItemDB.display_name(id) if id != &"" else "bare")
@@ -356,9 +356,9 @@ func _section(parent: Control, c: int, columns: int, scroll := false) -> void:
 func _refresh() -> void:
 	if not is_open:
 		return
-	var away := not Inventory.stash_reachable()
-	_money.text = str(Wallet.get_money())
-	if Inventory.in_expedition:
+	var away = not Autoloads.inventory().stash_reachable()
+	_money.text = str(Autoloads.wallet().get_money())
+	if Autoloads.inventory().in_expedition:
 		_status.text = "On expedition: your stash is back in your tent"
 	elif away:
 		_status.text = "Stash is in your tent's chest"
@@ -377,34 +377,34 @@ func _refresh() -> void:
 		_heads[c].text = TITLES[c] + "   " + _head_info(c)
 		for child in _grids[c].get_children():
 			child.queue_free()
-		var list := Inventory.slots(c)
-		for i in Inventory.capacity(c):
+		var list = Autoloads.inventory().slots(c)
+		for i in Autoloads.inventory().capacity(c):
 			var s: Dictionary = list[i] if i < list.size() else {}
-			_grids[c].add_child(_slot(c, i, s, away and c == Inventory.STASH))
+			_grids[c].add_child(_slot(c, i, s, away and c == InvIds.STASH))
 	_refresh_feet()
 	_refresh_detail()
 
 
 func _head_info(c: int) -> String:
 	match c:
-		Inventory.PACK:
-			var felt := Vitals.felt_weight()
-			return "%d/%d   %.1f kg on you (heavy at %.0f)   grip drain +%d%%" % [Inventory.used_slots(c), Inventory.capacity(c),
-				Inventory.carried_weight(), Vitals.heavy_limit_kg(),
-				roundi(felt * Inventory.tuning.weight_drain_per_kg * 100.0)]
-		Inventory.POUCH:
+		InvIds.PACK:
+			var felt = Autoloads.vitals().felt_weight()
+			return "%d/%d   %.1f kg on you (heavy at %.0f)   grip drain +%d%%" % [Autoloads.inventory().used_slots(c), Autoloads.inventory().capacity(c),
+				Autoloads.inventory().carried_weight(), Autoloads.vitals().heavy_limit_kg(),
+				roundi(felt * Autoloads.inventory().tuning.weight_drain_per_kg * 100.0)]
+		InvIds.POUCH:
 			return "never lost"
-		Inventory.BELT:
+		InvIds.BELT:
 			return ""
 		_:
-			return "%d/%d   worth %s" % [Inventory.used_slots(c), Inventory.capacity(c), Wallet.format(Inventory.value(c))]
+			return "%d/%d   worth %s" % [Autoloads.inventory().used_slots(c), Autoloads.inventory().capacity(c), Autoloads.wallet().format(Autoloads.inventory().value(c))]
 
 
 func _slot(c: int, i: int, s: Dictionary, locked: bool) -> Control:
 	var style := {"picked": _selected == Vector2i(c, i), "dim": locked}
-	if c == Inventory.BELT:
+	if c == InvIds.BELT:
 		style["key"] = i + 1
-		if i == Inventory.selected:
+		if i == Autoloads.inventory().selected:
 			style["ring"] = UiStyle.STAMINA
 	var b := SlotButton.make(c, i, s, style)
 	b.can_drop = func(data: Dictionary) -> bool: return _can_take(data, c, i)
@@ -420,16 +420,16 @@ func _slot(c: int, i: int, s: Dictionary, locked: bool) -> Control:
 func _can_take(data: Dictionary, c: int, to_slot := -1) -> bool:
 	var from := int(data.get("area", -1))
 	if from == EXT:
-		return _ext_open and c != Inventory.STASH and Inventory.room_for(c, StringName(data.id)) > 0
-	if from < 0 or from > Inventory.BELT:
+		return _ext_open and c != InvIds.STASH and Autoloads.inventory().room_for(c, StringName(data.id)) > 0
+	if from < 0 or from > InvIds.BELT:
 		return false
-	if not Inventory.stash_reachable() and (from == Inventory.STASH or c == Inventory.STASH):
+	if not Autoloads.inventory().stash_reachable() and (from == InvIds.STASH or c == InvIds.STASH):
 		return false
 	if from == c:
 		return to_slot != int(data.get("index", -1))  # moving or swapping inside one container
 	# Into an empty slot, onto the same item or onto a different one (swap): let the
 	# inventory decide; it says if it can't.
-	return c == Inventory.BELT or to_slot >= 0 or Inventory.room_for(c, StringName(data.id)) > 0
+	return c == InvIds.BELT or to_slot >= 0 or Autoloads.inventory().room_for(c, StringName(data.id)) > 0
 
 
 func _on_slot_drop(data: Dictionary, onto: SlotButton) -> void:
@@ -437,7 +437,7 @@ func _on_slot_drop(data: Dictionary, onto: SlotButton) -> void:
 	if int(data.area) == EXT:
 		take_ext(int(data.index), -1, onto.area)
 		return
-	if not Inventory.move_to_slot(int(data.area), int(data.index), onto.area, onto.index):
+	if not Autoloads.inventory().move_to_slot(int(data.area), int(data.index), onto.area, onto.index):
 		_on_use_feedback("Can't put that there", false)
 	_refresh()
 
@@ -445,7 +445,7 @@ func _on_slot_drop(data: Dictionary, onto: SlotButton) -> void:
 ## Dropped outside the window, or the Drop button.
 func drop_to_ground(c: int, i: int) -> void:
 	_selected = Vector2i(-1, -1)
-	Inventory.drop_slot(c, i)
+	Autoloads.inventory().drop_slot(c, i)
 	_refresh()
 
 
@@ -502,11 +502,11 @@ func _ext_slot(i: int, s: Dictionary) -> Control:
 ## `to` if given, otherwise where it belongs (weapons to the belt, the rest to the pack).
 ## Returns how many were taken.
 func take_ext(i: int, count := -1, to := -1) -> int:
-	if not _ext_open or i < 0 or i >= _ext.size() or to == Inventory.STASH:
+	if not _ext_open or i < 0 or i >= _ext.size() or to == InvIds.STASH:
 		return 0
 	var s: Dictionary = _ext[i]
 	var n := int(s.count) if count < 0 else mini(count, int(s.count))
-	var got := Inventory.receive(s.id, n) if to < 0 else Inventory.add_to(to, s.id, n)
+	var got = Autoloads.inventory().receive(s.id, n) if to < 0 else Autoloads.inventory().add_to(to, s.id, n)
 	if got <= 0:
 		_on_use_feedback("No room for %s" % ItemDB.display_name(s.id).to_lower(), false)
 		return 0
@@ -531,7 +531,7 @@ func quick_take_ext(i: int, tile: SlotButton = null) -> void:
 	_close_menu()
 	var id: StringName = _ext[i].id
 	_loading = true
-	var secs := Inventory.tuning.quick_move_seconds
+	var secs = Autoloads.inventory().tuning.quick_move_seconds
 	if tile != null and is_instance_valid(tile) and secs > 0.0 and DisplayServer.get_name() != "headless":
 		var t := 0.0
 		while t < secs and is_instance_valid(tile):
@@ -594,9 +594,9 @@ func _fill_ext_menu(box: VBoxContainer, i: int, splitting: bool) -> void:
 		_menu_button(box, "Take", func() -> void:
 			_close_menu()
 			take_ext(i))
-		for to: int in [Inventory.BELT, Inventory.POUCH, Inventory.PACK]:
-			var ok := Inventory.room_for(to, s.id) > 0
-			_menu_button(box, "To %s" % Inventory.NAMES[to], func() -> void:
+		for to: int in [InvIds.BELT, InvIds.POUCH, InvIds.PACK]:
+			var ok = Autoloads.inventory().room_for(to, s.id) > 0
+			_menu_button(box, "To %s" % InvIds.NAMES[to], func() -> void:
 				_close_menu()
 				take_ext(i, -1, to), not ok)
 		_menu_button(box, "Take some…", func() -> void: _fill_ext_menu(box, i, true), count < 2)
@@ -633,16 +633,16 @@ func quick_move_slot(c: int, i: int, tile: SlotButton = null) -> void:
 	if _is_shoe_at(c, i):
 		_wear(c, i)
 		return
-	var to := Inventory.quick_target(c, i)
+	var to = Autoloads.inventory().quick_target(c, i)
 	if to < 0:
 		_on_use_feedback(_why_stuck(c, i), false)
 		return
 	if not is_open:
 		return
-	var id: StringName = Inventory.slots(c)[i].id
-	var count: int = Inventory.slots(c)[i].count
+	var id: StringName = Autoloads.inventory().slots(c)[i].id
+	var count: int = Autoloads.inventory().slots(c)[i].count
 	_loading = true
-	var secs := Inventory.tuning.quick_move_seconds
+	var secs = Autoloads.inventory().tuning.quick_move_seconds
 	if tile != null and is_instance_valid(tile) and secs > 0.0 and DisplayServer.get_name() != "headless":
 		var t := 0.0
 		while t < secs and is_instance_valid(tile):
@@ -651,26 +651,26 @@ func quick_move_slot(c: int, i: int, tile: SlotButton = null) -> void:
 			t += get_process_delta_time()
 	_loading = false
 	# Still open and still the same stack? (Something may have moved while the bar ran.)
-	var list := Inventory.slots(c)
+	var list = Autoloads.inventory().slots(c)
 	if not is_open or i >= list.size() or (list[i] as Dictionary).is_empty() \
-			or list[i].id != id or int(list[i].count) != count or Inventory.quick_target(c, i) != to:
+			or list[i].id != id or int(list[i].count) != count or Autoloads.inventory().quick_target(c, i) != to:
 		_refresh()
 		return
 	_selected = Vector2i(-1, -1)
-	Inventory.quick_move(c, i)
-	_on_use_feedback("Moved to %s" % Inventory.NAMES[to], true)
+	Autoloads.inventory().quick_move(c, i)
+	_on_use_feedback("Moved to %s" % InvIds.NAMES[to], true)
 	_refresh()
 
 
 func _is_shoe_at(c: int, i: int) -> bool:
-	var list := Inventory.slots(c)
+	var list = Autoloads.inventory().slots(c)
 	return i < list.size() and not (list[i] as Dictionary).is_empty() and ItemDB.is_shoe(list[i].id)
 
 
 func _wear(c: int, i: int) -> void:
-	var id: StringName = Inventory.slots(c)[i].id
+	var id: StringName = Autoloads.inventory().slots(c)[i].id
 	_selected = Vector2i(-1, -1)
-	if Inventory.wear_from(c, i):
+	if Autoloads.inventory().wear_from(c, i):
 		_on_use_feedback("Wearing %s" % ItemDB.display_name(id), true)
 	else:
 		_on_use_feedback(_why_stuck(c, i), false)
@@ -678,7 +678,7 @@ func _wear(c: int, i: int) -> void:
 
 
 func _take_off() -> void:
-	if Inventory.take_off_shoes():
+	if Autoloads.inventory().take_off_shoes():
 		_on_use_feedback("Shoes off", true)
 	else:
 		_on_use_feedback("No room for them in your pack", false)
@@ -686,10 +686,10 @@ func _take_off() -> void:
 
 
 func _why_stuck(c: int, i: int) -> String:
-	var s: Dictionary = Inventory.slots(c)[i]
-	if c == Inventory.BELT and i == 0:
+	var s: Dictionary = Autoloads.inventory().slots(c)[i]
+	if c == InvIds.BELT and i == 0:
 		return "The ice axe stays on your belt"
-	if c == Inventory.STASH and not Inventory.stash_reachable():
+	if c == InvIds.STASH and not Autoloads.inventory().stash_reachable():
 		return "The stash is in your tent's chest"
 	return "No room for %s" % ItemDB.display_name(s.id).to_lower()
 
@@ -707,7 +707,7 @@ func _close_menu() -> void:
 func _open_menu(c: int, i: int, tile: Control = null) -> void:
 	_close_menu()
 	_pick(c, i)
-	var list := Inventory.slots(c)
+	var list = Autoloads.inventory().slots(c)
 	if i >= list.size() or (list[i] as Dictionary).is_empty():
 		return
 	var s: Dictionary = list[i]
@@ -742,28 +742,28 @@ func _fill_menu(box: VBoxContainer, c: int, i: int, s: Dictionary, splitting: bo
 		box.remove_child(ch)
 		ch.queue_free()
 	var count := int(s.count)
-	var locked := not Inventory.stash_reachable() and c == Inventory.STASH
+	var locked = not Autoloads.inventory().stash_reachable() and c == InvIds.STASH
 	box.add_child(_label("%s%s" % [ItemDB.display_name(s.id), "  x%d" % count if count > 1 else ""], 14, UiStyle.CREAM))
 	if not splitting:
 		if str(ItemDB.info(s.id).get("use", "")) != "" and not locked:
 			_menu_button(box, "Use", func() -> void:
 				_close_menu()
-				Inventory.use_slot(c, i))
+				Autoloads.inventory().use_slot(c, i))
 		if ItemDB.is_shoe(s.id):
 			_menu_button(box, "Wear", func() -> void:
 				_close_menu()
 				_wear(c, i), locked)
-		for to: int in [Inventory.BELT, Inventory.POUCH, Inventory.PACK, Inventory.STASH]:
+		for to: int in [InvIds.BELT, InvIds.POUCH, InvIds.PACK, InvIds.STASH]:
 			if to == c:
 				continue
 			var ok := _can_send(c, i, s, to)
-			_menu_button(box, "To %s" % Inventory.NAMES[to], func() -> void:
+			_menu_button(box, "To %s" % InvIds.NAMES[to], func() -> void:
 				_close_menu()
 				_move(c, i, to), not ok)
 		_menu_button(box, "Split…", func() -> void: _fill_menu(box, c, i, s, true), count < 2 or locked)
 		_menu_button(box, "Drop", func() -> void:
 			_close_menu()
-			drop_to_ground(c, i), locked or (c == Inventory.BELT and i == 0))
+			drop_to_ground(c, i), locked or (c == InvIds.BELT and i == 0))
 		return
 	# Split: pick how many, then where they go.
 	var amount := maxi(1, count / 2)
@@ -780,33 +780,33 @@ func _fill_menu(box: VBoxContainer, c: int, i: int, s: Dictionary, splitting: bo
 	slider.value_changed.connect(func(v: float) -> void:
 		amount = int(v)
 		num.text = "Take %d of %d" % [amount, count])
-	for to: int in [Inventory.BELT, Inventory.POUCH, Inventory.PACK, Inventory.STASH]:
+	for to: int in [InvIds.BELT, InvIds.POUCH, InvIds.PACK, InvIds.STASH]:
 		if to == c:
 			continue
-		var ok := Inventory.room_for(to, s.id) > 0 and not (not Inventory.stash_reachable() and to == Inventory.STASH)
-		_menu_button(box, "To %s" % Inventory.NAMES[to], func() -> void:
+		var ok = Autoloads.inventory().room_for(to, s.id) > 0 and not (not Autoloads.inventory().stash_reachable() and to == InvIds.STASH)
+		_menu_button(box, "To %s" % InvIds.NAMES[to], func() -> void:
 			_close_menu()
 			_selected = Vector2i(-1, -1)
-			Inventory.move_amount(c, i, to, amount)
+			Autoloads.inventory().move_amount(c, i, to, amount)
 			_refresh(), not ok)
 	_menu_button(box, "Split here", func() -> void:
 		_close_menu()
 		_selected = Vector2i(-1, -1)
-		Inventory.split_stack(c, i, amount)
-		_refresh(), Inventory.used_slots(c) >= Inventory.capacity(c))
+		Autoloads.inventory().split_stack(c, i, amount)
+		_refresh(), Autoloads.inventory().used_slots(c) >= Autoloads.inventory().capacity(c))
 	_menu_button(box, "Drop these", func() -> void:
 		_close_menu()
 		_selected = Vector2i(-1, -1)
-		Inventory.drop_slot(c, i, amount)
+		Autoloads.inventory().drop_slot(c, i, amount)
 		_refresh())
 
 
 func _can_send(c: int, i: int, s: Dictionary, to: int) -> bool:
-	if c == Inventory.BELT and i == 0:
+	if c == InvIds.BELT and i == 0:
 		return false
-	if not Inventory.stash_reachable() and (to == Inventory.STASH or c == Inventory.STASH):
+	if not Autoloads.inventory().stash_reachable() and (to == InvIds.STASH or c == InvIds.STASH):
 		return false
-	return Inventory.room_for(to, s.id) > 0
+	return Autoloads.inventory().room_for(to, s.id) > 0
 
 
 func _menu_button(box: VBoxContainer, text: String, action: Callable, disabled := false) -> void:
@@ -835,7 +835,7 @@ func _refresh_detail() -> void:
 	for child in _buttons.get_children():
 		child.queue_free()
 	var c := _selected.x
-	var list: Array = Inventory.slots(c) if c >= 0 else []
+	var list: Array = Autoloads.inventory().slots(c) if c >= 0 else []
 	if c < 0 or _selected.y >= list.size() or (list[_selected.y] as Dictionary).is_empty():
 		_detail_icon.texture = UiStyle.icon("ui_backpack")
 		_detail_name.text = "Click an item"
@@ -847,24 +847,24 @@ func _refresh_detail() -> void:
 	_detail_icon.texture = UiStyle.item_icon(s.id)
 	_detail_name.text = "%s%s" % [ItemDB.display_name(s.id), "   x%d" % int(s.count) if int(s.count) > 1 else ""]
 	_detail_text.text = "%s  ·  %.1f kg  ·  worth %s\n%s" % [ItemDB.kind_name(ItemDB.kind(s.id)),
-		ItemDB.weight(s.id), Wallet.format(ItemDB.value(s.id)), info.get("desc", "")]
+		ItemDB.weight(s.id), Autoloads.wallet().format(ItemDB.value(s.id)), info.get("desc", "")]
 	var slot := _selected.y
-	if str(info.get("use", "")) != "" and (c != Inventory.STASH or Inventory.stash_reachable()):
-		_button("Use", func() -> void: Inventory.use_slot(c, slot))
+	if str(info.get("use", "")) != "" and (c != InvIds.STASH or Autoloads.inventory().stash_reachable()):
+		_button("Use", func() -> void: Autoloads.inventory().use_slot(c, slot))
 	if ItemDB.is_shoe(s.id):
-		_button("Wear", _wear.bind(c, slot), c == Inventory.STASH and not Inventory.stash_reachable())
-	for to: int in [Inventory.BELT, Inventory.PACK, Inventory.POUCH, Inventory.STASH]:
+		_button("Wear", _wear.bind(c, slot), c == InvIds.STASH and not Autoloads.inventory().stash_reachable())
+	for to: int in [InvIds.BELT, InvIds.PACK, InvIds.POUCH, InvIds.STASH]:
 		if to == c:
 			continue
-		var ok: bool = Inventory.room_for(to, s.id) > 0 \
-			and not (not Inventory.stash_reachable() and (to == Inventory.STASH or c == Inventory.STASH))
-		_button("To %s" % Inventory.NAMES[to], _move.bind(c, slot, to), not ok)
-	_button("Drop", drop_to_ground.bind(c, slot), not Inventory.stash_reachable() and c == Inventory.STASH)
+		var ok: bool = Autoloads.inventory().room_for(to, s.id) > 0 \
+			and not (not Autoloads.inventory().stash_reachable() and (to == InvIds.STASH or c == InvIds.STASH))
+		_button("To %s" % InvIds.NAMES[to], _move.bind(c, slot, to), not ok)
+	_button("Drop", drop_to_ground.bind(c, slot), not Autoloads.inventory().stash_reachable() and c == InvIds.STASH)
 
 
 func _move(from: int, slot: int, to: int) -> void:
 	_selected = Vector2i(-1, -1)
-	Inventory.move(from, slot, to)
+	Autoloads.inventory().move(from, slot, to)
 	_refresh()
 
 
@@ -922,7 +922,7 @@ class DropCatcher extends Control:
 		if not (data is Dictionary):
 			return false
 		var c := int((data as Dictionary).get("area", -1))
-		return c >= 0 and c <= Inventory.BELT and not (not Inventory.stash_reachable() and c == Inventory.STASH)
+		return c >= 0 and c <= InvIds.BELT and not (not Autoloads.inventory().stash_reachable() and c == InvIds.STASH)
 
 	func _drop_data(_at: Vector2, data: Variant) -> void:
 		screen.drop_to_ground(int(data.area), int(data.index))

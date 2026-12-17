@@ -61,6 +61,10 @@ func _run() -> void:
 	inv.stash_open = true
 	inv.reset_profile()
 
+	# InvIds mirrors Inventory's ids for scripts that can't name the autoload.
+	_check(InvIds.PACK == inv.PACK and InvIds.POUCH == inv.POUCH and InvIds.STASH == inv.STASH and InvIds.BELT == inv.BELT, "InvIds matches the container ids")
+	_check(InvIds.BELT_SLOTS == inv.BELT_SLOTS and InvIds.NAMES == inv.NAMES and InvIds.AXE == inv.AXE, "InvIds matches the other constants")
+
 	# Juniper sells the lamp and batteries, and not a second axe.
 	var stock: Array = load("res://scripts/systems/shop_screen.gd").STOCKS[&"juniper"]
 	var ids: Array = stock.map(func(e: Array) -> StringName: return e[0])

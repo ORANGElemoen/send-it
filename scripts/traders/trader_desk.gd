@@ -68,7 +68,7 @@ func talk_to(t: WorldTrader) -> void:
 
 
 func _on_closed() -> void:
-	if not Vitals.is_downed:  # going down while trading: the "you went down" panel owns the controls
+	if not Autoloads.vitals().is_downed:  # going down while trading: the "you went down" panel owns the controls
 		player.input_enabled = true
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
