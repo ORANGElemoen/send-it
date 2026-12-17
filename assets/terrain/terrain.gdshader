@@ -51,6 +51,7 @@ void fragment() {
 	// Signature look: canyon strata on the steep rock, only while look_toon is on.
 	float strata = vtx_strata(wpos) * 0.45 * look_toon * (1.0 - flat_k);
 	base *= mix(vec3(1.0), vec3(0.84, 0.68, 0.66), strata);
+	base *= vtx_rock_tone(wpos, 1.0 - flat_k, look_toon);
 	ALBEDO = base * brightness * mix(vec3(1.0), tint, tint_strength);
 	ROUGHNESS = 1.0;
 	// Bumps on flat ground from the normal map, in world space.

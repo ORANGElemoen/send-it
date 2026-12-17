@@ -49,6 +49,7 @@ void fragment() {
 
 	float strata = vtx_strata(wp) * strata_strength * look_toon * (1.0 - abs(tn.y));
 	a *= mix(vec3(1.0), vec3(0.84, 0.68, 0.66), strata);
+	a *= vtx_rock_tone(wp, 1.0 - abs(tn.y), look_toon);
 	ALBEDO = a;
 	ROUGHNESS = 1.0;
 
