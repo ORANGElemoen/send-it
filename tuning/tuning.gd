@@ -253,6 +253,12 @@ extends Resource
 ## In the storm: extra grip drain (0.5 = 50% more), and how much faster rivals throw.
 @export_range(0, 3, 0.05) var storm_drain_extra: float = 0.5
 @export_range(1, 4, 0.1) var storm_throw_boost: float = 2.0
+## In the storm you also tire and, slowly, get hurt. Per second at full depth; both grow
+## towards `storm_late_factor` times as the zone closes. Health never drops below the floor.
+@export_range(0, 20, 0.1) var storm_stamina_drain: float = 3.0
+@export_range(0, 5, 0.05) var storm_health_drain: float = 0.4
+@export_range(1, 5, 0.1) var storm_late_factor: float = 2.5
+@export_range(0, 100, 1) var storm_health_floor: float = 15.0
 
 @export_group("Race")
 ## A rival also climbs the Extraction Tower. Top out before it does and you earn this
