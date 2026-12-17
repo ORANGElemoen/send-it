@@ -1,5 +1,8 @@
 # VERTEX: changelog
 
+## 17 Dec 2026: world audit, props sit on the ground
+- New `tests/prop_ground_test.gd` checks every prop and forest instance against the ground. Fixed props hanging over cliff edges on stages (`MapStage.settle`), cave dressing floating in rock, lost-gear camps hovering on slopes. Report: `docs/world_audit.md`. Tools: `tools/cam_shots.gd`, `tools/shots_at.gd`.
+
 ## 16 Dec 2026: backpack tiers and equippable shoes
 - **Backpacks**, bought once at Juniper's, best one counts: tier 1 starter (12 slots, heavy at 18 kg), tier 2 Alpine pack (+3 slots, heavy limit x1.35, load feels 15% lighter, learn at the bench, 450 Bolts), tier 3 Expedition pack (the old big pack: +6 slots, x1.8, 30% lighter, 900 Bolts). "Feels lighter" scales grip and stamina drain (`Vitals.felt_weight()`). Tuning group "Tent and learning".
 - **Shoes**: one worn pair (right-click, or Wear in the item menu; FEET row under the pouch). Worn shoes survive going down. Grip shoes (Rental / Crag / Comp: +0.5 / +1 / +1.5 grip rings, topped up whenever you stand on the ground), speed shoes (Trail / Fell / Peak runners: +8 / 14 / 20%), combos: Approach shoes (speed + stamina), Haul boots (stamina + carry), Send kicks (grip + speed). Stats live in `ItemDB` ("shoe"); `Inventory.shoes`, `wear_from()`, `take_off_shoes()`, `shoe_stat()`. Tier 1 pairs are always sold, tiers 2 and 3 need bench blueprints.
@@ -179,3 +182,4 @@ Earlier history is in git (`git log`) and in the PR list of ORANGElemoen/send-it
 - Tests can no longer touch real saves: SavePaths.resolve gives headless runs user://test_* copies of every save file (profile, settings, audio, map, records, learning, progress).
 - Falling through the floor after the van trip (Orange, 16 Dec): not reproduced here. Hardening: the old floor stays until a ray proves the terrain collision is live; main.gd rescues a player who drops below y -60 to the last solid ground; two-trip no-falling test in loading_test.
 - World load floor swap is now strictly ground-verified: a ray must hit the terrain's own Collision_x_z chunk at the player (old floor excluded) before the old floor is retired; no timeout fallback. If it takes long the loading screen lifts after ~4 s of physics and the old floor stays, a watcher keeps retrying and rebuilds the nearby chunk collision, and a WARNING with OS, Godot version, physics engine and chunk details is logged. loading_test asserts terrain.collision_verified.
+- Ground (old endless floor) is never moved in the editor (saving the scene used to keep it retired at y -300) and is reset to y 0, visible, at the start of every runtime build, so an already-saved scene still has a floor. The ground proof ray skips props and other scenes' floors.

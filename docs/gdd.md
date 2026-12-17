@@ -309,3 +309,7 @@ solo vs squads. Claude's leanings are noted as [Suggestion] above where relevant
 ## Backpack tiers and shoes [Built]
 - Backpacks (tier 1 starter, tier 2 Alpine, tier 3 Expedition): more slots, a higher "heavy" limit before sprinting stops, and the same load feels lighter for grip and stamina drain. Bought once at Juniper's after learning the blueprint at the tent bench.
 - Shoes: one worn pair, kept if you go down. Grip shoes add grip rings that refill on the ground, speed shoes move you faster, combos mix speed, stamina, carry and grip. Numbers: ItemDB "shoe" entries and tuning group "Tent and learning".
+
+## Loot shuffle [Built 17 Dec]
+- Every loot spot is always there, but what lies in it is drawn fresh from its tier each time the world is built (each deploy). Tier pools are `MapKit.LOOT`: common (food, chalk, pitons, small cash), good (rope, first aid, camera, 120 Bolt tin) and rare (geode, 350 Bolt tin, old ice axe). Orange's call: shuffle the finds, not the places.
+- `MapKit.seed_loot(n)` fixes the draw for tests. Test: `tests/loot_shuffle_test.gd`.

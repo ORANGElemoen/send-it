@@ -118,6 +118,8 @@ var _detail := FastNoiseLite.new()
 var _wobble: Array[PackedFloat32Array] = []
 var _pads: Array[Vector4] = []
 var _built := false
+## Group of the one terrain in a scene, so stages can find it.
+const GROUP := &"world_terrain"
 
 
 ## Emitted as the world is built behind a loading screen (fraction 0..1).
@@ -128,6 +130,7 @@ var building := false
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	var loading := get_node_or_null(^"/root/Loading")
 	if loading != null and bool(loading.get("active")) and not Engine.is_editor_hint():
 		# Build a slice per frame so the loading bar can move and the screen never freezes.
@@ -225,6 +228,13 @@ func trail_points(index: int, steps := 24) -> PackedVector2Array:
 ## frame between slices and reports progress; otherwise it finishes at once.
 func build(yielding: bool = false) -> void:
 	collision_verified = false
+	if not Engine.is_editor_hint():
+		# A scene saved while the editor had retired the old floor must not start without one:
+		# put it back (flat at y = 0, level with the start clearing) until the terrain is proven.
+		var floor_node := get_node_or_null(ground_path) as Node3D
+		if floor_node != null:
+			floor_node.position.y = 0.0
+			floor_node.visible = true
 	for child in get_children():
 		child.queue_free()
 	_setup_noise()
@@ -256,6 +266,7 @@ func build(yielding: bool = false) -> void:
 		traders.build(self, forest, lost_gear)
 	await _step(yielding, 0.95, "Camp gear and traders")
 	_built = true
+	_settle_stage_props()
 	var ground := get_node_or_null(ground_path) as Node3D
 	if yielding and ground != null:
 		# Keep the old floor under the player until a ray proves the new ground is solid.
@@ -275,11 +286,36 @@ func build(yielding: bool = false) -> void:
 	built.emit()
 
 
+func is_built() -> bool:
+	return _built
+
+
+## Up-component of the ground normal at a point (1 = flat, 0 = vertical).
+func slope_up(x: float, z: float) -> float:
+	var dx := height_at(x + 1.0, z) - height_at(x - 1.0, z)
+	var dz := height_at(x, z + 1.0) - height_at(x, z - 1.0)
+	return Vector3(-dx, 2.0, -dz).normalized().y
+
+
+## Stages that were built before the ground existed drop their dressing onto it now.
+func _settle_stage_props() -> void:
+	if Engine.is_editor_hint():
+		return
+	var stages := get_node_or_null(stages_path)
+	if stages == null:
+		return
+	for child in stages.get_children():
+		if child is MapStage and not (child as MapStage).building:
+			(child as MapStage).settle(self)
+
+
 ## True once a ray has found this terrain's own collision at the start.
 var collision_verified := false
 
 
 func _retire_old_floor(ground: Node3D) -> void:
+	if Engine.is_editor_hint():
+		return  # never change the scene's Ground in the editor: saving would keep it
 	ground.visible = false  # the terrain is the floor now
 	ground.position.y = -300.0  # and its endless plane mustn't cap the caves' dark pitches
 	collision_verified = true
@@ -304,13 +340,16 @@ func _ground_hit(xz: Vector2) -> Node:
 	if ground != null:
 		for n in ground.find_children("*", "CollisionObject3D", true, false):
 			skip.append((n as CollisionObject3D).get_rid())
-	q.exclude = skip
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
-	if hit.is_empty():
-		return null
-	var c := hit["collider"] as Node
-	if c != null and c.get_parent() == self and String(c.name).begins_with("Collision_"):
-		return c
+	# Props, trees or other scenes' floors may sit in front of the ground: skip past them.
+	for _i in 8:
+		q.exclude = skip
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if hit.is_empty():
+			return null
+		var c := hit["collider"] as Node
+		if c != null and c.get_parent() == self and String(c.name).begins_with("Collision_"):
+			return c
+		skip.append(hit["rid"])
 	return null
 
 

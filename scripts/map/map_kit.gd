@@ -94,9 +94,13 @@ static func box(parent: Node3D, size: Vector3, pos: Vector3, col: Color, rot_y: 
 	return mi
 
 
+## Meta key on props that follow the terrain: their height above the ground (m).
+const SETTLE_Y := &"settle_y"
+
+
 ## Places a MegaKit model. collide: "hull" (follows the model's shape),
 ## "trunk" (thin cylinder) or "" (walk through it: grass, pebbles).
-static func prop(parent: Node3D, model: String, pos: Vector3, rot_y: float, scl: Vector3, collide: String = "") -> Node3D:
+static func prop(parent: Node3D, model: String, pos: Vector3, rot_y: float, scl: Vector3, collide: String = "", settle: bool = false) -> Node3D:
 	var packed := load(KIT + model + ".gltf") as PackedScene
 	if packed == null:
 		return null
@@ -123,7 +127,22 @@ static func prop(parent: Node3D, model: String, pos: Vector3, rot_y: float, scl:
 		body.position = pos
 		body.rotation.y = rot_y
 		parent.add_child(body)
+		if settle:
+			mark_settle(body, pos.y, model, scl)
+	if settle:
+		mark_settle(node, pos.y, model, scl)
 	return node
+
+
+## Tags a ground-dressing prop so MapStage.settle() drops it onto the real terrain
+## (or removes it where the ground is too steep): rocks sink a little into the ground.
+static func mark_settle(node: Node3D, local_y: float, model: String, scl: Vector3) -> void:
+	var sink := 0.0
+	if model.begins_with("Rock_"):
+		sink = 0.25 * scl.y
+	elif model.contains("Tree") or model.begins_with("Pine"):
+		sink = 0.3  # roots go into the slope
+	node.set_meta(SETTLE_Y, local_y - sink)
 
 
 ## Boulders from the MegaKit are bright yellow; give them the same dusty stone as the cliffs.
@@ -160,7 +179,7 @@ static func scatter(parent: Node3D, rng: RandomNumberGenerator, models: Array, c
 		var r := sqrt(rng.randf_range(r_min * r_min, r_max * r_max))
 		var pos := center + Vector3(sin(a) * r, 0, cos(a) * r)
 		var sc := rng.randf_range(min_s, max_s)
-		prop(parent, models[rng.randi() % models.size()], pos, rng.randf_range(0, TAU), Vector3.ONE * sc, collide)
+		prop(parent, models[rng.randi() % models.size()], pos, rng.randf_range(0, TAU), Vector3.ONE * sc, collide, true)
 
 
 ## A pole with a banner. Visible from far away: use it on every top.
@@ -182,10 +201,26 @@ static func flag(parent: Node3D, pos: Vector3, col: Color, height: float = 3.0) 
 
 ## Loot by tier: [item id in ItemDB, how many].
 const LOOT := {
-	1: [[&"energy_bar", 2], [&"chalk", 2], [&"water", 1], [&"bandage", 2], [&"bolts", 40], [&"battery", 2]],
-	2: [[&"rope", 1], [&"first_aid", 1], [&"old_watch", 1], [&"bolts", 120]],
-	3: [[&"geode", 1], [&"bolts", 350]],
+	1: [[&"energy_bar", 2], [&"chalk", 2], [&"water", 1], [&"bandage", 2], [&"bolts", 40], [&"battery", 2], [&"pitons", 1]],
+	2: [[&"rope", 1], [&"first_aid", 1], [&"old_watch", 1], [&"bolts", 120], [&"trail_mix", 2], [&"lost_camera", 1]],
+	3: [[&"geode", 1], [&"bolts", 350], [&"ice_axe", 1], [&"old_watch", 2]],
 }
+
+## Draws what each loot spot holds. Every spot is always there, but what lies in
+## it is drawn fresh each time the world is built (every run), so finds differ.
+## Tests can call seed_loot(n) to get the same draw twice.
+static var _loot_rng := _make_rng()
+
+
+static func _make_rng() -> RandomNumberGenerator:
+	var r := RandomNumberGenerator.new()
+	r.randomize()
+	return r
+
+
+## Fixes the loot draw (tests). Without it every world is a new draw.
+static func seed_loot(value: int) -> void:
+	_loot_rng.seed = value
 
 
 ## Stops everything drawable under this node from drawing beyond a distance
@@ -256,7 +291,7 @@ static func crash_pad(parent: Node3D, pos: Vector3, rot_y: float, colour: int = 
 ## tier: 1 common, 2 good, 3 rare.
 static func loot_spot(parent: Node3D, pos: Vector3, tier: int) -> Marker3D:
 	var items: Array = LOOT[tier]
-	var item: Array = items[absi(hash(pos)) % items.size()]
+	var item: Array = items[_loot_rng.randi() % items.size()]
 	return _spot(parent, pos, tier, item[0], item[1])
 
 

@@ -67,6 +67,7 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
 - World map (M): `scripts/map/world_map_screen.gd` (added by `Expedition.attach` when the scene has a
   `WorldTerrain`) and autoload `MapData` (`map_memory.gd`: visited places and your pins, `user://map.cfg`).
   New stages count as visited by name (`stage_name`); the compass and floating markers consult `MapData`.
+- Ground dressing (`MapKit.scatter`, lost gear) follows the terrain: `MapStage.settle()` drops tagged props onto `WorldTerrain.height_at` and removes them on steep ground. Audit: `docs/world_audit.md`.
 - `scripts/branding/vertex_logo.gd` (`VertexLogo.stick(parent, pos, normal, size)`): the logo as a flat decal. Only put it on a real surface (door, canvas, board, plate), never floating.
 - `scripts/game.gd` (autoload `Game`): input actions are registered in code, not project settings.
 
@@ -93,6 +94,8 @@ godot --headless --path . --script res://tests/world_map_test.gd  # WORLD MAP TE
 godot --headless --path . --script res://tests/branding_test.gd  # BRANDING TEST PASSED
 godot --headless --path . --script res://tests/loading_test.gd  # LOADING TEST PASSED
 godot --headless --path . --script res://tests/save_slots_test.gd  # SAVE SLOTS TEST PASSED
+godot --headless --path . --script res://tests/prop_ground_test.gd  # PROP GROUND TEST PASSED (nothing floats or is buried)
+godot --headless --path . --script res://tests/loot_shuffle_test.gd  # LOOT SHUFFLE TEST PASSED
 godot --path .                                              # play
 ```
 
