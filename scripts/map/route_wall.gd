@@ -43,6 +43,7 @@ func _build_stage() -> void:
 		face.rock_width = WIDTH
 		face.rock_depth = DEPTH
 		face.rock_tint = tint
+		face.rock_natural = true
 		face.pitch_plan = pitch_plan
 	face.route_name = route_name
 	face.grade = grade

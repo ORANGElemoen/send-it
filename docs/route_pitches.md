@@ -25,3 +25,9 @@ route on a `plain` pitch so the top is flat.
 `stage_proving_wall.gd` (test wall), `tests/pitches_test.gd`, `tools/pitch_shots.gd`.
 `Climber` treats group `smooth_rock` as climbable only while leaping, and carries on up an
 inside corner where a slab meets a wall. `RivalBot` leaps when it is stalled under a band.
+
+## Natural rock
+`ClimbFace.rock_natural` (on for every pitch route) tapers the rock toward the top and wraps
+boulders (`RockWrap` node) round the flanks, back and skyline, with rubble at the foot. The climbing
+face stays flat. The boulders are part of the cliff, so the prop-ground audit skips `RockWrap`.
+Tuning: "Route pitches" > `rock_taper`.

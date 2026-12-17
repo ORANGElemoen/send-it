@@ -90,44 +90,58 @@ static func tilt_at(pitches: Array[Dictionary], y: float) -> float:
 
 # --- Rock ----------------------------------------------------------------------
 
+## Half the rock's width at height y: straight, or tapering in towards the top when `natural`.
+static func half_width(width: float, height: float, natural: bool, y: float) -> float:
+	if not natural:
+		return width * 0.5
+	return width * 0.5 * lerpf(1.0, tuning().rock_taper, clampf(y / maxf(height, 1.0), 0.0, 1.0))
+
+
 ## The rock behind the face: one solid block per pitch (each is convex, so it
 ## collides well), from the face back to `depth` metres behind the z = 0 plane.
-static func build_rock(parent: Node3D, pitches: Array[Dictionary], width: float, depth: float, tint: Color) -> void:
-	# Double sided, so no face can ever be missing whichever way a quad is wound.
-	var rock_mat := MapKit.rock_material(tint).duplicate() as StandardMaterial3D
-	rock_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	for p in pitches:
-		var strip := _wedge(parent, p, width, depth, rock_mat)
+## `natural` tapers it and wraps the sides, back, top and foot in boulders.
+static func build_rock(parent: Node3D, pitches: Array[Dictionary], width: float, depth: float, tint: Color,
+		natural := false, seed_value := 1) -> void:
+	var height := float(pitches[-1].y1)
+	for i in pitches.size():
+		var p := pitches[i]
+		# Double sided, so no face can ever be missing whichever way a quad is wound.
+		# A faint change of tint from pitch to pitch reads as rock strata.
+		var rock_mat := MapKit.rock_material(tint.darkened(0.03 * (i % 3) if natural else 0.0)).duplicate() as StandardMaterial3D
+		rock_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var hw0 := half_width(width, height, natural, float(p.y0))
+		var hw1 := half_width(width, height, natural, float(p.y1))
+		_wedge(parent, p, hw0, hw1, depth, rock_mat)
 		if p.kind == "dyno":
-			_polished_band(parent, p, width, strip)
+			_polished_band(parent, p, (hw0 + hw1) - 0.1)
+	if natural:
+		_boulders(parent, pitches, width, depth, height, seed_value)
 
 
-static func _wedge(parent: Node3D, p: Dictionary, width: float, depth: float, mat: Material) -> Node3D:
+static func _wedge(parent: Node3D, p: Dictionary, hw0: float, hw1: float, depth: float, mat: Material) -> Node3D:
 	var y0 := float(p.y0) - (1.0 if float(p.y0) < 0.01 else 0.0)
 	var y1 := float(p.y1)
 	var zb := -depth
-	var hw := width * 0.5
 	# The block's corners (x = -hw..hw), as a face z0 -> z1 over y0 -> y1.
 	var pts := PackedVector3Array()
-	for x in [-hw, hw]:
-		pts.append(Vector3(x, y0, float(p.z0)))
-		pts.append(Vector3(x, y1, float(p.z1)))
-		pts.append(Vector3(x, y0, zb))
-		pts.append(Vector3(x, y1, zb))
+	for x in [-1.0, 1.0]:
+		pts.append(Vector3(x * hw0, y0, float(p.z0)))
+		pts.append(Vector3(x * hw1, y1, float(p.z1)))
+		pts.append(Vector3(x * hw0, y0, zb))
+		pts.append(Vector3(x * hw1, y1, zb))
 	var holder := Node3D.new()
 	parent.add_child(holder)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(-1)
 	var centre := Vector3(0, (y0 + y1) * 0.5, zb * 0.5)
-	# front face, top, and the two sides
+	# front face, top, the two sides, back and underside
 	_quad(st, pts[0], pts[1], pts[5], pts[4], centre)
 	_quad(st, pts[1], pts[3], pts[7], pts[5], centre)
 	_quad(st, pts[0], pts[2], pts[3], pts[1], centre)
 	_quad(st, pts[4], pts[5], pts[7], pts[6], centre)
-	_quad(st, pts[0], pts[4], pts[6], pts[2], centre)
-	_quad(st, pts[2], pts[3], pts[7], pts[6], centre)  # the back, so the block is closed on every side
-	_quad(st, pts[0], pts[2], pts[6], pts[4], centre)  # the underside
+	_quad(st, pts[2], pts[3], pts[7], pts[6], centre)
+	_quad(st, pts[0], pts[2], pts[6], pts[4], centre)
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
@@ -142,6 +156,57 @@ static func _wedge(parent: Node3D, p: Dictionary, width: float, depth: float, ma
 		body.add_child(cs)
 		holder.add_child(body)
 	return holder
+
+
+## Boulders wrapped round the block so it reads as a rounded crag, not a box: up both
+## flanks, along the back, on the top edge (clear of the front, where you top out and the
+## flag stands) and as rubble round the foot. The climbing face itself stays flat.
+static func _boulders(holder: Node3D, pitches: Array[Dictionary], width: float, depth: float, height: float, seed_value: int) -> void:
+	# The boulders are part of the cliff (stacked on and into it), not loose props on the ground.
+	var parent := Node3D.new()
+	parent.name = "RockWrap"
+	holder.add_child(parent)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value * 104729 + 17
+	var rocks := MapKit.ROCKS
+	for side: float in [-1.0, 1.0]:
+		var h := 0.6
+		while h < height - 0.5:
+			var hw := half_width(width, height, true, h)
+			var sc := rng.randf_range(1.0, 1.6)
+			# Behind the climbing face (never in front of it), tucked into the flank.
+			var z := z_at(pitches, h) - rng.randf_range(2.2, 5.5)
+			MapKit.prop(parent, rocks[rng.randi() % 3], Vector3(side * (hw - 0.2 + rng.randf_range(0.0, 0.5)), h - 0.9, z),
+				rng.randf_range(0, TAU), Vector3(sc, sc * rng.randf_range(1.0, 1.5), sc), "hull")
+			h += rng.randf_range(2.4, 3.4)
+	# The back: boulders poking out past the back plane, so its edges are never straight.
+	var h := 0.4
+	while h < height - 0.5:
+		var hw := half_width(width, height, true, h)
+		for x in [-hw * 0.55, hw * 0.55]:
+			var sc := rng.randf_range(1.1, 1.7)
+			MapKit.prop(parent, rocks[rng.randi() % 3], Vector3(x + rng.randf_range(-0.6, 0.6), h - 0.9, -depth + rng.randf_range(0.2, 1.0)),
+				rng.randf_range(0, TAU), Vector3(sc, sc * rng.randf_range(1.0, 1.4), sc), "hull")
+		h += rng.randf_range(2.8, 3.6)
+	# The top edge: a ragged skyline along the sides and back, front left clear.
+	var top_z := z_at(pitches, height)
+	var hw_top := half_width(width, height, true, height)
+	for k in 7:
+		var t := float(k) / 6.0
+		var x := rng.randf_range(-hw_top, hw_top) * 0.9
+		var z := lerpf(top_z - 3.0, -depth + 0.5, t)
+		var sc := rng.randf_range(0.8, 1.5)
+		MapKit.prop(parent, rocks[rng.randi() % 3], Vector3(x, height - 1.1, z), rng.randf_range(0, TAU), Vector3(sc, sc * rng.randf_range(0.8, 1.3), sc), "hull")
+	for side: float in [-1.0, 1.0]:
+		var sc := rng.randf_range(1.2, 1.8)
+		MapKit.prop(parent, rocks[rng.randi() % 3], Vector3(side * (hw_top - 0.3), height - 1.2, top_z - 4.0 - rng.randf_range(0.0, 3.0)), rng.randf_range(0, TAU), Vector3(sc, sc * 1.2, sc), "hull")
+	# Rubble round the foot, half buried, so the rock comes out of the ground.
+	var hw0 := half_width(width, height, true, 0.0)
+	for k in 9:
+		var side := -1.0 if k % 2 == 0 else 1.0
+		var sc := rng.randf_range(0.5, 1.1)
+		var z := lerpf(1.0, -depth, rng.randf())
+		MapKit.prop(parent, rocks[rng.randi() % 3], Vector3(side * (hw0 + rng.randf_range(-0.2, 1.6)), -0.5, z), rng.randf_range(0, TAU), Vector3(sc, sc * 0.8, sc), "hull")
 
 
 ## Two triangles, wound so the front faces away from `inside`.
@@ -159,7 +224,7 @@ static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector
 ## A smooth, pale band of rock over a dyno's gap. The lower part can't be climbed, only
 ## leapt across (group smooth_rock), so the leap is the way over; it ends below the catch
 ## so you land on rock you can climb. The pale panel is a little taller than that.
-static func _polished_band(parent: Node3D, p: Dictionary, width: float, _holder: Node3D) -> void:
+static func _polished_band(parent: Node3D, p: Dictionary, width: float) -> void:
 	var span := dyno_span(p)
 	var visual_low := dyno_launch_y(p) + 0.25
 	var visual_high := dyno_catch_y(p) - 0.2

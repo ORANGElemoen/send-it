@@ -40,6 +40,11 @@ extends Node3D
 	set(value):
 		build_rock = value
 		_rebuild()
+## Rounder, more natural rock: the sides taper in towards the top and are wrapped in boulders.
+@export var rock_natural := false:
+	set(value):
+		rock_natural = value
+		_rebuild()
 @export var rock_width := 8.0
 @export var rock_depth := 14.0
 @export var rock_tint := Color("e8946a")
@@ -72,7 +77,7 @@ func _rebuild() -> void:
 	for pitch in _pitches:
 		pitch["grade"] = grade
 	if build_rock and not _pitches.is_empty():
-		RoutePitches.build_rock(_built, _pitches, rock_width, rock_depth, rock_tint)
+		RoutePitches.build_rock(_built, _pitches, rock_width, rock_depth, rock_tint, rock_natural, seed_value)
 	# Bolts every 1.5 m, wandering left and right a little.
 	var bolt_mat := MapKit.flat(Color("d8d4cc"))
 	bolt_mat.metallic = 0.6

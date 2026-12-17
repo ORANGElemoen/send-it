@@ -23,6 +23,7 @@ func _build_stage() -> void:
 	face.rock_width = WIDTH
 	face.rock_depth = DEPTH
 	face.pitch_plan = PLAN
+	face.rock_natural = true
 	add_child(face)
 	MapKit.flag(self, Vector3(2.5, HEIGHT, face.top_z() - 1.5), MapKit.GRADE_COLORS[2])
 	# No walk-down ramp: jump off the top and land on the crash pads in front.
