@@ -44,8 +44,7 @@ var _leaving := false
 
 
 func _ready() -> void:
-	hud.set_texts("YOUR TENT", "WASD move   Mouse look   E use   I inventory\n"
-		+ "Chest: your stash   Cot: rest   Bench: learn gear and skills   Door: back to camp\nEsc menu")
+	hud.set_texts("YOUR TENT")
 	hud.setup(climber)
 	DebugPanel.attach(self, climber)
 	_build_room()

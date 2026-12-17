@@ -27,9 +27,12 @@ const GROUP := &"camp_npcs"
 @export var talk_radius := 2.8
 ## Hide the name tag beyond this distance, in metres (0 = always show).
 @export var tag_range := 0.0
+## The role line ("Route board") fades in when you are inside this distance, in metres.
+@export var role_range := 6.0
 
 var _model: Node3D
 var _tag: Label3D
+var _role_tag: Label3D
 var _face_target := Vector3.INF
 
 
@@ -51,19 +54,11 @@ func _ready() -> void:
 		anim.play(idle_animation)
 		anim.seek(randf() * 2.0)
 
-	_tag = Label3D.new()
-	_tag.text = "%s\n%s" % [display_name, role]
-	_tag.position = Vector3(0, 2.15, 0)
-	_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_tag.font_size = 40
-	_tag.pixel_size = 0.005
-	_tag.outline_size = 10
-	_tag.modulate = Color("fff3e0")
-	_tag.outline_modulate = Color(0.1, 0.08, 0.15, 0.9)
-	_tag.no_depth_test = false
-	if tag_range > 0.0:
-		_tag.visibility_range_end = tag_range
-	add_child(_tag)
+	# Name always (out to tag_range); the role only shows once you are close.
+	_tag = _make_tag(display_name, 2.27, 46, Color("fff3e0"))
+	_role_tag = _make_tag(role, 2.06, 30, Color("ffb35c"))
+	_role_tag.modulate.a = 0.0
+	_role_tag.visible = false
 
 	# Solid, but not something to climb.
 	var body := StaticBody3D.new()
@@ -86,12 +81,58 @@ func can_talk_from(pos: Vector3) -> bool:
 	return d.length() <= talk_radius
 
 
+## Fades the role line in as the camera gets within role_range.
+func _update_role_tag() -> void:
+	if _role_tag == null or not _tag.visible:
+		return
+	var rig := get_tree().get_first_node_in_group(CameraRig.GROUP) as CameraRig
+	var cam := get_viewport().get_camera_3d()
+	var want := 0.0
+	if rig != null or cam != null:
+		var at := rig.target_position() if rig != null else cam.global_position
+		var d := at.distance_to(global_position)
+		want = clampf((role_range - d) / 1.5, 0.0, 1.0)
+	if want != _role_tag.modulate.a:
+		_role_tag.modulate.a = want
+		_role_tag.outline_modulate.a = 0.9 * want
+		_role_tag.visible = want > 0.01
+
+
+## Role line alpha (0 far away, 1 close), for tests.
+func role_alpha() -> float:
+	return _role_tag.modulate.a if _role_tag != null else 0.0
+
+
+## No floating text (used by the dialogue portrait).
+func hide_tags() -> void:
+	_tag.visible = false
+	_role_tag.visible = false
+
+
+func _make_tag(text: String, height: float, size: int, col: Color) -> Label3D:
+	var l := Label3D.new()
+	l.text = text
+	l.position = Vector3(0, height, 0)
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.font_size = size
+	l.pixel_size = 0.005
+	l.outline_size = 10
+	l.modulate = col
+	l.outline_modulate = Color(0.1, 0.08, 0.15, 0.9)
+	l.no_depth_test = false
+	if tag_range > 0.0:
+		l.visibility_range_end = tag_range
+	add_child(l)
+	return l
+
+
 ## Turn to look at whoever is talking.
 func face(pos: Vector3) -> void:
 	_face_target = pos
 
 
 func _process(delta: float) -> void:
+	_update_role_tag()
 	if _face_target == Vector3.INF:
 		return
 	var d := _face_target - global_position
