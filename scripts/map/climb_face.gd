@@ -28,6 +28,21 @@ extends Node3D
 	set(value):
 		seed_value = value
 		_rebuild()
+## Pitch styles from the bottom up, e.g. ["plain:5", "dyno:6", "roof:6", "slab:8"]
+## (see RoutePitches). Empty = one plain face, as before.
+@export var pitch_plan: PackedStringArray = PackedStringArray():
+	set(value):
+		pitch_plan = value
+		_rebuild()
+## With a pitch plan, build the rock itself (roofs and slabs change its shape),
+## this wide and this deep behind the face. The stage adds no block of its own.
+@export var build_rock := false:
+	set(value):
+		build_rock = value
+		_rebuild()
+@export var rock_width := 8.0
+@export var rock_depth := 14.0
+@export var rock_tint := Color("e8946a")
 ## Extract by topping out this route.
 @export var is_extraction := false:
 	set(value):
@@ -35,6 +50,7 @@ extends Node3D
 		_rebuild()
 
 var _built: Node3D
+var _pitches: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -50,6 +66,13 @@ func _rebuild() -> void:
 	_built = Node3D.new()
 	add_child(_built)
 	var col: Color = MapKit.GRADE_COLORS[grade]
+	_pitches.clear()
+	if not pitch_plan.is_empty():
+		_pitches = RoutePitches.plan(pitch_plan, height)
+	for pitch in _pitches:
+		pitch["grade"] = grade
+	if build_rock and not _pitches.is_empty():
+		RoutePitches.build_rock(_built, _pitches, rock_width, rock_depth, rock_tint)
 	# Bolts every 1.5 m, wandering left and right a little.
 	var bolt_mat := MapKit.flat(Color("d8d4cc"))
 	bolt_mat.metallic = 0.6
@@ -64,7 +87,8 @@ func _rebuild() -> void:
 		bolt.mesh = m
 		bolt.material_override = bolt_mat
 		bolt.rotation.x = PI * 0.5
-		bolt.position = Vector3(sin(i * 1.7) * width * 0.15, y, 0.03)
+		bolt.position = Vector3(sin(i * 1.7) * width * 0.15, y, 0.03 + _z_at(y))
+		bolt.rotation.x = PI * 0.5 + _tilt_at(y)
 		_built.add_child(bolt)
 		y += 1.5
 		i += 1
@@ -121,14 +145,23 @@ const REST_EVERY := {1: 6.0, 2: 9.0, 3: 12.0}
 func _add_holds() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value * 7919 + grade
+	if _pitches.is_empty():
+		plain_holds({"y0": 0.0, "y1": height}, _pitches, rng)
+	else:
+		RoutePitches.add_holds(self, _pitches, rng)
+
+
+## The ordinary holds for the stretch p.y0 .. p.y1 (the whole face unless it has a pitch plan).
+func plain_holds(p: Dictionary, pitches: Array[Dictionary], rng: RandomNumberGenerator) -> void:
 	var gap: float = SPACING[grade]
 	var mix: Array = MIX[grade]
-	var y := 0.35
+	var y := maxf(float(p.y0), 0.0) + 0.35
+	var y_end := float(p.y1)
 	var side := -1.0
 	var rest_every: float = REST_EVERY[grade]
-	var next_rest := rest_every
+	var next_rest := float(p.y0) + rest_every
 	var rest_left := 0
-	while y < height - 0.15:
+	while y < y_end - 0.15:
 		var wander := route_x(y)
 		var x := wander + side * rng.randf_range(0.2, 0.32)
 		var type := Hold.Type.JUG
@@ -147,9 +180,9 @@ func _add_holds() -> void:
 					break
 			if type != Hold.Type.JUG and rng.randf() < float(LOOSE_CHANCE[grade]):
 				type = Hold.Type.LOOSE
-		_hold(Vector3(x, y, 0.0), type)
+		hold_on(pitches, x, y, type)
 		# Foot chips low on the route, where the feet are.
-		_hold(Vector3(wander - side * rng.randf_range(0.05, 0.2), y - gap * 0.5, 0.0), Hold.Type.FOOT)
+		hold_on(pitches, wander - side * rng.randf_range(0.05, 0.2), y - gap * 0.5, Hold.Type.FOOT)
 		y += gap * rng.randf_range(0.85, 1.15)
 		side = -side
 
@@ -159,10 +192,41 @@ func route_x(y: float) -> float:
 	return sin(y * 0.35 + seed_value) * width * 0.18
 
 
-func _hold(pos: Vector3, type: int) -> void:
+## A hold at x across and y up the face, sitting on the face wherever it sticks out.
+func hold_on(pitches: Array[Dictionary], x: float, y: float, type: int) -> void:
+	_hold(Vector3(x, y, _z_at(y)), type, _tilt_at(y))
+
+
+## A smear of chalk beside a hold, to point at the catch of a dyno.
+func chalk_mark(_pitches_unused: Array[Dictionary], x: float, y: float) -> void:
+	var m := MeshInstance3D.new()
+	var q := BoxMesh.new()
+	q.size = Vector3(0.34, 0.05, 0.012)
+	m.mesh = q
+	m.material_override = MapKit.flat(Color("f4f1ea"))
+	m.position = Vector3(x, y - 0.22, _z_at(y) + 0.012)
+	m.rotation = Vector3(_tilt_at(y), 0, 0.5)
+	_built.add_child(m)
+
+
+## A small standing ledge just under height y, where the face is at z (rest there).
+func rest_ledge(y: float, z: float, depth := 0.8) -> void:
+	MapKit.block(_built, Vector3(2.4, 0.3, depth), Vector3(route_x(y), y - 0.15, z + depth * 0.5), 0.0, rock_tint.darkened(0.2))
+
+
+func _z_at(y: float) -> float:
+	return RoutePitches.z_at(_pitches, y) if not _pitches.is_empty() else 0.0
+
+
+func _tilt_at(y: float) -> float:
+	return RoutePitches.tilt_at(_pitches, y) if not _pitches.is_empty() else 0.0
+
+
+func _hold(pos: Vector3, type: int, tilt := 0.0) -> void:
 	var h := HOLD_SCENE.instantiate() as Hold
 	h.type = type
 	h.position = pos
+	h.rotation.x = tilt
 	_built.add_child(h)
 
 
