@@ -225,6 +225,13 @@ func trail_points(index: int, steps := 24) -> PackedVector2Array:
 ## frame between slices and reports progress; otherwise it finishes at once.
 func build(yielding: bool = false) -> void:
 	collision_verified = false
+	if not Engine.is_editor_hint():
+		# A scene saved while the editor had retired the old floor must not start without one:
+		# put it back (flat at y = 0, level with the start clearing) until the terrain is proven.
+		var floor_node := get_node_or_null(ground_path) as Node3D
+		if floor_node != null:
+			floor_node.position.y = 0.0
+			floor_node.visible = true
 	for child in get_children():
 		child.queue_free()
 	_setup_noise()
@@ -280,6 +287,8 @@ var collision_verified := false
 
 
 func _retire_old_floor(ground: Node3D) -> void:
+	if Engine.is_editor_hint():
+		return  # never change the scene's Ground in the editor: saving would keep it
 	ground.visible = false  # the terrain is the floor now
 	ground.position.y = -300.0  # and its endless plane mustn't cap the caves' dark pitches
 	collision_verified = true
@@ -304,13 +313,16 @@ func _ground_hit(xz: Vector2) -> Node:
 	if ground != null:
 		for n in ground.find_children("*", "CollisionObject3D", true, false):
 			skip.append((n as CollisionObject3D).get_rid())
-	q.exclude = skip
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
-	if hit.is_empty():
-		return null
-	var c := hit["collider"] as Node
-	if c != null and c.get_parent() == self and String(c.name).begins_with("Collision_"):
-		return c
+	# Props, trees or other scenes' floors may sit in front of the ground: skip past them.
+	for _i in 8:
+		q.exclude = skip
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if hit.is_empty():
+			return null
+		var c := hit["collider"] as Node
+		if c != null and c.get_parent() == self and String(c.name).begins_with("Collision_"):
+			return c
+		skip.append(hit["rid"])
 	return null
 
 
