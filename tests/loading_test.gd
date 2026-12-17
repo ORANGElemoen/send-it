@@ -107,6 +107,7 @@ func _run() -> void:
 
 	await _test_world_progress(loading)
 	await _test_no_falling(loading)
+	await _test_saved_retired_floor(loading)
 	print("LOADING TEST PASSED" if _failures.is_empty() else "LOADING TEST FAILED: %s" % ", ".join(_failures))
 	quit(0 if _failures.is_empty() else 1)
 
@@ -174,3 +175,39 @@ func _test_no_falling(loading: Node) -> void:
 		loading.go("res://scenes/base_camp.tscn")
 		while loading.active:
 			await physics_frame
+
+
+## A main.tscn saved with its Ground already retired (y -300, hidden), as happens when the
+## editor runs the terrain script and the scene is saved: the floor must come back at runtime.
+func _test_saved_retired_floor(loading: Node) -> void:
+	print("scene saved with the old floor retired")
+	var scene := (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	var ground := scene.get_node("Ground") as Node3D
+	ground.position.y = -300.0
+	ground.visible = false
+	loading.set("active", true)  # makes the terrain build in slices, like behind a loading screen
+	root.add_child(scene)
+	var old := current_scene
+	if old != null:
+		old.queue_free()  # only one world at a time, or its floor sits in the way
+		await process_frame
+	current_scene = scene
+	var lowest := 1e9
+	var restored := false
+	var terrain := scene.get_node("Terrain") as WorldTerrain
+	var start := Time.get_ticks_msec()
+	while not terrain.collision_verified and Time.get_ticks_msec() - start < 90000:
+		await physics_frame
+		if terrain.building and ground.position.y == 0.0 and ground.visible:
+			restored = true
+		var p := scene.get("player") as Node3D
+		if p != null:
+			lowest = minf(lowest, p.global_position.y)
+	for i in 120:
+		await physics_frame
+		lowest = minf(lowest, (scene.get("player") as Node3D).global_position.y)
+	loading.set("active", false)
+	_check(restored, "the retired Ground is put back (y 0, visible) while the world builds")
+	_check(lowest > -1.0, "the player never fell (lowest %.2f)" % lowest)
+	scene.queue_free()
+	await process_frame
