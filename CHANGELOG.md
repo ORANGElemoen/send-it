@@ -1,5 +1,8 @@
 # VERTEX: changelog
 
+## 17 Dec 2026: signature VERTEX art style
+- Orange: make the game look like its own thing, not assets thrown together. Style guide in `docs/art_style.md` (palette ramp, light, materials, outlines). New default look preset **VERTEX** (F4 cycles: Off, VERTEX, Golden Hour, Storybook, Logo Glow). Post pass maps warm pixels onto the plum-crimson-orange-apricot-cream ramp (cool accents kept), ink edges, sun halo, light grain. One rock shader for all stone (`assets/terrain/vertex_rock.gdshader`, via `MapKit.rock_shader`) and the terrain shader share stepped sun light, canyon strata and warm rim (`vertex_toon.gdshaderinc`), driven by global uniform `look_toon` (set by `Look`). Peach aerial haze. `tools/art_shots.gd` takes vista shots per look.
+
 ## 17 Dec 2026: four cliff caves and perches on the mountain
 - Orange: more to find on the mountain itself. `CliffCave` stages set into the mountain's cliff bands: **Ranger's Nook** (Lower Shelf, ledge camp, easy), **Terrace Hollow** (Middle Terraces, cave, medium, dyno), **High Camp Cave** (High Camp, cave, hard, dyno + roof) and **Skyline Perch** (High Camp, ledge camp, medium, slab). Placed with `tools/cliff_probe.gd`. Forest undergrowth no longer lands on steep cliff feet (`Forest._level_round`), which had put logs and plants into the ground. Tests: `tests/cliff_test.gd` (now 10 sites), bot climbs of all four.
 

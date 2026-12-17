@@ -24,7 +24,7 @@ const ROCK := Color("8a5a44")
 @export var driver_tone := Color("2f7f86")
 
 var driver: ShuttleDriver
-var _mat: StandardMaterial3D
+var _mat: ShaderMaterial
 
 
 func _init() -> void:
@@ -132,9 +132,8 @@ func _lining() -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "Lining"
 	mi.mesh = st.commit()
-	var lining := _mat.duplicate() as StandardMaterial3D
-	lining.cull_mode = BaseMaterial3D.CULL_DISABLED
-	lining.vertex_color_use_as_albedo = true
+	var lining := _mat.duplicate() as ShaderMaterial
+	lining.set_shader_parameter(&"use_vertex_color", true)
 	mi.material_override = lining
 	add_child(mi)
 

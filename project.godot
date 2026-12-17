@@ -45,6 +45,13 @@ window/stretch/aspect="expand"
 
 common/physics_ticks_per_second=120
 
+[shader_globals]
+
+look_toon={
+"type": "float",
+"value": 0.0
+}
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

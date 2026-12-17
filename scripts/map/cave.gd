@@ -40,7 +40,7 @@ const DARK := Color("8a5a44")
 
 @export var cave_name: String = "Cave"
 
-var _mat: StandardMaterial3D
+var _mat: ShaderMaterial
 
 
 func _init() -> void:

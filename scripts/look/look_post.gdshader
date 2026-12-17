@@ -20,9 +20,35 @@ uniform float outline_width = 1.0;
 uniform float outline_threshold = 0.10;
 uniform vec3 outline_color : source_color = vec3(0.30, 0.10, 0.05);
 uniform float glow_warm = 0.0;    // extra orange bleed from bright areas
+// Signature palette: remaps light levels onto the VERTEX ramp (plum, crimson, burnt orange,
+// apricot, cream) so every asset ends up in the same colour family. Greens, teals and
+// other cool accents are left alone so the gear and plants still pop.
+uniform float palette = 0.0;      // 0 = off, 1 = fully remapped
+uniform vec3 ramp0 : source_color = vec3(0.12, 0.06, 0.20);
+uniform vec3 ramp1 : source_color = vec3(0.36, 0.12, 0.27);
+uniform vec3 ramp2 : source_color = vec3(0.72, 0.22, 0.17);
+uniform vec3 ramp3 : source_color = vec3(0.95, 0.49, 0.20);
+uniform vec3 ramp4 : source_color = vec3(1.0, 0.77, 0.48);
+uniform vec3 ramp5 : source_color = vec3(1.0, 0.94, 0.82);
+uniform vec2 sun_uv = vec2(0.5, 0.2);  // where the sun is on screen (set by Look)
+uniform float sun_glow = 0.0;     // 0 = no sun halo
+uniform float grain = 0.0;        // fine paper grain
 
 float luma(vec3 c) {
 	return dot(c, vec3(0.299, 0.587, 0.114));
+}
+
+vec3 ramp(float t) {
+	t = clamp(t, 0.0, 1.0) * 5.0;
+	vec3 c = mix(ramp0, ramp1, smoothstep(0.0, 1.0, t));
+	c = mix(c, ramp2, smoothstep(1.0, 2.0, t));
+	c = mix(c, ramp3, smoothstep(2.0, 3.0, t));
+	c = mix(c, ramp4, smoothstep(3.0, 4.0, t));
+	return mix(c, ramp5, smoothstep(4.0, 5.0, t));
+}
+
+float hash(vec2 p) {
+	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
 }
 
 void fragment() {
@@ -49,6 +75,13 @@ void fragment() {
 		c = mix(c, c * outline_color * 1.6, edge * outline);
 	}
 
+	// Palette remap: warm pixels (rock, sand, light) follow the ramp, cool ones keep their colour.
+	if (palette > 0.001) {
+		float warm = smoothstep(0.02, 0.14, c.r - c.g) * smoothstep(0.0, 0.08, c.r - c.b);
+		float neutral = (1.0 - smoothstep(0.02, 0.09, max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b)))) * 0.6;
+		c = mix(c, ramp(luma(c) * 1.05), palette * max(warm, neutral));
+	}
+
 	// Split-tone: violet in the shadows, golden in the lights, like the artwork.
 	l = luma(c);
 	vec3 tone = mix(shadow_tint, light_tint, smoothstep(0.05, 0.6, l));
@@ -57,6 +90,13 @@ void fragment() {
 
 	// Warm bleed from bright areas (cheap fake of the glowing sun light).
 	c += light_tint * glow_warm * smoothstep(0.7, 1.0, l) * 0.12;
+
+	// Sun halo: a wide soft glow around the sun, like the glowing sun in the concept art.
+	if (sun_glow > 0.001) {
+		vec2 dv = (uv - sun_uv) * vec2(SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x, 1.0);
+		float d = length(dv);
+		c += light_tint * sun_glow * (exp(-d * 5.0) * 0.18 + exp(-d * 18.0) * 0.25);
+	}
 
 	// Contrast S-curve and saturation.
 	c = mix(c, c * c * (3.0 - 2.0 * c), clamp(contrast - 1.0, 0.0, 1.0) * 4.0);
@@ -68,5 +108,8 @@ void fragment() {
 	float v = smoothstep(0.85, 0.25, length(q * vec2(1.0, 0.9)));
 	c *= mix(1.0 - vignette, 1.0, v);
 
+	if (grain > 0.0) {
+		c += (hash(floor(FRAGCOORD.xy)) - 0.5) * grain;
+	}
 	COLOR = vec4(clamp(c, 0.0, 1.0), 1.0);
 }
