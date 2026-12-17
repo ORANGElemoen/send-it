@@ -10,6 +10,12 @@ var _vitals: Node
 
 
 func _initialize() -> void:
+	# Orange's own tuning.tres may have cheats on; tests check the real rules.
+	var _cheat_t: Tuning = load("res://tuning/tuning.tres")
+	_cheat_t.god_mode = false
+	_cheat_t.infinite_grip = false
+	_cheat_t.fly_enabled = false
+	_cheat_t.noclip = false
 	_run.call_deferred()
 
 
