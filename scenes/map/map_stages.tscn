@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/map/stage_extraction_tower.tscn" id="7_tower"]
 [ext_resource type="Script" path="res://scripts/map/route_wall.gd" id="8_route"]
 [ext_resource type="PackedScene" path="res://scenes/map/stage_proving_wall.tscn" id="9_proving"]
+[ext_resource type="Script" path="res://scripts/map/cliff_cave.gd" id="10_cliff"]
 
 [node name="MapStages" type="Node3D"]
 script = ExtResource("1_stages")
@@ -95,3 +96,81 @@ route_name = "Summit Headwall"
 pitch_plan = PackedStringArray("plain:6", "dyno:6", "plain:3", "roof:3", "slab:6", "plain:4", "dyno:6", "plain:3", "roof:3")
 grade = 3
 height = 44.8
+
+[node name="HollowLedge" type="Node3D" parent="."]
+transform = Transform3D(0.0000, 0, -1.0000, 0, 1, 0, 1.0000, 0, 0.0000, -424.00, 3.48, -460.00)
+script = ExtResource("10_cliff")
+stage_name = "Hollow Ledge"
+radius = 9.0
+seed_value = 31
+cave_name = "Hollow Ledge"
+grade = 2
+height = 22.0
+shelf_depth = 9.0
+loot_tier = 2
+pitch_plan = PackedStringArray("plain:8", "dyno:6", "plain:8")
+
+[node name="EaglePerch" type="Node3D" parent="."]
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, 425.50, 5.09, -385.00)
+script = ExtResource("10_cliff")
+stage_name = "Eagle Perch"
+radius = 9.0
+seed_value = 32
+cave_name = "Eagle Perch"
+kind = 1
+grade = 1
+height = 22.0
+shelf_depth = 5.0
+loot_tier = 1
+
+[node name="WindGallery" type="Node3D" parent="."]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -70.00, 0.64, -769.50)
+script = ExtResource("10_cliff")
+stage_name = "Wind Gallery"
+radius = 9.0
+seed_value = 33
+cave_name = "Wind Gallery"
+grade = 3
+height = 26.0
+shelf_depth = 12.5
+loot_tier = 3
+pitch_plan = PackedStringArray("plain:6", "dyno:6", "plain:3", "roof:3", "plain:8")
+
+[node name="SunstoneHollow" type="Node3D" parent="."]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 300.00, 1.55, -773.50)
+script = ExtResource("10_cliff")
+stage_name = "Sunstone Hollow"
+radius = 9.0
+seed_value = 34
+cave_name = "Sunstone Hollow"
+grade = 2
+height = 22.0
+shelf_depth = 7.5
+loot_tier = 2
+pitch_plan = PackedStringArray("plain:8", "slab:6", "plain:8")
+
+[node name="LizardLedge" type="Node3D" parent="."]
+transform = Transform3D(-1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, -1.0000, -300.00, 2.13, 58.50)
+script = ExtResource("10_cliff")
+stage_name = "Lizard Ledge"
+radius = 9.0
+seed_value = 35
+cave_name = "Lizard Ledge"
+kind = 1
+grade = 1
+height = 22.0
+shelf_depth = 10.0
+loot_tier = 1
+
+[node name="KestrelNest" type="Node3D" parent="."]
+transform = Transform3D(-1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, -1.0000, 60.00, 0.03, 67.00)
+script = ExtResource("10_cliff")
+stage_name = "Kestrel Nest"
+radius = 9.0
+seed_value = 36
+cave_name = "Kestrel Nest"
+grade = 3
+height = 26.0
+shelf_depth = 10.0
+loot_tier = 3
+pitch_plan = PackedStringArray("plain:8", "slab:6", "plain:3", "roof:3", "plain:6")

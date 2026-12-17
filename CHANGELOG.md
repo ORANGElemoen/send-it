@@ -1,5 +1,9 @@
 # VERTEX: changelog
 
+## 17 Dec 2026: raised caves and ledge camps on the ridge
+- Orange: the map felt empty in places. Six new climb-only places on the outer ridge: **Hollow Ledge** (west, cave, medium, dyno), **Wind Gallery** (north, cave, hard, dyno + roof), **Sunstone Hollow** (north, cave, medium, slab), **Kestrel Nest** (south, cave, hard, slab + roof), **Eagle Perch** (east, ledge camp, easy) and **Lizard Ledge** (south, ledge camp, easy). Each is a 22 to 26 m route up a sandstone buttress to a shelf; a cave has a doorway into a closed lit chamber with loot and a chest, a camp has a bivouac, a chest and a view. `CliffCave` (`scripts/map/cliff_cave.gd`), plan and tools in `docs/open_world_fill.md`.
+- Chests up there are `climb_only`: `MapKit.container_spot` marks them, `CombatWorld` fills them, walking rivals skip them. Tests: `tests/cliff_test.gd`, `tests/pitches_test.gd -- "Hollow Ledge"`.
+
 ## 17 Dec 2026: less screen clutter (NPC talk card, name tags, tips)
 - Orange: the talk window left the middle of the screen. `DialogueBox` is now a card on the right edge (under the climb watch in the canyon) with a live portrait of the speaker (`PortraitView`: a second copy of the NPC in its own tiny 3D world, rendered only while talking), their name, role and lines.
 - NPCs show only their **name** above their head (out to `tag_range`); the role line ("Route board: quests") fades in when you are within `role_range` (6 m) of them.

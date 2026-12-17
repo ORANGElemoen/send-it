@@ -262,6 +262,12 @@ func _scatter_containers() -> void:
 		var side := out.cross(Vector3.UP)
 		var k := LootContainer.Kind.CRATE if rng.randf() < 0.45 else LootContainer.Kind.CHEST
 		_add_container(k, mini(1 + int(face.grade) / 3, 3), face.global_position + out * 3.5 + side * 3.2, rng, respawn)
+	# Up in the raised caves and on the ledge camps (stages place the markers): a chest or crate
+	# only a climber can reach.
+	for n in get_tree().get_nodes_in_group("container_spots"):
+		var marker := n as Marker3D
+		var c := _add_container(int(marker.get_meta("container_kind", 0)) as LootContainer.Kind, int(marker.get_meta("tier", 2)), marker.global_position, rng, respawn, false)
+		c.set_meta("climb_only", true)
 	if terrain == null or terrain.forest == null:
 		return
 	var forest := terrain.forest
@@ -289,7 +295,7 @@ func _scatter_containers() -> void:
 		made += 1
 
 
-func _add_container(kind: LootContainer.Kind, tier: int, at: Vector3, rng: RandomNumberGenerator, respawn: float) -> LootContainer:
+func _add_container(kind: LootContainer.Kind, tier: int, at: Vector3, rng: RandomNumberGenerator, respawn: float, snap := true) -> LootContainer:
 	var c := LootContainer.new()
 	c.kind = kind
 	c.tier = tier
@@ -297,7 +303,7 @@ func _add_container(kind: LootContainer.Kind, tier: int, at: Vector3, rng: Rando
 	c._rng.seed = rng.randi()
 	c.name = "Loot%d" % (containers.size() + 1)
 	add_child(c)
-	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 8.0, at + Vector3.DOWN * 12.0, 1))
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 8.0, at + Vector3.DOWN * 12.0, 1)) if snap else {}
 	c.global_position = hit["position"] if not hit.is_empty() else at
 	c.rotation.y = rng.randf() * TAU
 	containers.append(c)
