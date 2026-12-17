@@ -42,9 +42,28 @@ func _run() -> void:
 	_check(storm.depth() < 0.01, "at the exit the storm clears")
 	storm.stop()
 	_check(not storm.running, "stop ends the storm")
+	# The world clock keeps running while you are away from the canyon.
+	_check(is_equal_approx(DayNight.advanced_hour(9.0, 600.0, 20.0), 21.0), "10 minutes in camp is 12 hours with a 20 minute day")
+	_check(is_equal_approx(DayNight.advanced_hour(20.0, 600.0, 20.0), 8.0), "the hour wraps past midnight")
+	_check(is_equal_approx(DayNight.advanced_hour(9.0, 0.0, 20.0), 9.0), "no time, no change")
+	_check(is_equal_approx(DayNight.advanced_hour(9.0, 600.0, 0.0), 9.0), "no cycle, no change")
+	# Extracting does not end the storm: it runs on how long you have been out.
+	var inv: Node = root.get_node("Inventory")
+	inv.profile_path = "user://test_profile.cfg"
+	root.get_node("MapData").set("path", "user://test_map.cfg")
+	storm.remove_from_group(&"storm")  # the canyon has its own
+	var main: Node = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	for i in 30:
+		await physics_frame
+	var live := main.get_node("Storm") as Storm
+	_check(live != null and live.running, "the storm runs in the canyon")
+	main.call(&"_on_extracted")
+	_check(main.get("finished") == true, "the run is extracted")
+	_check(live.running, "the storm keeps going after you extract")
 	tuning.storm_start_sec = old[0]
 	tuning.storm_close_sec = old[1]
-	if _checks < 10:
+	if _checks < 16:
 		_failures.append("only %d checks ran" % _checks)
 	if _failures.is_empty():
 		print("STORM TEST PASSED")

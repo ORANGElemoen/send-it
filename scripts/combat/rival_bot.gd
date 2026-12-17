@@ -52,6 +52,10 @@ var wielder: AxeWielder
 var duel := false
 ## Held at the start line during a duel countdown.
 var hold_start := false
+## A rival waiting at a wall only sets off once you challenge it to a race (E), or
+## when you do the open exit's race. Set by CombatWorld; tests that need the old
+## "starts when you come near" behaviour clear it.
+var needs_challenge := false
 var route_name := ""
 
 var _start_timer := 0.0
@@ -120,7 +124,7 @@ func _physics_process(delta: float) -> void:
 		if away > combat.tuning.rival_wake_range:
 			_start_timer = 0.0
 			return
-		if hold_start:
+		if hold_start or needs_challenge:
 			return
 		_start_timer += delta
 		started = _start_timer >= combat.tuning.rival_start_delay or target.active

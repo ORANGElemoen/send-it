@@ -28,6 +28,8 @@ static func node(npc_id: StringName, id: String) -> Dictionary:
 			return _ray(id)
 		&"dusty":
 			return _dusty(id)
+		&"marlo", &"juno", &"nia", &"dax":
+			return _driver(npc_id, id)
 	return {"text": "...", "choices": [_bye()]}
 
 
@@ -122,6 +124,35 @@ static func _mags(id: String) -> Dictionary:
 		"quests":
 			return _quest_menu(&"mags", "Here's what's on the board.", "start")
 	return _mags("start")
+
+
+# --- Canyon Shuttle drivers at the road tunnels: a paid early ride home -----------------
+
+static func shuttle_fare() -> int:
+	var tuning := load("res://tuning/tuning.tres") as Tuning
+	return tuning.shuttle_fare if tuning != null else 120
+
+
+static func _driver(who: StringName, id: String) -> Dictionary:
+	var name := String(who).capitalize()
+	var fare := shuttle_fare()
+	match id:
+		"lore":
+			return {"text": "Old mining road. The ridge closed it off years back, so the rockslide at the end stays. "
+				+ "I park here for climbers who've had enough of the canyon.",
+				"choices": [{"text": "Back", "next": "start"}]}
+		"extract":
+			return {"text": ("Proper way out is the big extraction tower: finish the route, and the run counts "
+				+ "(quests, records, all of it). But if you'd rather not, I'll drive you home for %d Bolts. "
+				+ "You keep your pack, it just doesn't count as an extraction.") % fare,
+				"choices": [{"text": "Back", "next": "start"}]}
+	return {"text": "Welcome aboard, climber. %s, Canyon Shuttle. Need a ride back to Base Camp?" % name,
+		"choices": [
+			{"text": "Ride to Base Camp  (%d Bolts)" % fare, "next": "start", "action": "shuttle_ride"},
+			{"text": "What is this place?", "next": "lore"},
+			{"text": "How do I extract?", "next": "extract"},
+			{"text": "See you.", "next": ""},
+		]}
 
 
 # --- Juniper: gear loft, buys and sells, has one quest ----------------------------

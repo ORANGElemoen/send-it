@@ -248,9 +248,8 @@ func _on_extracted() -> void:
 		return
 	finished = true
 	running = false
-	var storm := get_tree().get_first_node_in_group(&"storm")
-	if storm != null:
-		storm.call(&"stop")
+	# The storm keeps going: the world stays open after you extract, and it runs on how long
+	# you have been out in it (Orange, 17 Dec), not on whether you topped out.
 	_settle_race()
 	# Pack to the stash, found Bolts to the wallet, then the quests.
 	var haul := Inventory.end_expedition()

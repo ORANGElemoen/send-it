@@ -15,6 +15,7 @@ const PISTOL := &"pistol"
 const RIFLE := &"rifle"
 ## Small drops count as landings too; only real falls give grace.
 const MIN_FALL_FOR_GRACE := 1.0
+const ROAMER_MIN_FALL_FOR_GRACE := 3.0
 
 @export var tuning: Tuning
 
@@ -40,7 +41,10 @@ func register(c: Climber) -> void:
 		return
 	_climbers.append(c)
 	c.player.landed.connect(func(fall_m: float, _hard: bool) -> void:
-		if fall_m > MIN_FALL_FOR_GRACE:
+		# A roamer hopping a bush or stepping off a ledge isn't a faller: only a real drop
+		# gives it grace (else bullets seemed to "do nothing" for 2 s after each hop).
+		var needed := ROAMER_MIN_FALL_FOR_GRACE if c.player.walk_only else MIN_FALL_FOR_GRACE
+		if fall_m > needed:
 			_grace_until[c] = time + tuning.fall_grace_sec)
 
 

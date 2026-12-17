@@ -93,6 +93,7 @@ func _start(player: Player) -> void:
 			bot.climber.tuning.climb_speed = _climber.tuning.race_rival_speed
 	for b in bots:
 		if b != race_bot:
+			b.needs_challenge = true
 			var post := DuelPost.new()
 			post.name = "Duel%s" % b.get_parent().name
 			post.bot = b

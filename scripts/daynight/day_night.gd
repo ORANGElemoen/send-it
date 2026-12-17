@@ -13,6 +13,9 @@ const SKY_SHADER := preload("res://scripts/daynight/night_sky.gdshader")
 
 ## Hour of day (0-24). -1 means "not started": the first DayNight sets it.
 static var hour := -1.0
+## When the clock last ran (msec). Time keeps passing while you are in Base Camp or a
+## menu, so riding out at a different time of day starts the trip at that time of day.
+static var _stamp_msec := 0
 
 var tuning: Tuning = preload("res://tuning/tuning.tres")
 var env: Environment
@@ -38,6 +41,9 @@ func _ready() -> void:
 	add_to_group(&"day_night")
 	if hour < 0.0:
 		hour = tuning.start_hour
+	elif _stamp_msec > 0 and tuning.day_cycle_enabled:
+		hour = advanced_hour(hour, (Time.get_ticks_msec() - _stamp_msec) / 1000.0, tuning.day_length_minutes)
+	_stamp_msec = Time.get_ticks_msec()
 	_base = {
 		"ambient": env.ambient_light_energy,
 		"fog_color": env.fog_light_color,
@@ -72,11 +78,20 @@ func _ready() -> void:
 	add_child(flies)
 
 
+## The hour after `seconds` of real time have passed away from the canyon.
+static func advanced_hour(from_hour: float, seconds: float, day_minutes: float) -> float:
+	if day_minutes <= 0.0 or seconds <= 0.0:
+		return from_hour
+	return fposmod(from_hour + seconds * 24.0 / (day_minutes * 60.0), 24.0)
+
+
 func _exit_tree() -> void:
+	_stamp_msec = Time.get_ticks_msec()
 	ClimbWatch.clock_hours = -1.0  # no cycle in the next scene: hide the slot
 
 
 func _process(delta: float) -> void:
+	_stamp_msec = Time.get_ticks_msec()
 	if tuning.day_cycle_enabled and tuning.day_length_minutes > 0.0:
 		hour = fposmod(hour + delta * 24.0 / (tuning.day_length_minutes * 60.0), 24.0)
 	if Input.is_action_just_pressed(&"time_skip"):
