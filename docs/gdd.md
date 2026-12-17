@@ -222,10 +222,10 @@ old lifts, lookout posts, summit platforms. Open and interconnected, with visibl
   flattens itself under each one, so moving a stage in the editor just works):
   | Ctrl + | Stage | Where | What it is |
   |---|---|---|---|
-  | 1 | Practice Slab | Valley | Easy 9 m wall near the start, ramp to its top. |
+  | 1 | Practice Slab | Valley | Easy 9 m wall near the start; jump off the top onto crash pads. |
   | 2 | Abandoned Camp | Lower Shelf | Old climbers' camp: tents, crates up to a lookout deck, lots of common loot. |
   | 3 | Boulder Field | Lower Shelf | Jumping line over pillars, risky sprint line to rare loot. |
-  | 4 | Red Spire | Middle Terraces | Medium 17 m spire, ramp at the back to its shoulder. |
+  | 4 | Red Spire | Middle Terraces | Medium 17 m spire; jump off onto crash pads. |
   | 5 | Lookout Hut | High Camp | Ranger's hut, the best loot outside the caves. Climb-only. |
   | 6 | Extraction Tower | Summit | Hard 30 m tower; topping it out ends the run. Ctrl+6 drops you on top just to look (doesn't extract). |
   | 7-9 | Echo Cave, Ember Grotto, Deep Hollow | Ridge foot | Caves. |
@@ -349,4 +349,6 @@ Orange (17 Dec): rotating exits are fine as long as all of them are equally diff
 `scripts/look/` holds a full-screen grade pass (`look_post.gdshader`) drawn behind the HUD plus glow on every
 WorldEnvironment. Presets: Off, Golden Hour (default), Storybook (colour bands + ink edges), Logo Glow.
 F4 cycles them in game; the choice saves to `user://look.cfg`. `tools/look_shots.gd` renders a scene under every preset.
+- Walls have no walk-down ramps any more (17 Dec, Orange): you jump off and land on a field of crash pads in front (`MapKit.landing_field`), which takes no fall damage.
+
 - Base Camp has the same day-night cycle (Orange, 17 Dec): `CampBuilder` adds the canyon's sky and `DayNight` to the camp, so the sun, moon, stars, fog tint and fireflies follow the shared world clock. Every camp lantern, lamp and the campfire light is a `NightLight` (off by day, on after dusk). Test: `tests/camp_daynight_test.gd`.
