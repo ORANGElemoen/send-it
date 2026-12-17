@@ -232,7 +232,7 @@ old lifts, lookout posts, summit platforms. Open and interconnected, with visibl
   | 7-9 | Echo Cave, Ember Grotto, Deep Hollow | Ridge foot | Caves. |
   Climbing routes up the cliff bands (`route_wall.gd`: a buttress with holds for its grade, a
   rest ledge every 8 m, its top level with the plateau): Shelf Route (easy, 28 m, valley to
-  shelf), Terrace Crack (medium, 46 m), High Wall (medium, 49 m), Summit Headwall (hard, 45 m).
+  shelf), Terrace Crack (medium, 46 m), High Wall (medium, 49 m), Summit Headwall (hard, 45 m), Anvil Face and Gale Overhang (Expedition tier, ~65 m, stacked dynos and long roofs).
   Ctrl+0 goes back to the start. No signs or banners: the compass names the place you face, and a
   floating icon with the distance (the same as on the compass) shows places within 450 m. Each route is a `ClimbFace` (group `climb_faces`) that fills itself with
   holds by grade; rivals wait at every route but the extraction. Loot positions are `Marker3D`s

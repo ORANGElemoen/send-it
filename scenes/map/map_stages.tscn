@@ -174,3 +174,27 @@ height = 26.0
 shelf_depth = 10.0
 loot_tier = 3
 pitch_plan = PackedStringArray("plain:8", "slab:6", "plain:3", "roof:3", "plain:6")
+
+[node name="AnvilFace" type="Node3D" parent="."]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 0.00, 75.30, -330.00)
+script = ExtResource("8_route")
+stage_name = "Anvil Face"
+blurb = "Expedition climb, 65 m"
+radius = 10.0
+seed_value = 41
+route_name = "Anvil Face"
+pitch_plan = PackedStringArray("plain:5", "dyno:6", "plain:3", "dyno:6", "plain:5", "roof:6", "plain:5", "roof:6", "plain:3", "slab:6", "plain:3", "dyno:6", "plain:5")
+grade = 3
+height = 65.0
+
+[node name="GaleOverhang" type="Node3D" parent="."]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 120.00, 124.50, -420.00)
+script = ExtResource("8_route")
+stage_name = "Gale Overhang"
+blurb = "Expedition climb, 63 m"
+radius = 10.0
+seed_value = 42
+route_name = "Gale Overhang"
+pitch_plan = PackedStringArray("plain:5", "slab:6", "plain:3", "roof:6", "plain:5", "roof:6", "plain:3", "dyno:6", "plain:3", "dyno:6", "plain:5", "roof:5", "plain:4")
+grade = 3
+height = 63.0
