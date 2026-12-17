@@ -50,6 +50,23 @@ func _run() -> void:
 	_check(d.is_in_group(&"interactables"), "the driver can be talked to")
 	_check(d.fare() == 120, "default fare is 120 Bolts")
 
+	# Talking: E opens the same talk window as Juniper, with the ride as a choice.
+	d.interact_tap(scene.get_node("Player"), null)
+	var box: DialogueBox = d.get_node("DriverTalk")
+	_check(box.is_open(), "E opens the talk window")
+	var texts := box.choice_texts()
+	_check(texts.size() == 4 and texts[0].begins_with("Ride to Base Camp") and texts[3] == "See you.",
+		"talk choices: ride, what is this place, how do I extract, see you (%s)" % str(texts))
+	box.choose(2)
+	_check(box.current_text().contains("extraction tower"), "'How do I extract?' explains the tower")
+	box.choose(0)
+	wallet.money = 5
+	box.choose(0)
+	_check(box.is_open() and box.last_result().contains("short") and wallet.money == 5,
+		"ride with too few Bolts keeps the window open and costs nothing (%s)" % box.last_result())
+	box.choose(3)
+	_check(not box.is_open(), "See you closes the window")
+
 	# Paying: pack Bolts go first, then the wallet. Too poor changes nothing.
 	wallet.money = 100
 	_check(not d.pay(), "100 Bolts can't cover 120")

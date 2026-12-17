@@ -1,7 +1,8 @@
 class_name ShuttleDriver
 extends Node3D
-## The Canyon Shuttle driver parked at a road tunnel. A quick press of E gets the fare,
-## holding E pays it and drives you back to Base Camp. It is a paid early exit: your
+## The Canyon Shuttle driver parked at a road tunnel. E opens a talk window (like Juniper
+## and Old Mags) with the ride, what the place is and how to extract. The ride is a paid
+## early exit that drives you back to Base Camp: your
 ## pack comes home with you (like an extraction), but it does not count as one, so no
 ## extraction quests, no records, and the run's loot hand-ins are forgotten.
 ##
@@ -14,6 +15,8 @@ var driver_name := "Marlo"
 var tone := Color("2f7f86")
 var npc: CampNpc
 var _busy := false
+var _box: DialogueBox
+var _player: Node
 
 
 func build() -> void:
@@ -63,7 +66,7 @@ func _carried_bolts() -> int:
 
 
 func can_interact() -> bool:
-	return not _busy
+	return not _busy and (_box == null or not _box.is_open())
 
 
 func interact_range() -> float:
@@ -74,24 +77,41 @@ func interact_prompt() -> String:
 	return "Talk to %s" % driver_name
 
 
-func interact_hold_prompt() -> String:
-	return "Pay %d Bolts, ride to Base Camp" % fare()
-
-
-func interact_hold_seconds() -> float:
-	return 1.0
-
-
-func interact_tap(_who: Node, _screen: Node) -> void:
-	if npc != null and _who is Node3D:
-		npc.face((_who as Node3D).global_position)
-	_say("%s: \"Shuttle to Base Camp. %d Bolts, and your pack stays yours. Hold E to pay.\"" % [driver_name, fare()],
-		Color("fff3e0"))
-
-
-func interact_hold(_who: Node, _screen: Node) -> void:
-	if not pay():
+## E: opens the talk window, like Juniper and Old Mags. The ride is one of its choices.
+func interact_tap(who: Node, _screen: Node) -> void:
+	if npc == null or _busy:
 		return
+	if who is Node3D:
+		npc.face((who as Node3D).global_position)
+	if _box == null:
+		_box = DialogueBox.new()
+		_box.name = "DriverTalk"
+		_box.closed.connect(_on_talk_closed)
+		add_child(_box)
+	_player = who
+	if _player != null and "input_enabled" in _player:
+		_player.set("input_enabled", false)
+		if "velocity" in _player:
+			_player.set("velocity", Vector3.ZERO)
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_box.open(npc)
+
+
+func _on_talk_closed() -> void:
+	if _busy:
+		return
+	if is_instance_valid(_player) and "input_enabled" in _player:
+		_player.set("input_enabled", true)
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## The "Ride to Base Camp" choice. Returns "" and drives you home if you can pay,
+## otherwise a line saying how short you are (the talk window stays open).
+func ride_for_fare() -> String:
+	if not pay(false):
+		return "%d Bolts. You're short by %d." % [fare(), fare() - bolts_available()]
 	_busy = true
 	_say("%s: \"Hop in.\"" % driver_name, Color("9fe0a0"))
 	get_node(^"/root/Quests").call(&"clear_run")
@@ -102,13 +122,15 @@ func interact_hold(_who: Node, _screen: Node) -> void:
 			scene.call(&"log_run", "shuttle", haul)
 	var tree := get_tree()
 	LoadingScreen.go_to(tree, BASE_CAMP_SCENE, false, LoadingScreen.ART_BASE_CAMP)
+	return ""
 
 
 ## Takes the fare. Returns false (and says why) if you can't cover it.
-func pay() -> bool:
+func pay(announce: bool = true) -> bool:
 	var cost := fare()
 	if bolts_available() < cost:
-		_say("%s: \"%d Bolts. You are short by %d.\"" % [driver_name, cost, cost - bolts_available()], Color("ff6b3d"))
+		if announce:
+			_say("%s: \"%d Bolts. You are short by %d.\"" % [driver_name, cost, cost - bolts_available()], Color("ff6b3d"))
 		return false
 	var left := cost
 	var inv := _inv()
