@@ -6,7 +6,7 @@ global uniform float look_toon;
 // Three soft steps of sun light (shade / half light / full light) instead of a smooth falloff.
 float vtx_ramp(float nl) {
 	float soft = clamp(nl, 0.0, 1.0);
-	float stepped = smoothstep(-0.02, 0.14, nl) * 0.42 + smoothstep(0.38, 0.62, nl) * 0.58;
+	float stepped = smoothstep(-0.10, 0.22, nl) * 0.42 + smoothstep(0.30, 0.72, nl) * 0.58;
 	return mix(soft, stepped, look_toon * 0.85);
 }
 
