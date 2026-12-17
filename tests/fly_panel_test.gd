@@ -88,6 +88,35 @@ func _run() -> void:
 	panel._apply("max_grip", 50.0)
 	_check(panel._changed_count() == 1, "one changed setting is counted (%d)" % panel._changed_count())
 
+	# The panel and cheats work in every scene with a player, and cheats carry over.
+	_check(DebugPanel.cheats_allowed(), "editor/debug runs allow cheats")
+	panel._apply("god_mode", true)
+	main.queue_free()
+	await _frames(5)
+	t.god_mode = false
+	for path in ["res://scenes/base_camp.tscn", "res://scenes/tent_interior.tscn", "res://scenes/getting_started.tscn"]:
+		var scene: Node = load(path).instantiate()
+		root.add_child(scene)
+		await _frames(30)
+		var p2 := scene.get_node_or_null("DebugPanel") as DebugPanel
+		_check(p2 != null, "%s has the tuning panel" % path.get_file())
+		if p2 != null:
+			_check(scene.get_node("Climber").tuning.god_mode, "god mode carried into %s" % path.get_file())
+			var pl: Player = scene.get_node("Player")
+			pl.tuning.fly_enabled = true
+			pl.set_flying(true)
+			await _frames(5)
+			_check(p2._fly_label.visible, "FLYING label shows in %s" % path.get_file())
+			pl.set_flying(false)
+			pl.tuning.fly_enabled = false
+			p2.visible = true
+			await _frames(2)
+			p2.visible = false
+		scene.queue_free()
+		await _frames(5)
+		t.god_mode = false
+	DebugPanel._cheats.clear()
+
 	if _failures.is_empty():
 		print("FLY PANEL TEST PASSED")
 		quit(0)

@@ -1,5 +1,9 @@
 # VERTEX: changelog
 
+## 17 Dec 2026: tuning panel and cheats work everywhere
+- Orange: F1 panel, God mode, Fly and Noclip in Base Camp, the tent and the tutorial too, not only the open world. `DebugPanel.attach(scene, climber)` is called by `Expedition.attach` (open world, tutorial) and by Base Camp and the tent. Cheat switches carry over between scenes. A small "FLYING" line shows while you fly. The panel frees the mouse itself and gives it back when it closes.
+- **No cheats in release builds:** `DebugPanel.cheats_allowed()` is true in the editor and debug builds, or when the export has the custom feature `cheats`. The Windows preset now has `custom_features="cheats"` (Orange's playtest exes). For a Steam build, empty that field in `export_presets.cfg`: the panel, F1 and fly vanish and `Player` forces god mode, infinite grip, fly and noclip off. Test: `tests/fly_panel_test.gd`.
+
 ## 17 Dec 2026: fly and noclip, new tuning panel
 - **Fly (Debug group, `fly_enabled`, off by default: tick "Fly" in the F1 Cheats box):** double-tap Space on foot to fly like Minecraft creative. Hold Space to rise, Ctrl to sink, Shift to go faster (`fly_speed`, `fly_fast_multiplier`, `fly_double_tap_sec`); double-tap Space again to land, or sink onto the ground. No fall damage after flying. **Noclip** (`noclip`) lets you fly through rock and trees; it only applies while flying so you can't drop through the world on foot. `Player.flying`, `set_flying()`.
 - **Tuning panel (F1 / `) rebuilt:** sections fold (state remembered), a search box finds a setting by name, section or its description, quick Cheats (God mode, Infinite grip, Fly, Noclip) stay pinned on top, typed values, changed settings turn orange with a reset arrow, whole-number sliders now show up, hover shows the doc comment. The mouse wheel no longer changes sliders; it only scrolls the list. Test: `tests/fly_panel_test.gd`, shots: `tools/panel_shots.gd`.

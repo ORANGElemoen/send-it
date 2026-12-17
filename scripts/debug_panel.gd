@@ -26,10 +26,16 @@ const QUICK: Array = [
 	["noclip", "Noclip while flying"],
 ]
 
+## Cheat switches survive scene changes (Base Camp, tent, tutorial, open world).
+static var _cheats: Dictionary = {}
+
 ## Which sections are open. Static so it survives scene reloads.
 static var _open: Dictionary = {}
 
 var climber: Climber
+
+var _fly_label: Label
+var _mouse_before := Input.MOUSE_MODE_CAPTURED
 
 var _panel: PanelContainer
 var _rows: VBoxContainer
@@ -44,8 +50,36 @@ var _baseline: Dictionary = {}  # property name -> value when the panel was set 
 var _docs: Dictionary = {}  # property name -> doc comment
 
 
+## Cheats and the tuning panel exist in editor and debug builds, and in release
+## exports whose preset lists the custom feature "cheats" (Orange's playtest builds).
+## A release build without it (a future Steam build) has none of this.
+static func cheats_allowed() -> bool:
+	return OS.is_debug_build() or OS.has_feature("cheats")
+
+
+## Puts a tuning panel into any scene with a player and climber (F1 / `).
+## Scenes that already have a "DebugPanel" node (the open world) keep theirs.
+static func attach(scene: Node, c: Climber) -> DebugPanel:
+	if not cheats_allowed():
+		return null
+	var existing := scene.get_node_or_null(^"DebugPanel") as DebugPanel
+	if existing != null:
+		return existing
+	var panel := DebugPanel.new()
+	panel.name = "DebugPanel"
+	scene.add_child(panel)
+	panel.setup(c)
+	return panel
+
+
 func setup(c: Climber) -> void:
 	climber = c
+	if not cheats_allowed():
+		return
+	for pname: String in _cheats:
+		climber.tuning.set(pname, _cheats[pname])
+	if climber.player != null:
+		climber.player.flying_changed.connect(_on_flying_changed)
 	_docs = _read_docs()
 	_snapshot_baseline()
 	_build_rows()
@@ -60,6 +94,21 @@ func _refresh_quick() -> void:
 
 func _ready() -> void:
 	layer = 10
+	if not cheats_allowed():
+		set_process(false)
+		set_process_unhandled_input(false)
+		return
+	_fly_label = Label.new()
+	_fly_label.text = "FLYING   Space up  ·  Ctrl down  ·  Shift faster  ·  double-tap Space to land"
+	_fly_label.add_theme_font_size_override("font_size", 14)
+	_fly_label.add_theme_color_override("font_color", Color("8ecae6"))
+	_fly_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_fly_label.add_theme_constant_override("outline_size", 4)
+	_fly_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_fly_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_fly_label.offset_top = 64
+	_fly_label.visible = false
+	add_child(_fly_label)
 	_panel = PanelContainer.new()
 	_panel.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
 	_panel.offset_left = -470
@@ -147,9 +196,23 @@ func _ready() -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bottom.add_child(_status)
 	visible = false
-	visibility_changed.connect(func() -> void:
-		if not visible and _search != null:
-			_search.release_focus())
+	visibility_changed.connect(_on_visibility_changed)
+
+
+func _on_visibility_changed() -> void:
+	if visible:
+		_mouse_before = Input.mouse_mode
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	else:
+		if _search != null:
+			_search.release_focus()
+		if _mouse_before == Input.MOUSE_MODE_CAPTURED:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _on_flying_changed(on: bool) -> void:
+	if _fly_label != null:
+		_fly_label.visible = on
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -161,6 +224,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(_delta: float) -> void:
 	if not visible or climber == null:
 		return
+	# A scene may grab the mouse back on a click; the panel needs it free.
+	if Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var hands: Array[String] = []
 	for i in 2:
 		var h := climber.hold_of(i)
@@ -387,6 +453,9 @@ func _register(pname: String, refresh: Callable, quick: bool = false) -> void:
 func _apply(pname: String, value: Variant) -> void:
 	climber.tuning.set(pname, value)
 	var now: Variant = climber.tuning.get(pname)
+	for q: Array in QUICK:
+		if q[0] == pname:
+			_cheats[pname] = now
 	for book: Dictionary in [_quick_refreshers, _row_refreshers]:
 		for r: Callable in book.get(pname, []):
 			r.call(now)
