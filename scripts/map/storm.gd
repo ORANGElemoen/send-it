@@ -164,7 +164,7 @@ func _build_visuals() -> void:
 	_wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_wall)
 	_rain = CPUParticles3D.new()
-	_rain.amount = 260
+	_rain.amount = 450
 	_rain.lifetime = 0.7
 	_rain.emitting = false
 	_rain.local_coords = false
