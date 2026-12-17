@@ -91,7 +91,8 @@ func _process(delta: float) -> void:
 		run_time += delta
 	hud.update_stats(height_m(), run_time, best_time)
 	_rescue_from_void(delta)
-	if player.is_on_floor() and not player.climbing and player.global_position.y > 5.0:
+	if player.is_on_floor() and not player.climbing and player.global_position.y > 5.0 \
+			and not Vitals.is_downed:
 		_check_top()
 
 
@@ -124,12 +125,21 @@ func _world_parts_building() -> bool:
 	return false
 
 
+var _restart_until := 0
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not _wired:
 		return
 	if event.is_action_pressed(&"return_to_camp"):
 		_ride_back()
 	elif event.is_action_pressed(&"restart"):
+		# Restarting mid-expedition abandons the pack, so it asks like B does.
+		if Inventory.in_expedition and not finished and not Vitals.is_downed \
+				and Time.get_ticks_msec() > _restart_until:
+			_restart_until = Time.get_ticks_msec() + 4000
+			hud.flash("Restart now and you lose your pack. Press / again to go", Color("ff6b3d"))
+			return
 		LoadingScreen.go_to(get_tree(), get_tree().current_scene.scene_file_path, true)
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED \
 			and not debug_panel.visible and not InventoryScreen.any_open and not WorldMapScreen.any_open:

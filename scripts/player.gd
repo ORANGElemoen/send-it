@@ -133,6 +133,9 @@ func on_crash_pad() -> bool:
 
 ## Puts the player somewhere else. Not a fall, however high they were.
 func teleport(to: Vector3) -> void:
+	# Still on the wall? Let go first, or the climber drags you back next tick.
+	if _climber != null and _climber.active:
+		_climber.let_go()
 	global_position = to
 	velocity = Vector3.ZERO
 	_fall_top = to.y
@@ -162,7 +165,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"jump"):
 		jump()
-	elif climbing and event.is_action_pressed(&"crouch"):
+	elif climbing and not _climber.mantling and event.is_action_pressed(&"crouch"):
 		_climber.let_go()
 	elif climbing and event.is_action_pressed(&"place_piton"):
 		_climber.place_piton()

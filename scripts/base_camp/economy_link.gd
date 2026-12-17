@@ -66,7 +66,7 @@ static func spend_money(amount: int) -> bool:
 static func add_item(id: StringName, count: int = 1) -> void:
 	var inv := inventory()
 	if inv != null:
-		inv.call(&"add_item", id, count)
+		inv.call(&"give_item", id, count)
 	else:
 		_items[id] = int(_items.get(id, 0)) + count
 

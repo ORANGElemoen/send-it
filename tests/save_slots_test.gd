@@ -85,6 +85,8 @@ func _run() -> void:
 	saves.delete_slot(fresh)
 	saves.delete_slot(first_id)
 	_check(saves.list_slots().is_empty() and saves.current_id == "", "all gone, nothing current")
+	saves.autosave()
+	_check(saves.list_slots().is_empty(), "autosave doesn't bring a deleted run back")
 
 	# Menu builds and lists runs.
 	saves.new_run("Menu run")

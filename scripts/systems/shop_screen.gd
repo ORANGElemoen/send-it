@@ -115,7 +115,7 @@ func buy(i: int) -> bool:
 	# Upgrades (the big pack) are learned, not carried.
 	var learning := get_node_or_null(^"/root/Learning")
 	if ItemDB.info(id).get("upgrade", false) and learning != null and learning.has_method(&"grant_upgrade"):
-		Wallet.spend_money(price)
+		Inventory.spend_money(price)
 		learning.call(&"grant_upgrade", id)
 		_show_delta("-%d" % price, UiStyle.HEALTH)
 		_refresh()

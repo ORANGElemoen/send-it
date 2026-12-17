@@ -49,6 +49,18 @@ func _run() -> void:
 	_check(not inv.loot_fits("Old watch", 0.3, 140), "a full pack reports no room")
 	inv.reset_profile()
 
+	# A quest reward never vanishes: it overflows to the stash.
+	inv.reset_profile()
+	inv.stash_open = false
+	var guard2 := 0
+	while inv.room_for(inv.PACK, &"rope") > 0 and guard2 < 100:
+		inv.add_item(&"rope", 1)
+		guard2 += 1
+	var before: int = inv.count_in(inv.STASH, &"rope")
+	_check(inv.give_item(&"rope", 1) == 1 and inv.count_in(inv.STASH, &"rope") == before + 1, "a full pack sends the reward to the stash")
+	inv.stash_open = true
+	inv.reset_profile()
+
 	# Juniper sells the lamp and batteries, and not a second axe.
 	var stock: Array = load("res://scripts/systems/shop_screen.gd").STOCKS[&"juniper"]
 	var ids: Array = stock.map(func(e: Array) -> StringName: return e[0])
