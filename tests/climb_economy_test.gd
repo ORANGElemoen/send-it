@@ -87,6 +87,11 @@ func _climb_face(main: Node, face: ClimbFace) -> void:
 	guide.height = face.height
 	var rig: CameraRig = main.get_node("CameraRig")
 	_c.grip = 100.0
+	# Each wall starts fresh: stamina and health carried over from the last climb made
+	# an easy wall look hard when it followed a hard one.
+	var vitals: Node = root.get_node_or_null("Vitals")
+	if vitals != null:
+		vitals.call("reset")
 	if _c.active:
 		_c.let_go()
 	var pos := face.start_point() + out * 1.0

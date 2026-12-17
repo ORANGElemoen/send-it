@@ -35,11 +35,19 @@ func tent_price() -> int:
 	return tuning.tent_price
 
 
+## The Bolts live in profile.cfg: save them with the purchase so a crash can't refund it.
+func _save_wallet() -> void:
+	var inv := get_node_or_null(^"/root/Inventory")
+	if inv != null:
+		inv.call(&"save_profile")
+
+
 ## Pays for the tent. False if you already own one or can't afford it.
 func buy_tent() -> bool:
 	if owns_tent or not Wallet.spend_money(tent_price()):
 		return false
 	owns_tent = true
+	_save_wallet()
 	_changed()
 	return true
 
@@ -91,6 +99,7 @@ func learn(id: StringName) -> bool:
 	if why_not(id) != "" or not Wallet.spend_money(cost(id)):
 		return false
 	_learned[id] = true
+	_save_wallet()
 	learned.emit(id)
 	_changed()
 	return true

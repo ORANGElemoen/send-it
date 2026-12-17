@@ -170,6 +170,17 @@ func _drop_targets() -> Array[int]:
 	return [STASH, PACK] if stash_reachable() else [PACK]
 
 
+## A reward: into the pack (or stash where reachable); whatever doesn't fit goes
+## to the stash chest anyway, so a full pack never loses a quest reward.
+func give_item(item_id: StringName, count: int = 1) -> int:
+	var added := add_item(item_id, count)
+	if added < count:
+		added += _add(STASH, item_id, count - added)
+		if added > 0:
+			_changed()
+	return added
+
+
 ## Room for an item wherever add_item would put it (stash at camp, then the pack).
 func room_for_add(item_id: StringName) -> int:
 	var room := 0

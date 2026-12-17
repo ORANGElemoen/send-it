@@ -111,6 +111,7 @@ static func clean_name(raw: String) -> String:
 ## Saves the live game into the current slot, or into a new slot when there is none
 ## or `as_new` is set. A non-empty `slot_name` names (or renames) it. Returns the id.
 func save_run(slot_name: String = "", as_new: bool = false) -> String:
+	_deleted_current = false
 	flush_live()
 	var id := current_id
 	var existing := read_meta(id) if id != "" else {}
@@ -130,6 +131,9 @@ func save_run(slot_name: String = "", as_new: bool = false) -> String:
 ## Quiet save into the current slot (exit, timer, leaving to the menu). With no
 ## current slot it makes one called "Autosave", but only if there is a real save.
 func autosave() -> void:
+	# You just deleted the run you were on: don't quietly bring it back as "Autosave".
+	if _deleted_current and current_id == "":
+		return
 	if current_id == "" and not FileAccess.file_exists(Inventory.profile_path):
 		return
 	save_run("" if current_id != "" else "Autosave")
@@ -150,6 +154,7 @@ func load_run(id: String) -> bool:
 			_remove(live)
 	_remove(Inventory.profile_path + ".bak")
 	current_id = id
+	_deleted_current = false
 	_store_current()
 	_reload_systems()
 	changed.emit()
@@ -167,6 +172,7 @@ func new_run(slot_name: String = "") -> String:
 	Quests.reset()
 	Learning.reset()
 	MapData.reset()
+	_reset_session_state()
 	Inventory.save_profile()
 	Quests.save_progress()
 	Learning.save_state()
@@ -186,6 +192,7 @@ func delete_slot(id: String) -> void:
 	DirAccess.remove_absolute(base)
 	if current_id == id:
 		current_id = ""
+		_deleted_current = true
 		_store_current()
 	changed.emit()
 
@@ -245,12 +252,22 @@ func _summary() -> String:
 	return "%s · %d Bolts · %d quests done" % [place, Wallet.money, done]
 
 
+## Things that live only in memory and shouldn't follow you into another run.
+func _reset_session_state() -> void:
+	DayNight.hour = -1.0
+	Headlamp.charge = 0.0
+
+
 func _reload_systems() -> void:
+	_reset_session_state()
 	Inventory.load_profile()
 	Quests.reset()
 	Quests.load_progress()
 	Learning.load_state()
 	MapData.load_map()
+
+
+var _deleted_current := false
 
 
 func _new_id() -> String:

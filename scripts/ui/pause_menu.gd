@@ -38,6 +38,10 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed(&"free_mouse"):
 		return
+	# No pause menu over the loading screen (it would stay open over the new scene).
+	var loading := get_node_or_null(^"/root/Loading")
+	if loading != null and bool(loading.get("active")):
+		return
 	get_viewport().set_input_as_handled()
 	if not is_open:
 		open()
