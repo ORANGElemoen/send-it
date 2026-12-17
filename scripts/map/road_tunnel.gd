@@ -45,9 +45,9 @@ func _build_stage() -> void:
 	_mat = MapKit.rock_material(ROCK)
 	var w := Cave.MOUTH_WIDTH * 0.5
 	var h := Cave.MOUTH_HEIGHT
-	var t_len := LENGTH + 3.0
-	var t_mid := 3.0 - t_len * 0.5
-	# Floor, roof and walls, poking 3 m out of the ridge face.
+	var t_len := LENGTH + Cave.PROTRUDE
+	var t_mid := Cave.PROTRUDE - t_len * 0.5
+	# Floor, roof and walls, poking out of the ridge face by Cave.PROTRUDE.
 	_slab(Vector3(Cave.MOUTH_WIDTH + WALL * 2, WALL, t_len), Vector3(0, -WALL * 0.5, t_mid))
 	_slab(Vector3(Cave.MOUTH_WIDTH + WALL * 2, WALL, t_len), Vector3(0, h + WALL * 0.5, t_mid))
 	for sx: float in [-1.0, 1.0]:
@@ -75,8 +75,8 @@ func _build_stage() -> void:
 	_veil()
 	# Orange timber frame at the mouth.
 	for sx: float in [-1.0, 1.0]:
-		MapKit.box(self, Vector3(0.5, h + 0.5, 0.5), Vector3(sx * (w + 0.1), (h + 0.5) * 0.5, 2.6), Color("a8714a"), 0.0, true)
-	MapKit.box(self, Vector3(Cave.MOUTH_WIDTH + 1.2, 0.5, 0.5), Vector3(0, h + 0.3, 2.6), Color("a8714a"), 0.0, true)
+		MapKit.box(self, Vector3(0.5, h + 0.5, 0.5), Vector3(sx * (w + 0.1), (h + 0.5) * 0.5, Cave.PROTRUDE + 0.2), Color("a8714a"), 0.0, true)
+	MapKit.box(self, Vector3(Cave.MOUTH_WIDTH + 1.2, 0.5, 0.5), Vector3(0, h + 0.3, Cave.PROTRUDE + 0.2), Color("a8714a"), 0.0, true)
 	_shuttle()
 	MapKit.flag(self, Vector3(-w - 1.2, 0, 7.0), Color("4fb2a8"), 4.5)
 
@@ -98,7 +98,7 @@ func _lining() -> void:
 	ring.append(Vector2(-w, spring))
 	ring.append(Vector2(-w, 0.0))
 	var n := ring.size()
-	var z0 := 3.0
+	var z0 := Cave.PROTRUDE
 	var z1 := -LENGTH + 0.03
 	var steps := 14
 	var verts := PackedVector3Array()
