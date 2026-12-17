@@ -344,3 +344,5 @@ Orange (17 Dec): rotating exits are fine as long as all of them are equally diff
 
 - [Built] **Fly, noclip and the tuning panel (17 Dec):** debug tools for exploring fast. Double-tap Space to fly (Space up, Ctrl down, Shift faster, double-tap to land), `noclip` in tuning group "Debug" lets you fly through the world. The F1 panel has fold-away sections, search, and pinned cheats; the mouse wheel never edits a slider. Test: `tests/fly_panel_test.gd`.
 - [Built] **Cheats everywhere (17 Dec):** the F1 panel, God mode, Fly and Noclip work in every scene with a player (Base Camp, tent, tutorial, open world) in debug builds or exports with the `cheats` feature; a release build without it has none.
+
+- Base Camp has the same day-night cycle (Orange, 17 Dec): `CampBuilder` adds the canyon's sky and `DayNight` to the camp, so the sun, moon, stars, fog tint and fireflies follow the shared world clock. Every camp lantern, lamp and the campfire light is a `NightLight` (off by day, on after dusk). Test: `tests/camp_daynight_test.gd`.

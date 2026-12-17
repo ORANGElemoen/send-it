@@ -7,6 +7,7 @@ extends Node3D
 ## The NPCs are nodes in base_camp.tscn so they can be moved in the editor.
 ## About 90 m across: roomy for 20 climbers at once.
 
+const CANYON_PANORAMA := "res://assets/sky/cloudy_skyboxes/canyon_haze.png"
 const KIT := "res://assets/nature/stylized_nature_megakit/"
 ## Quaternius Fantasy Props MegaKit (CC0): barrels, stalls, benches, lanterns...
 const PROPS := "res://assets/props/fantasy_props_megakit/"
@@ -70,6 +71,7 @@ func _build() -> void:
 	_flags()
 	_ring(rng)
 	_greenery(rng)
+	_tag_night_lights()
 
 
 # --- Pieces -------------------------------------------------------------------
@@ -525,14 +527,25 @@ func _blocked(p: Vector3) -> bool:
 
 
 func _environment() -> void:
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("7fa6d6")
-	sky_mat.sky_horizon_color = Color("f6c79a")
-	sky_mat.ground_horizon_color = Color("e0a070")
-	sky_mat.ground_bottom_color = Color("a0603a")
-	sky_mat.sun_angle_max = 20.0
+	# Same sky as the canyon, and the same world clock: stars and moon at night, the
+	# camp's lanterns and fire light up, fireflies drift about (see DayNight).
 	var sky := Sky.new()
-	sky.sky_material = sky_mat
+	var pano := load(CANYON_PANORAMA) as Texture2D
+	var night_sky: ShaderMaterial = null
+	if pano != null and not Engine.is_editor_hint():
+		night_sky = ShaderMaterial.new()
+		night_sky.shader = load("res://scripts/daynight/night_sky.gdshader")
+		night_sky.set_shader_parameter(&"pano", pano)
+		sky.sky_material = night_sky
+		sky.radiance_size = Sky.RADIANCE_SIZE_64
+	else:
+		var sky_mat := ProceduralSkyMaterial.new()
+		sky_mat.sky_top_color = Color("7fa6d6")
+		sky_mat.sky_horizon_color = Color("f6c79a")
+		sky_mat.ground_horizon_color = Color("e0a070")
+		sky_mat.ground_bottom_color = Color("a0603a")
+		sky_mat.sun_angle_max = 20.0
+		sky.sky_material = sky_mat
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
@@ -554,6 +567,24 @@ func _environment() -> void:
 	sun.directional_shadow_max_distance = 80.0
 	sun.rotation_degrees = Vector3(-38, 40, 0)
 	add_child(sun)
+	if night_sky != null:
+		var cycle := DayNight.new()
+		cycle.name = "DayNight"
+		cycle.env = env
+		cycle.sun = sun
+		cycle.sky_material = night_sky
+		add_child(cycle)
+
+
+## Every lamp, lantern and the fire in the camp belongs to the night: off by day, on
+## after dusk. Built last so all the lights exist.
+func _tag_night_lights() -> void:
+	for node in find_children("*", "OmniLight3D", true, false):
+		var light := node as OmniLight3D
+		if light.is_in_group(NightLight.GROUP):
+			continue
+		var fire := light.light_color.r > 0.95 and light.light_color.g < 0.65  # the campfire's orange
+		NightLight.tag(light, 0.25 if fire else 0.08, 60.0)
 
 
 # --- Helpers --------------------------------------------------------------------
