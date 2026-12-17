@@ -1,5 +1,9 @@
 # VERTEX: changelog
 
+## 17 Dec 2026: fly and noclip, new tuning panel
+- **Fly (Debug group, `fly_enabled`, on by default):** double-tap Space on foot to fly like Minecraft creative. Hold Space to rise, Ctrl to sink, Shift to go faster (`fly_speed`, `fly_fast_multiplier`, `fly_double_tap_sec`); double-tap Space again to land, or sink onto the ground. No fall damage after flying. **Noclip** (`noclip`) lets you fly through rock and trees; it only applies while flying so you can't drop through the world on foot. `Player.flying`, `set_flying()`.
+- **Tuning panel (F1 / `) rebuilt:** sections fold (state remembered), a search box finds a setting by name, section or its description, quick Cheats (God mode, Infinite grip, Fly, Noclip) stay pinned on top, typed values, changed settings turn orange with a reset arrow, whole-number sliders now show up, hover shows the doc comment. The mouse wheel no longer changes sliders; it only scrolls the list. Test: `tests/fly_panel_test.gd`, shots: `tools/panel_shots.gd`.
+
 ## 17 Dec 2026: world audit, props sit on the ground
 - New `tests/prop_ground_test.gd` checks every prop and forest instance against the ground. Fixed props hanging over cliff edges on stages (`MapStage.settle`), cave dressing floating in rock, lost-gear camps hovering on slopes. Report: `docs/world_audit.md`. Tools: `tools/cam_shots.gd`, `tools/shots_at.gd`.
 

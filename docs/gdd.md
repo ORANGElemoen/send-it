@@ -331,3 +331,5 @@ Orange (17 Dec): rotating exits are fine as long as all of them are equally diff
 - You always have to climb the mountain to reach the summit first, so the approach is the same too. A message at deploy tells you which of the three (west, middle, east) is open; look for the orange smoke.
 - Force one for testing: `MapStages.force_open = 1..3` (the exits test and screenshot tool take an index 0 to 2).
 
+
+- [Built] **Fly, noclip and the tuning panel (17 Dec):** debug tools for exploring fast. Double-tap Space to fly (Space up, Ctrl down, Shift faster, double-tap to land), `noclip` in tuning group "Debug" lets you fly through the world. The F1 panel has fold-away sections, search, and pinned cheats; the mouse wheel never edits a slider. Test: `tests/fly_panel_test.gd`.
