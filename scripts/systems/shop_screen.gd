@@ -52,8 +52,8 @@ func _ready() -> void:
 	layer = 9
 	_build()
 	_root.visible = false
-	Inventory.changed.connect(_refresh)
-	Inventory.unlocks_changed.connect(_refresh)
+	Autoloads.inventory().changed.connect(_refresh)
+	Autoloads.inventory().unlocks_changed.connect(_refresh)
 	var learning := get_node_or_null(^"/root/Learning")
 	if learning != null and learning.has_signal(&"changed"):
 		learning.connect(&"changed", func(_a: Variant = null, _b: Variant = null) -> void: _refresh())
@@ -98,7 +98,7 @@ func stock() -> Array[Dictionary]:
 		if l != null and bool(ItemDB.info(id).get("upgrade", false)) \
 				and (bool(l.call(&"has_upgrade", id)) or bool(l.call(&"is_pack_outgrown", id))):
 			continue
-		out.append({"id": id, "price": int(entry[1]), "locked": not Inventory.is_unlocked(id)})
+		out.append({"id": id, "price": int(entry[1]), "locked": not Autoloads.inventory().is_unlocked(id)})
 	return out
 
 
@@ -109,18 +109,18 @@ func buy(i: int) -> bool:
 		return false
 	var price: int = list[i].price
 	var id: StringName = list[i].id
-	if price > Wallet.get_money():
+	if price > Autoloads.wallet().get_money():
 		_show_delta("Can't afford that", UiStyle.HEALTH)
 		return false
 	# Upgrades (the big pack) are learned, not carried.
 	var learning := get_node_or_null(^"/root/Learning")
 	if ItemDB.info(id).get("upgrade", false) and learning != null and learning.has_method(&"grant_upgrade"):
-		Inventory.spend_money(price)
+		Autoloads.inventory().spend_money(price)
 		learning.call(&"grant_upgrade", id)
 		_show_delta("-%d" % price, UiStyle.HEALTH)
 		_refresh()
 		return true
-	if not Inventory.buy_item(id, 1, price):
+	if not Autoloads.inventory().buy_item(id, 1, price):
 		_show_delta("No room for it", UiStyle.HEALTH)
 		return false
 	_show_delta("-%d" % price, UiStyle.HEALTH)
@@ -129,7 +129,7 @@ func buy(i: int) -> bool:
 
 ## Sells a whole stack (or count) from one of your containers. Returns money earned.
 func sell(c: int, slot: int, count: int = -1) -> int:
-	var got := Inventory.sell_slot(c, slot, count)
+	var got = Autoloads.inventory().sell_slot(c, slot, count)
 	if got > 0:
 		_show_delta("+%d" % got, Color("6ee07a"))
 	return got
@@ -179,15 +179,15 @@ func _build() -> void:
 	lbox.add_theme_constant_override("separation", 6)
 	left.add_child(lbox)
 	lbox.add_child(_section_head("ui_backpack", "YOU   ·   drag here to buy"))
-	for c in [Inventory.PACK, Inventory.STASH]:
-		var area_head := _label("Pack" if c == Inventory.PACK else "Stash (purchases land here)", 12, UiStyle.MUTED)
+	for c in [InvIds.PACK, InvIds.STASH]:
+		var area_head := _label("Pack" if c == InvIds.PACK else "Stash (purchases land here)", 12, UiStyle.MUTED)
 		lbox.add_child(area_head)
 		_heads.append(area_head)
 		var grid := GridContainer.new()
 		grid.columns = 6
 		grid.add_theme_constant_override("h_separation", 6)
 		grid.add_theme_constant_override("v_separation", 6)
-		if c == Inventory.STASH:
+		if c == InvIds.STASH:
 			var sc := ScrollContainer.new()
 			sc.custom_minimum_size = Vector2((SlotButton.SIZE + 6) * 6 + 14, (SlotButton.SIZE + 6) * 2.6)
 			sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -245,20 +245,20 @@ func _refresh() -> void:
 	if not is_open:
 		return
 	_title.text = TITLES.get(trader, str(trader).to_upper())
-	_money.text = str(Wallet.get_money())
+	_money.text = str(Autoloads.wallet().get_money())
 	# Away from your tent the stash isn't here: buys land in the pack.
-	var home := Inventory.stash_reachable()
+	var home = Autoloads.inventory().stash_reachable()
 	_heads[0].text = "Pack" if home else "Pack (purchases land here)"
 	_heads[1].visible = home
 	_stash_box.visible = home
-	var areas := [Inventory.PACK, Inventory.STASH]
+	var areas := [InvIds.PACK, InvIds.STASH]
 	for k in 2:
 		var c: int = areas[k]
 		for child in _mine[k].get_children():
 			child.queue_free()
-		var list := Inventory.slots(c)
-		var shown := maxi(list.size() + (0 if c == Inventory.PACK else 6), 6 if c == Inventory.PACK else 12)
-		shown = mini(shown, Inventory.capacity(c))
+		var list = Autoloads.inventory().slots(c)
+		var shown := maxi(list.size() + (0 if c == InvIds.PACK else 6), 6 if c == InvIds.PACK else 12)
+		shown = mini(shown, Autoloads.inventory().capacity(c))
 		for i in shown:
 			var s: Dictionary = list[i] if i < list.size() else {}
 			var style := {"picked": _selected == Vector2i(c, i)}
@@ -306,8 +306,8 @@ func _refresh_detail() -> void:
 	var id := StringName()
 	if area == TRADER and _selected.y < stock().size():
 		id = stock()[_selected.y].id
-	elif area >= 0 and area != TRADER and _selected.y < Inventory.slots(area).size():
-		id = Inventory.slots(area)[_selected.y].get("id", StringName())
+	elif area >= 0 and area != TRADER and _selected.y < Autoloads.inventory().slots(area).size():
+		id = Autoloads.inventory().slots(area)[_selected.y].get("id", StringName())
 	if id == StringName():
 		_detail_icon.texture = UiStyle.icon("ui_stash")
 		_detail_name.text = "Drag to trade"
@@ -325,10 +325,10 @@ func _refresh_detail() -> void:
 		else:
 			var b := _small_button("Buy for %d" % e.price, func() -> void: buy(_selected.y))
 			b.add_theme_color_override("font_color", UiStyle.HEALTH)
-			b.disabled = e.price > Wallet.get_money()
+			b.disabled = e.price > Autoloads.wallet().get_money()
 			_buttons.add_child(b)
 	else:
-		var s: Dictionary = Inventory.slots(area)[_selected.y]
+		var s: Dictionary = Autoloads.inventory().slots(area)[_selected.y]
 		var each := ItemDB.value(id)
 		if each > 0:
 			var one := _small_button("Sell 1 for %d" % each, func() -> void: sell(area, _selected.y, 1))

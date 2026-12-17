@@ -40,8 +40,8 @@ func _ready() -> void:
 	add_child(tracker)
 
 	_build_down_panel()
-	Vitals.damaged.connect(_on_damaged)
-	Vitals.downed.connect(_on_downed)
+	Autoloads.vitals().damaged.connect(_on_damaged)
+	Autoloads.vitals().downed.connect(_on_downed)
 
 
 func _process(_delta: float) -> void:
@@ -58,8 +58,8 @@ func _on_downed() -> void:
 			climber.let_go()
 	# Only a real expedition costs you anything (the tutorial, or the walk after
 	# extracting, leaves your belt and pack alone).
-	if Inventory.in_expedition:
-		show_downed(Inventory.lose_pack(where))
+	if Autoloads.inventory().in_expedition:
+		show_downed(Autoloads.inventory().lose_pack(where))
 	else:
 		show_downed([])
 	if DisplayServer.get_name() != "headless":
@@ -81,7 +81,7 @@ func show_downed(lost: Array) -> void:
 	if lost.is_empty():
 		_down_label.text = "Your chalk pouch and stash are safe."
 	else:
-		_down_label.text = "Your pack (worth %s) lies where you fell, marked by a light. Go back for it before you go down again, or it's gone. Your chalk pouch and stash are safe." % Wallet.format(v)
+		_down_label.text = "Your pack (worth %s) lies where you fell, marked by a light. Go back for it before you go down again, or it's gone. Your chalk pouch and stash are safe." % Autoloads.wallet().format(v)
 	_down_panel.visible = true
 
 
@@ -191,7 +191,7 @@ class HudView extends Control:
 		_track_selection(delta)
 		hurt_time += delta
 		# The white "recent damage" trail catches up after a moment.
-		var hp := Vitals.health_ratio()
+		var hp = Autoloads.vitals().health_ratio()
 		if hurt_time > 0.5:
 			_ghost = move_toward(_ghost, hp, delta * 0.6)
 		_ghost = maxf(_ghost, hp)
@@ -212,11 +212,11 @@ class HudView extends Control:
 	# Top-left: money and pack.
 	func _draw_wallet() -> void:
 		var m := VitalsHud.MARGIN
-		var money := str(Wallet.get_money())
-		var kg := Inventory.carried_weight()
-		var used := Inventory.used_slots(Inventory.PACK)
-		var cap := Inventory.capacity(Inventory.PACK)
-		var heavy := Vitals.is_heavy()
+		var money = str(Autoloads.wallet().get_money())
+		var kg = Autoloads.inventory().carried_weight()
+		var used = Autoloads.inventory().used_slots(InvIds.PACK)
+		var cap = Autoloads.inventory().capacity(InvIds.PACK)
+		var heavy = Autoloads.vitals().is_heavy()
 		var w1 := 46.0 + UiStyle.text_width(money, 20) + 18.0
 		var r := Rect2(m, m, w1 + 178.0, 54)
 		draw_style_box(UiStyle.panel(), r)
@@ -384,36 +384,36 @@ class HudView extends Control:
 		var m := VitalsHud.MARGIN
 		var r := Rect2(size.x - m - 320, size.y - m - 96, 320, 96)
 		draw_style_box(UiStyle.panel(), r)
-		var hurt := Vitals.is_injured() and fmod(_t, 1.0) < 0.5
+		var hurt = Autoloads.vitals().is_injured() and fmod(_t, 1.0) < 0.5
 		var hcol := UiStyle.HEALTH.lightened(0.25) if hurt else UiStyle.HEALTH
-		_row(r.position + Vector2(0, 6), "ui_health", "HEALTH", "%d" % ceili(Vitals.health),
-			Vitals.health_ratio(), hcol, UiStyle.HEALTH_DARK, _ghost)
-		var scol := UiStyle.STAMINA.darkened(0.35) if Vitals.exhausted else UiStyle.STAMINA
-		_row(r.position + Vector2(0, 50), "ui_stamina", "STAMINA", "%d" % ceili(Vitals.stamina),
-			Vitals.stamina_ratio(), scol, UiStyle.STAMINA_DARK)
-		if Vitals.stamina_bonus > 0.5:
+		_row(r.position + Vector2(0, 6), "ui_health", "HEALTH", "%d" % ceili(Autoloads.vitals().health),
+			Autoloads.vitals().health_ratio(), hcol, UiStyle.HEALTH_DARK, _ghost)
+		var scol = UiStyle.STAMINA.darkened(0.35) if Autoloads.vitals().exhausted else UiStyle.STAMINA
+		_row(r.position + Vector2(0, 50), "ui_stamina", "STAMINA", "%d" % ceili(Autoloads.vitals().stamina),
+			Autoloads.vitals().stamina_ratio(), scol, UiStyle.STAMINA_DARK)
+		if Autoloads.vitals().stamina_bonus > 0.5:
 			# Bonus stamina from good food: a pale blue number and a thin bar over the bar.
 			var bx := r.position.x + 50.0
 			var by := r.position.y + 50.0
-			var bt := "+%d" % ceili(Vitals.stamina_bonus)
+			var bt = "+%d" % ceili(Autoloads.vitals().stamina_bonus)
 			UiStyle.text(self, Vector2(bx + 256.0 - 34.0 - UiStyle.text_width(bt, 15), by + 19.0), bt, 15, BONUS_COL)
-			var frac := clampf(Vitals.stamina_bonus / Vitals.tuning.bonus_stamina_max, 0.0, 1.0)
+			var frac = clampf(Autoloads.vitals().stamina_bonus / Autoloads.vitals().tuning.bonus_stamina_max, 0.0, 1.0)
 			draw_rect(Rect2(bx, by + 21.0, 256.0 * frac, 3.0), BONUS_COL)
 		# Status chip above the card.
 		var chip := ""
 		var col := UiStyle.HEALTH
-		if Vitals.is_downed:
+		if Autoloads.vitals().is_downed:
 			chip = ""
-		elif Vitals.exhausted:
+		elif Autoloads.vitals().exhausted:
 			chip = "EXHAUSTED  walk it off"
 			col = UiStyle.STAMINA
-		elif Vitals.is_injured():
+		elif Autoloads.vitals().is_injured():
 			chip = "INJURED  H to bandage up"
-		elif Vitals.is_heavy():
+		elif Autoloads.vitals().is_heavy():
 			chip = "HEAVY PACK  no sprinting"
 			col = UiStyle.ORANGE
-		elif Vitals.second_wind_left > 0.0:
-			chip = "SECOND WIND  %ds" % ceili(Vitals.second_wind_left)
+		elif Autoloads.vitals().second_wind_left > 0.0:
+			chip = "SECOND WIND  %ds" % ceili(Autoloads.vitals().second_wind_left)
 			col = BONUS_COL
 		if chip != "":
 			var cw := UiStyle.text_width(chip, 13) + 22
@@ -432,10 +432,10 @@ class HudView extends Control:
 	func _draw_hotbar() -> void:
 		var s := 64.0
 		var gap := 8.0
-		var n := Inventory.BELT_SLOTS
+		var n := InvIds.BELT_SLOTS
 		var r := _hotbar_rect()
 		draw_style_box(UiStyle.panel(), r)
-		var belt := Inventory.slots(Inventory.BELT)
+		var belt = Autoloads.inventory().slots(InvIds.BELT)
 		var pc: Node = null
 		if is_instance_valid(hud.combat_world):
 			pc = hud.combat_world.get("player_combat")
@@ -443,7 +443,7 @@ class HudView extends Control:
 			var sr := Rect2(r.position.x + 10 + i * (s + gap), r.position.y + 10, s, s)
 			_slot(sr, i, belt[i], pc)
 		# Name and how to use the item you just picked (or hover), above the bar, then it fades.
-		var shown := _hover if _hover >= 0 else Inventory.selected
+		var shown = _hover if _hover >= 0 else Autoloads.inventory().selected
 		var alpha := 1.0 if _hover >= 0 else clampf(_name_t / NAME_FADE, 0.0, 1.0)
 		var held: Dictionary = belt[shown] if shown >= 0 else {}
 		if not held.is_empty() and alpha > 0.0:
@@ -457,16 +457,16 @@ class HudView extends Control:
 	func _hotbar_rect() -> Rect2:
 		var s := 64.0
 		var gap := 8.0
-		var n := Inventory.BELT_SLOTS
+		var n := InvIds.BELT_SLOTS
 		var w := n * (s + gap) - gap + 20.0
 		return Rect2((size.x - w) * 0.5, size.y - VitalsHud.MARGIN - s - 20, w, s + 20)
 
 	## Restarts the name timer when the slot or its item changes; finds the hovered slot.
 	func _track_selection(delta: float) -> void:
-		var belt := Inventory.slots(Inventory.BELT)
-		var id: StringName = belt[Inventory.selected].get("id", &"") if Inventory.selected >= 0 else &""
-		if Inventory.selected != _seen_slot or id != _seen_item:
-			_seen_slot = Inventory.selected
+		var belt = Autoloads.inventory().slots(InvIds.BELT)
+		var id: StringName = belt[Autoloads.inventory().selected].get("id", &"") if Autoloads.inventory().selected >= 0 else &""
+		if Autoloads.inventory().selected != _seen_slot or id != _seen_item:
+			_seen_slot = Autoloads.inventory().selected
 			_seen_item = id
 			_name_t = NAME_SECONDS
 		_name_t = maxf(_name_t - delta, 0.0)
@@ -474,12 +474,12 @@ class HudView extends Control:
 		if Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
 			var r := _hotbar_rect()
 			var m := get_local_mouse_position()
-			for i in Inventory.BELT_SLOTS:
+			for i in InvIds.BELT_SLOTS:
 				if Rect2(r.position.x + 10 + i * 72.0, r.position.y + 10, 64.0, 64.0).has_point(m):
 					_hover = i
 
 	func _slot(r: Rect2, i: int, d: Dictionary, pc: Node) -> void:
-		var active := i == Inventory.selected
+		var active = i == Autoloads.inventory().selected
 		var fill := Color(1, 1, 1, 0.1) if active else Color(1, 1, 1, 0.04)
 		var st := UiStyle.panel(fill, 10, UiStyle.STAMINA if active else Color(1, 1, 1, 0.1))
 		st.set_border_width_all(2 if active else 1)
@@ -498,7 +498,7 @@ class HudView extends Control:
 				empty = pc.hud_empty(str(info.hud_count))
 			else:
 				var have := int(pc.get(str(info.hud_count)))
-				label = "%d/%d" % [have, int(Vitals.tuning.rocks_max if info.hud_count == "rocks" else Vitals.tuning.gun_ammo)]
+				label = "%d/%d" % [have, int(Autoloads.vitals().tuning.rocks_max if info.hud_count == "rocks" else Autoloads.vitals().tuning.gun_ammo)]
 				empty = have <= 0
 		draw_texture_rect(UiStyle.item_icon(d.id), r.grow(-11), false, Color(1, 1, 1, 0.35 if empty else 1.0))
 		if label != "":
