@@ -321,3 +321,6 @@ Orange's call (17 Dec): a soft storm, not a hard timer, with a Fortnite-style cl
 - A line at the top of the screen counts down ("STORM IN 0:45"), then shows how far the wall is, or "IN THE STORM  exit 240 m". Group "Storm" in F1 holds the numbers; `storm_enabled` turns it off.
 - The zone centres on the extraction route (`Storm.center`); a later change can move it to a rotating exit. Test: `tests/storm_test.gd`.
 
+## Run log [Built 17 Dec]
+Every trip into the canyon adds one line to `user://runs.csv` (`RunLog`, `scripts/systems/run_log.gd`; on Windows under `%APPDATA%\Godot\app_userdata\`): when, outcome (extracted, shuttle, died, abandoned), seconds, loot value, kg, cause of death, and whether the storm had started. It exists so Orange's playtests can be read as numbers (is a run about 20 minutes? do people die before or after the storm?). Test: `tests/run_log_test.gd`.
+

@@ -96,7 +96,10 @@ func interact_hold(_who: Node, _screen: Node) -> void:
 	_say("%s: \"Hop in.\"" % driver_name, Color("9fe0a0"))
 	get_node(^"/root/Quests").call(&"clear_run")
 	if _inv().in_expedition:
-		_inv().call(&"end_expedition")
+		var haul: Dictionary = _inv().call(&"end_expedition")
+		var scene := get_tree().current_scene
+		if scene != null and scene.has_method(&"log_run"):
+			scene.call(&"log_run", "shuttle", haul)
 	var tree := get_tree()
 	LoadingScreen.go_to(tree, BASE_CAMP_SCENE, false, LoadingScreen.ART_BASE_CAMP)
 
