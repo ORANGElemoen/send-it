@@ -13,6 +13,8 @@ signal landed(fall_m: float, hard: bool)
 ## Landed on a crash pad (group "crash_pads"): no fall damage.
 signal landed_on_pad(fall_m: float)
 signal jumped
+## Fly mode (tuning, Debug group) turned on or off.
+signal flying_changed(on: bool)
 
 const MODEL_SCENE := preload("res://assets/characters/universal_animation_library/AnimationLibrary_Godot_Standard.glb")
 const BLEND_TIME := 0.18
@@ -58,6 +60,9 @@ var _regrab_left := 0.0
 var _stun_left := 0.0
 var _fall_top := 0.0
 var _was_climbing := false
+var _last_jump_tap_ms := -100000
+## Creative-style flight: double-tap Space (tuning fly_enabled). Not for bots.
+var flying := false
 
 
 func _ready() -> void:
@@ -166,6 +171,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_bot or not _can_control():
 		return
 	if event.is_action_pressed(&"jump"):
+		if _fly_tap():
+			return
 		jump()
 	elif climbing and not _climber.mantling and event.is_action_pressed(&"crouch"):
 		_climber.let_go()
@@ -184,6 +191,9 @@ func _physics_process(delta: float) -> void:
 func _tick(delta: float) -> void:
 	_regrab_left -= delta
 	_stun_left -= delta
+	if flying:
+		if _fly_tick(delta):
+			return
 	if climbing:
 		_climber.tick(delta, _climb_input())
 		if climbing:
@@ -228,6 +238,75 @@ func _tick(delta: float) -> void:
 	_update_animation(horiz.length())
 	_was_on_floor = is_on_floor()
 	_air_time = 0.0 if is_on_floor() else _air_time + delta
+
+
+## Counts Space taps. Returns true when this tap switched flying on or off.
+func _fly_tap() -> bool:
+	if not tuning.fly_enabled or climbing or _fly_blocked():
+		return false
+	var now := Time.get_ticks_msec()
+	var double := now - _last_jump_tap_ms <= int(tuning.fly_double_tap_sec * 1000.0)
+	_last_jump_tap_ms = now
+	if not double:
+		return false
+	_last_jump_tap_ms = -100000
+	set_flying(not flying)
+	return true
+
+
+func _fly_blocked() -> bool:
+	return is_bot or _stun_left > 0.0
+
+
+func set_flying(on: bool) -> void:
+	if on == flying:
+		return
+	flying = on
+	if on:
+		velocity.y = maxf(velocity.y, 0.0)
+	else:
+		collision_mask = 1
+		_fall_top = global_position.y
+		_was_on_floor = false
+		_air_time = 0.0
+	flying_changed.emit(on)
+
+
+## One physics step of flying. Returns false when flight just ended.
+func _fly_tick(delta: float) -> bool:
+	if not tuning.fly_enabled or climbing:
+		set_flying(false)
+		return false
+	collision_mask = 0 if tuning.noclip else 1
+	var input := _move_input()
+	var yaw := _camera_rig.yaw if _camera_rig != null else 0.0
+	var dir := Vector3(input.x, 0, input.y).rotated(Vector3.UP, yaw)
+	if dir.length() > 1.0:
+		dir = dir.normalized()
+	var lift := 0.0
+	if debug_move == Vector2.INF and _can_control():
+		lift = float(Input.is_action_pressed(&"jump")) - float(Input.is_action_pressed(&"walk_slow"))
+	var speed := tuning.fly_speed
+	if _held(&"sprint"):
+		speed *= tuning.fly_fast_multiplier
+	var target := (dir + Vector3.UP * lift) * speed
+	velocity = velocity.move_toward(target, speed * 8.0 * delta)
+	move_and_slide()
+	_fall_top = global_position.y
+	_air_time = 0.0
+	_was_on_floor = true
+	_push_time = 0.0
+	if dir.length() > 0.05:
+		var want := atan2(dir.x, dir.z)
+		_model.rotation.y = lerp_angle(_model.rotation.y, want, 1.0 - exp(-tuning.turn_speed * delta))
+	_model.position = _model.position.lerp(Vector3.ZERO, 1.0 - exp(-12.0 * delta))
+	# Sinking onto the ground ends the flight, as in Minecraft (not with noclip).
+	if not tuning.noclip and lift < 0.0 and is_on_floor():
+		set_flying(false)
+		return false
+	_play("Jump")
+	_anim.speed_scale = 1.0
+	return true
 
 
 ## In the air, moving at a wall or ledge grabs it. On foot you push into a wall
