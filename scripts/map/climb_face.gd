@@ -210,8 +210,18 @@ func chalk_mark(_pitches_unused: Array[Dictionary], x: float, y: float) -> void:
 
 
 ## A small standing ledge just under height y, where the face is at z (rest there).
-func rest_ledge(y: float, z: float, depth := 0.8) -> void:
-	MapKit.block(_built, Vector3(2.4, 0.3, depth), Vector3(route_x(y), y - 0.15, z + depth * 0.5), 0.0, rock_tint.darkened(0.2))
+## `fill` > 0 adds solid rock that tall under the ledge (down to the face below it), for a ledge on a
+## slab that would otherwise hang out in the air.
+func rest_ledge(y: float, z: float, depth := 0.8, fill := 0.0) -> void:
+	var tint := rock_tint.darkened(0.2)
+	MapKit.block(_built, Vector3(2.4, 0.3, depth), Vector3(route_x(y), y - 0.15, z + depth * 0.5), 0.0, tint)
+	if fill > 0.0:
+		MapKit.block(_built, Vector3(2.4, fill, depth + 2.0), Vector3(route_x(y), y - fill * 0.5, z + depth * 0.5 - 1.0), 0.0, tint)
+
+
+## How far the face sticks out at the very top (local z): flags and props go behind it.
+func top_z() -> float:
+	return _z_at(height)
 
 
 func _z_at(y: float) -> float:

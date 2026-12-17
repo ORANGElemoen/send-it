@@ -1,8 +1,7 @@
 @tool
 extends MapStage
 ## Practice Slab: the easy wall. 9 m high and wide, with a rest ledge halfway.
-## A walking ramp on its right side leads to the flat top, so you can look
-## down the route before climbing it.
+## No ramp: jump off the top onto the crash pads in front.
 
 const HEIGHT := 9.0
 const WIDTH := 14.0
@@ -26,8 +25,8 @@ func _build_stage() -> void:
 	var ledge_x := face.route_x(4.4)
 	MapKit.block(self, Vector3(2.4, 0.35, 0.8), Vector3(ledge_x, 4.4, 0.3), 0.0, MapKit.SAND[3])
 
-	# Walking ramp up the right side (about 35 degrees).
-	MapKit.ramp(self, Vector3(WIDTH * 0.5, HEIGHT, -DEPTH * 0.5), Vector3(WIDTH * 0.5 + HEIGHT / tan(deg_to_rad(35)), 0, -DEPTH * 0.5), 3.0)
+	# No walk-down ramp: jump off the top and land on the crash pads in front.
+	MapKit.landing_field(self, 2)
 
 	# On top: flag, loot, a few boulders for a ragged skyline.
 	MapKit.flag(self, Vector3(3.0, HEIGHT, -1.5), MapKit.GRADE_COLORS[1])

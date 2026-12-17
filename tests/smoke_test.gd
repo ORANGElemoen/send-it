@@ -280,23 +280,14 @@ func _check_map(player: Player) -> void:
 			var d := stages[i].global_position.distance_to(stages[j].global_position)
 			_check(d > stages[i].radius + stages[j].radius, "%s and %s don't overlap" % [stages[i].stage_name, stages[j].stage_name])
 
-	# Ramps: walk down each one with rays; the surface must be continuous and gentle.
-	for n in ["Practice Slab", "Red Spire"]:
+	# No walk-down ramps: jump off, land on the crash pad field in front of each wall.
+	for n in ["Practice Slab", "Red Spire", "Proving Wall"]:
 		var s := map.stage_named(n)
-		var top := s.global_transform * (Vector3(7.0, 9.0, -4.0) if n == "Practice Slab" else Vector3(4.5, 6.0, -7.5))
-		var steepest := 0.0
-		var missing := 0
-		var dir := s.global_transform.basis.x
-		for k in 40:
-			var p := top + dir * (0.3 + k * 0.3)
-			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 3.0, p + Vector3.DOWN * 12.0))
-			if hit.is_empty():
-				missing += 1
-			else:
-				steepest = maxf(steepest, rad_to_deg((hit["normal"] as Vector3).angle_to(Vector3.UP)))
-			if not hit.is_empty() and hit["position"].y < s.global_position.y + 0.05:
-				break
-		_check(missing == 0 and steepest < 40.0, "%s ramp is walkable (steepest %.0f deg)" % [n, steepest])
+		var pads := 0
+		for pad in _main.get_tree().get_nodes_in_group("crash_pads"):
+			if s.is_ancestor_of(pad):
+				pads += 1
+		_check(pads >= 8, "%s has a field of crash pads (%d)" % [n, pads])
 
 	# Teleports land on the floor at each stage and cave.
 	var list := map.teleport_list()

@@ -93,7 +93,9 @@ static func tilt_at(pitches: Array[Dictionary], y: float) -> float:
 ## The rock behind the face: one solid block per pitch (each is convex, so it
 ## collides well), from the face back to `depth` metres behind the z = 0 plane.
 static func build_rock(parent: Node3D, pitches: Array[Dictionary], width: float, depth: float, tint: Color) -> void:
-	var rock_mat := MapKit.rock_material(tint)
+	# Double sided, so no face can ever be missing whichever way a quad is wound.
+	var rock_mat := MapKit.rock_material(tint).duplicate() as StandardMaterial3D
+	rock_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	for p in pitches:
 		var strip := _wedge(parent, p, width, depth, rock_mat)
 		if p.kind == "dyno":
@@ -124,6 +126,8 @@ static func _wedge(parent: Node3D, p: Dictionary, width: float, depth: float, ma
 	_quad(st, pts[0], pts[2], pts[3], pts[1], centre)
 	_quad(st, pts[4], pts[5], pts[7], pts[6], centre)
 	_quad(st, pts[0], pts[4], pts[6], pts[2], centre)
+	_quad(st, pts[2], pts[3], pts[7], pts[6], centre)  # the back, so the block is closed on every side
+	_quad(st, pts[0], pts[2], pts[6], pts[4], centre)  # the underside
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
@@ -222,7 +226,9 @@ static func add_holds(face: ClimbFace, pitches: Array[Dictionary], rng: RandomNu
 				face.rest_ledge(float(p.y1), float(p.z0))  # pull onto it after the catch
 		elif i > 0 and String(pitches[i - 1].kind) == "slab":
 			# Deeper, because the slab below leans away from it: you come up at its front edge.
-			face.rest_ledge(float(p.y0), float(p.z0), 1.4)
+			# Solid underneath (the slab recedes below it), so it is a shelf and not a floating block.
+			var slab_tan := tan(deg_to_rad(tuning().slab_angle_deg))
+			face.rest_ledge(float(p.y0), float(p.z0), 1.4, 1.4 / slab_tan + 0.2)
 		elif String(p.kind) == "roof" and i > 0 and String(pitches[i - 1].kind) != "dyno" \
 				and float(p.y0) - 1.9 > float(pitches[i - 1].y0) + 2.5:
 			face.rest_ledge(float(p.y0) - 1.9, float(p.z0))
