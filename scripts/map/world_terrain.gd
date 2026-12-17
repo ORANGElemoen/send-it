@@ -111,6 +111,8 @@ var _detail := FastNoiseLite.new()
 var _wobble: Array[PackedFloat32Array] = []
 var _pads: Array[Vector4] = []
 var _built := false
+## Group of the one terrain in a scene, so stages can find it.
+const GROUP := &"world_terrain"
 
 
 ## Emitted as the world is built behind a loading screen (fraction 0..1).
@@ -121,6 +123,7 @@ var building := false
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	var loading := get_node_or_null(^"/root/Loading")
 	if loading != null and bool(loading.get("active")) and not Engine.is_editor_hint():
 		# Build a slice per frame so the loading bar can move and the screen never freezes.
@@ -249,6 +252,7 @@ func build(yielding: bool = false) -> void:
 		traders.build(self, forest, lost_gear)
 	await _step(yielding, 0.95, "Camp gear and traders")
 	_built = true
+	_settle_stage_props()
 	var ground := get_node_or_null(ground_path) as Node3D
 	if yielding and ground != null:
 		# Keep the old floor under the player until a ray proves the new ground is solid.
@@ -266,6 +270,29 @@ func build(yielding: bool = false) -> void:
 	if yielding:
 		progress.emit(1.0, "Ready")
 	built.emit()
+
+
+func is_built() -> bool:
+	return _built
+
+
+## Up-component of the ground normal at a point (1 = flat, 0 = vertical).
+func slope_up(x: float, z: float) -> float:
+	var dx := height_at(x + 1.0, z) - height_at(x - 1.0, z)
+	var dz := height_at(x, z + 1.0) - height_at(x, z - 1.0)
+	return Vector3(-dx, 2.0, -dz).normalized().y
+
+
+## Stages that were built before the ground existed drop their dressing onto it now.
+func _settle_stage_props() -> void:
+	if Engine.is_editor_hint():
+		return
+	var stages := get_node_or_null(stages_path)
+	if stages == null:
+		return
+	for child in stages.get_children():
+		if child is MapStage and not (child as MapStage).building:
+			(child as MapStage).settle(self)
 
 
 ## True once a ray has found this terrain's own collision at the start.

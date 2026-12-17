@@ -94,9 +94,13 @@ static func box(parent: Node3D, size: Vector3, pos: Vector3, col: Color, rot_y: 
 	return mi
 
 
+## Meta key on props that follow the terrain: their height above the ground (m).
+const SETTLE_Y := &"settle_y"
+
+
 ## Places a MegaKit model. collide: "hull" (follows the model's shape),
 ## "trunk" (thin cylinder) or "" (walk through it: grass, pebbles).
-static func prop(parent: Node3D, model: String, pos: Vector3, rot_y: float, scl: Vector3, collide: String = "") -> Node3D:
+static func prop(parent: Node3D, model: String, pos: Vector3, rot_y: float, scl: Vector3, collide: String = "", settle: bool = false) -> Node3D:
 	var packed := load(KIT + model + ".gltf") as PackedScene
 	if packed == null:
 		return null
@@ -123,7 +127,22 @@ static func prop(parent: Node3D, model: String, pos: Vector3, rot_y: float, scl:
 		body.position = pos
 		body.rotation.y = rot_y
 		parent.add_child(body)
+		if settle:
+			mark_settle(body, pos.y, model, scl)
+	if settle:
+		mark_settle(node, pos.y, model, scl)
 	return node
+
+
+## Tags a ground-dressing prop so MapStage.settle() drops it onto the real terrain
+## (or removes it where the ground is too steep): rocks sink a little into the ground.
+static func mark_settle(node: Node3D, local_y: float, model: String, scl: Vector3) -> void:
+	var sink := 0.0
+	if model.begins_with("Rock_"):
+		sink = 0.25 * scl.y
+	elif model.contains("Tree") or model.begins_with("Pine"):
+		sink = 0.3  # roots go into the slope
+	node.set_meta(SETTLE_Y, local_y - sink)
 
 
 ## Boulders from the MegaKit are bright yellow; give them the same dusty stone as the cliffs.
@@ -160,7 +179,7 @@ static func scatter(parent: Node3D, rng: RandomNumberGenerator, models: Array, c
 		var r := sqrt(rng.randf_range(r_min * r_min, r_max * r_max))
 		var pos := center + Vector3(sin(a) * r, 0, cos(a) * r)
 		var sc := rng.randf_range(min_s, max_s)
-		prop(parent, models[rng.randi() % models.size()], pos, rng.randf_range(0, TAU), Vector3.ONE * sc, collide)
+		prop(parent, models[rng.randi() % models.size()], pos, rng.randf_range(0, TAU), Vector3.ONE * sc, collide, true)
 
 
 ## A pole with a banner. Visible from far away: use it on every top.

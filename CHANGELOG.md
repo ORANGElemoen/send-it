@@ -1,5 +1,8 @@
 # VERTEX: changelog
 
+## 17 Dec 2026: world audit, props sit on the ground
+- New `tests/prop_ground_test.gd` checks every prop and forest instance against the ground. Fixed props hanging over cliff edges on stages (`MapStage.settle`), cave dressing floating in rock, lost-gear camps hovering on slopes. Report: `docs/world_audit.md`. Tools: `tools/cam_shots.gd`, `tools/shots_at.gd`.
+
 ## 16 Dec 2026: backpack tiers and equippable shoes
 - **Backpacks**, bought once at Juniper's, best one counts: tier 1 starter (12 slots, heavy at 18 kg), tier 2 Alpine pack (+3 slots, heavy limit x1.35, load feels 15% lighter, learn at the bench, 450 Bolts), tier 3 Expedition pack (the old big pack: +6 slots, x1.8, 30% lighter, 900 Bolts). "Feels lighter" scales grip and stamina drain (`Vitals.felt_weight()`). Tuning group "Tent and learning".
 - **Shoes**: one worn pair (right-click, or Wear in the item menu; FEET row under the pouch). Worn shoes survive going down. Grip shoes (Rental / Crag / Comp: +0.5 / +1 / +1.5 grip rings, topped up whenever you stand on the ground), speed shoes (Trail / Fell / Peak runners: +8 / 14 / 20%), combos: Approach shoes (speed + stamina), Haul boots (stamina + carry), Send kicks (grip + speed). Stats live in `ItemDB` ("shoe"); `Inventory.shoes`, `wear_from()`, `take_off_shoes()`, `shoe_stat()`. Tier 1 pairs are always sold, tiers 2 and 3 need bench blueprints.

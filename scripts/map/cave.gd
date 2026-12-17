@@ -52,6 +52,12 @@ func spawn_local() -> Vector3:
 	return Vector3(0, 0.1, 12.0)
 
 
+## The cave sits inside the ridge: pebbles and grass scattered round it would hang in
+## the rock or over the mouth. It lays its own rubble on its floors instead.
+func _dress_ground() -> void:
+	pass
+
+
 ## True inside this cave's dark pitch (the ramp below the chamber and the hall).
 func is_underground(world_pos: Vector3) -> bool:
 	var p := to_local(world_pos)
