@@ -95,6 +95,7 @@ godot --headless --path . --script res://tests/branding_test.gd  # BRANDING TEST
 godot --headless --path . --script res://tests/loading_test.gd  # LOADING TEST PASSED
 godot --headless --path . --script res://tests/save_slots_test.gd  # SAVE SLOTS TEST PASSED
 godot --headless --path . --script res://tests/prop_ground_test.gd  # PROP GROUND TEST PASSED (nothing floats or is buried)
+godot --headless --path . --script res://tests/loot_shuffle_test.gd  # LOOT SHUFFLE TEST PASSED
 godot --path .                                              # play
 ```
 
