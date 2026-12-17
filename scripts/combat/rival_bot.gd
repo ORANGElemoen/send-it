@@ -91,6 +91,8 @@ func reset() -> void:
 	body.velocity = Vector3.ZERO
 	body.debug_move = Vector2.ZERO
 	climber.grip = climber.tuning.max_grip
+	if brain != null:
+		brain.reset()
 	started = false
 	finished = false
 	duel = false
@@ -268,6 +270,8 @@ func _hurt(amount: float) -> void:
 
 func _die() -> void:
 	dead = true
+	if brain != null:
+		brain.reset()
 	_respawn_in = combat.tuning.rival_respawn_sec
 	var where := body.global_position
 	if climber.active:
@@ -349,6 +353,8 @@ func take_loot(stacks: Array) -> void:
 			if weapon == &"" or int(GUN_RANK.get(id, 0)) > int(GUN_RANK.get(weapon, 0)):
 				if weapon != &"":
 					pack.append({"id": weapon, "count": 1})
+					if rounds > 0:
+						pack.append({"id": GunDB.ammo_of(weapon), "count": rounds})
 				equip(id, 0)
 			else:
 				pack.append(s.duplicate())

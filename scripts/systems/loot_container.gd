@@ -74,7 +74,8 @@ func _physics_process(delta: float) -> void:
 	if _empty_t >= 0.0:
 		_empty_t -= delta
 		if _empty_t < 0.0:
-			items = roll(kind, tier, _rng)
+			items.clear()  # in place: an open loot panel holds this same array
+			items.append_array(roll(kind, tier, _rng))
 			_opened_once = false
 			claimed_by = null
 			_refresh_look()

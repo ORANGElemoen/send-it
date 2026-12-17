@@ -25,6 +25,7 @@ var elapsed := 0.0
 
 var _left := 0.0
 var _last_whole := -1
+var _false := false
 
 
 static func start(parent: Node, who: Array[Climber], route_foot: Vector3, route_height: float, countdown: float, timeout: float) -> RaceChallenge:
@@ -45,9 +46,13 @@ func _physics_process(delta: float) -> void:
 		Phase.COUNT:
 			for c in racers:
 				if c.active and not c.player.is_bot:
+					if _left < count_sec or not _false:
+						false_start.emit(c)
+					_false = true
 					_left = count_sec
 					_last_whole = -1
-					false_start.emit(c)
+					return
+			_false = false
 			var whole := ceili(_left)
 			if whole != _last_whole:
 				_last_whole = whole

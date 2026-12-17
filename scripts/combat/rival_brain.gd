@@ -44,6 +44,19 @@ func setup(rival: RivalBot, world_terrain: WorldTerrain) -> void:
 	_last_pos = bot.body.global_position
 
 
+## Back to wandering with a clean slate (it died or was put back).
+func reset() -> void:
+	_cancel_goal()
+	state = State.WANDER
+	_alert = 0.0
+	_stuck = 0
+	_wander_wait = 0.0
+	_sidestep_t = 0.0
+	_idle = 0.0
+	if bot != null:
+		_last_pos = bot.body.global_position
+
+
 func tick(delta: float) -> void:
 	var t := bot.combat.tuning
 	var me := bot.body
@@ -154,6 +167,8 @@ func _loot(delta: float) -> void:
 	if _loot_t > 0.0:
 		return
 	var found: Array = []
+	if not is_instance_valid(_goal_node):
+		_goal_node = null
 	if _goal_node is LootContainer and (_goal_node as LootContainer).can_interact():
 		found = (_goal_node as LootContainer).rival_loot()
 	elif _goal_node is WeaponPickup:
@@ -169,7 +184,7 @@ func _loot(delta: float) -> void:
 
 
 func _cancel_goal() -> void:
-	if _goal_node is LootContainer and (_goal_node as LootContainer).claimed_by == bot:
+	if is_instance_valid(_goal_node) and _goal_node is LootContainer and (_goal_node as LootContainer).claimed_by == bot:
 		(_goal_node as LootContainer).claimed_by = null
 	_goal_node = null
 	_has_goal = false
@@ -202,7 +217,7 @@ func _pick_goal() -> void:
 	var best_d := 1.0e9
 	for n in get_tree().get_nodes_in_group(&"loot_containers"):
 		var c := n as LootContainer
-		if c == null or not c.can_interact() or (c.claimed_by != null and c.claimed_by != bot):
+		if c == null or not c.can_interact() or (is_instance_valid(c.claimed_by) and c.claimed_by != bot):
 			continue
 		var d := _flat(c.global_position, here)
 		if d < best_d and d < 160.0:

@@ -358,7 +358,7 @@ func _physics_process(_delta: float) -> void:
 	# Walk away from the route (or the rival dies) and the race is off.
 	if duel != null and duel_bot != null:
 		var away := Vector2(_climber.player.global_position.x - duel_bot.foot.x, _climber.player.global_position.z - duel_bot.foot.z).length()
-		if duel_bot.dead:
+		if duel_bot.dead or not duel_bot.duel:
 			duel.cancel("The rival is out of the race")
 		elif away > 45.0 and not _climber.active:
 			duel.cancel("You left the route. The race is off")
