@@ -42,7 +42,7 @@ Rule of thumb: about 80% warm ramp, 15% neutral, 5% accent.
 - **Ground**: the same family as rock, a touch lighter and dustier (`terrain.gdshader`).
 - **Wood**: warm mid-brown, visible planks, no gloss. Cloth and tents: flat saturated colours
   with one darker fold shade. Metal: dull, slightly cool grey, never chrome.
-- **Plants**: low-poly, saturated but warm-leaning greens, in clumps, never single lone props.
+- **Plants**: canyon desert plants in soft clumps: golden dry grass tufts, silvery sage bushes, dark junipers. `assets/nature/vertex_plant.gdshader` recolours the MegaKit grass and bushes (`MapKit.desert_up`). Never lone props.
 - Roughness stays high. Nothing is shiny except water and wet rock.
 
 ## Outlines and edges
