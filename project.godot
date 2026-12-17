@@ -32,6 +32,7 @@ MapData="*res://scripts/map/map_memory.gd"
 Audio="*res://scripts/audio/audio_manager.gd"
 Loading="*res://scripts/ui/loading_screen.gd"
 Saves="*res://scripts/systems/save_slots.gd"
+Look="*res://scripts/look/look.gd"
 
 [display]
 

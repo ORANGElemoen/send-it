@@ -86,6 +86,7 @@ func interact_tap(who: Node, _screen: Node) -> void:
 	if _box == null:
 		_box = DialogueBox.new()
 		_box.name = "DriverTalk"
+		_box.top_offset = 210.0  # under the climb watch
 		_box.closed.connect(_on_talk_closed)
 		add_child(_box)
 	_player = who

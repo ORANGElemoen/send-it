@@ -6,15 +6,9 @@ extends CanvasLayer
 var climber: Climber
 var player: Player
 
-const CLIMB_HINT := "WASD climb  ·  Space + direction leap\nS + Space jump off  ·  C let go  ·  X piton  ·  F throw rock\n" \
-	+ "Coloured holds save grip, bare rock burns it, yellow holds crumble\n/ new run  ·  B back to camp  ·  Esc menu"
-const GROUND_HINT := "WASD move  ·  Shift sprint  ·  Ctrl walk\nC crouch  ·  Space jump  ·  1-5 hotbar  ·  Left click use\n" \
-	+ "Run or jump at a wall to climb  ·  I inventory\n/ new run  ·  B back to camp  ·  Esc menu"
-
 var _grip_meter: GripMeter
 var _stats: Label
 var _message: Label
-var _hint: Label
 var _win_panel: PanelContainer
 var _win_label: Label
 var _prompt: Label
@@ -67,15 +61,8 @@ func _ready() -> void:
 	_message = _label(24, HORIZONTAL_ALIGNMENT_CENTER)
 	_msg_box.add_child(_message)
 
-	# Controls: small, bottom-left, fading once you know them.
-	_hint = _label(13, HORIZONTAL_ALIGNMENT_LEFT)
-	_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_hint.offset_left = 22
-	_hint.offset_bottom = -20
-	_hint.add_theme_color_override("font_color", UiStyle.MUTED)
-	_hint.text = GROUND_HINT
-	add_child(_hint)
+	# Short fading tips, bottom-left (the full controls list lives in the tutorial).
+	add_child(TipToast.new())
 
 	_prompt = _label(18, HORIZONTAL_ALIGNMENT_CENTER)
 	_prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -117,8 +104,6 @@ func update_stats(height_m: float, time_s: float, best_s: float) -> void:
 		return
 	var climbing := player == null or player.climbing
 	_grip_meter.visible = climbing or climber.grip_ratio() < 1.0
-	_hint.text = CLIMB_HINT if climbing else GROUND_HINT
-	_hint.modulate.a = 1.0 if time_s < 20.0 else 0.55
 	_dot.visible = not climbing
 	_prompt.text = "Low grip! Find a ledge or a big teal hold" if climbing and climber.is_pumped() else (world_prompt if not climbing else "")
 	_route.height_m = height_m

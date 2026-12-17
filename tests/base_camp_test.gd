@@ -8,6 +8,7 @@ var _failures: PackedStringArray = []
 ## Untyped: scripts that use autoloads can't be named here, tests compile first.
 var _camp: Node
 var _quests: Node
+var _npc_count := 0
 
 
 func _initialize() -> void:
@@ -34,13 +35,26 @@ func _run() -> void:
 	_check(player.is_on_floor(), "player stands on the camp floor")
 	_check(get_nodes_in_group(CampNpc.GROUP).size() >= 4, "camp has at least 4 NPCs")
 	_check(_camp.nearest_npc() == null, "nobody to talk to at the spawn point")
+	_npc_count = get_nodes_in_group(CampNpc.GROUP).size()
 
 	# Old Mags: take the warm-up quest.
 	var mags := _npc(&"mags")
+	_check(mags.role_alpha() < 0.01, "Mags' role line is hidden from afar")
 	await _walk_to(mags)
+	await _frames(3)
+	print("DBG ", root.get_viewport().get_camera_3d(), " ", (root.get_viewport().get_camera_3d().global_position.distance_to(mags.global_position) if root.get_viewport().get_camera_3d() else -1.0))
+	_check(mags.role_alpha() > 0.99, "Mags' role line shows up close (%.2f)" % mags.role_alpha())
+	var toast: TipToast = _camp.hud.find_children("*", "TipToast", true, false)[0]
+	await _until(func() -> bool: return toast.current != "", 200)
+	_check(toast.current == "npc_mags", "walking up to Mags pops a tip (%s)" % toast.current)
+	_check(_camp.hud.find_children("*", "Label", true, false).all(func(l: Label) -> bool: return not l.text.begins_with("WASD move")), "no always-on controls list in camp")
 	_check(_camp.nearest_npc() == mags, "standing by Old Mags lets you talk to her")
 	_camp.talk_to(mags)
 	_check(box.is_open() and not player.input_enabled, "talking opens the dialogue and stops the player")
+	_check(box._portrait.has_picture(), "the talk card shows the speaker's face")
+	_check(get_nodes_in_group(CampNpc.GROUP).size() == _npc_count, "the portrait is not a second Mags in camp")
+	var card: Control = box._panel
+	_check(card.get_global_rect().position.x > root.get_visible_rect().size.x * 0.5, "the talk card sits at the right edge, not the middle")
 	box.choose(0)  # Got any work?
 	_check(box.choice_texts()[0] == "Take: Warm-up", "Mags offers the Warm-up quest (%s)" % [box.choice_texts()])
 	box.choose(0)
