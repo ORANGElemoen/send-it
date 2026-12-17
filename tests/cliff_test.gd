@@ -20,7 +20,7 @@ func _run() -> void:
 		await physics_frame
 	var found := 0
 	for s in get_nodes_in_group("map_stages"):
-		if not s.has_method("shelf_point"):
+		if not (s is RockButte):
 			continue
 		found += 1
 		var n := String(s.stage_name)
@@ -35,15 +35,21 @@ func _run() -> void:
 		var q := PhysicsRayQueryParameters3D.create(shelf + Vector3.UP * 1.5, shelf + Vector3.DOWN * 1.5, 1)
 		var hit := space.intersect_ray(q)
 		_check(not hit.is_empty() and absf(hit["position"].y - (s.global_position.y + s.height)) < 0.3, "%s: the shelf is solid ground at the top of the route" % n)
-		if int(s.kind) == 0:
-			var mid: Vector3 = s.global_transform * Vector3(0, s.height + 2.0, s.front_z() - 1.5 - 6.0)
-			var open := 0
-			for d: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.UP, Vector3.FORWARD]:
-				var dir: Vector3 = s.global_basis * d
-				var r := space.intersect_ray(PhysicsRayQueryParameters3D.create(mid, mid + dir * 14.0, 1))
-				if r.is_empty():
-					open += 1
-			_check(open == 0, "%s: chamber is closed (only the doorway is open) (%d open)" % [n, open])
+		if int(s.kind) == RockButte.Kind.CAVE:
+			var mouths: Dictionary = main.get_node("Terrain").raised_mouths
+			_check(mouths.has(s), "%s has a cave mouth" % n)
+			if mouths.has(s):
+				var info: Dictionary = mouths[s]
+				var pos: Vector3 = info.pos
+				var dir: Vector3 = info.dir
+				var mid: Vector3 = pos + dir * (float(info.length) + RockButte.CHAMBER_DEPTH * 0.5 + 1.5) + Vector3.UP * 2.0
+				var side := dir.cross(Vector3.UP)
+				var open := 0
+				for d: Vector3 in [side, -side, Vector3.UP, dir]:
+					var r := space.intersect_ray(PhysicsRayQueryParameters3D.create(mid, mid + d * 30.0, 1))
+					if r.is_empty():
+						open += 1
+				_check(open == 0, "%s: chamber is closed on every side but the tunnel (%d open)" % [n, open])
 	_check(found >= 10, "there are at least 10 cliff stages (%d)" % found)
 	var chests := 0
 	for m in get_nodes_in_group("container_spots"):

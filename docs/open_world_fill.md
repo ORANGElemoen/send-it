@@ -4,7 +4,9 @@ Why: the 1 km map had big empty stretches (the ring of valley, the long ridge wa
 purposeful content, not clutter: new routes, caves you climb up to, cliffs to scale and search.
 Plan image: `/mnt/project-files/open-world-fill/layout_plan.png` (15 sites).
 
-## CliffCave (`scripts/map/cliff_cave.gd`)
+## RockButte (`scripts/map/rock_butte.gd`, replaced CliffCave on 18 Dec)
+
+Sculpted into the terrain heightfield (rounded, eroded edge, flat top), route by `TerrainFace`, caves cut into the cliff behind. The older notes below describe the first box-built version.
 A raised cave or ledge camp set into a big cliff. A sandstone buttress (a `ClimbFace` with `build_rock`
 and a pitch plan) rises from the ground to a shelf; behind the shelf is either
 - **CAVE**: a doorway into a closed chamber (front, side, back walls and a roof) with two loot spots,
@@ -38,7 +40,7 @@ Exports: `crag_name`, `grade`, `height`, `pitch_plan`, `loot_tier`. Placed on fl
 with `tools/crag_probe.gd`), turned to face the mountain. Sites: Old Sentinel, Twin Fins, Weathered Tooth,
 Hawk Stack, Chalk Needle, Broken Anvil. Test: `tests/crag_test.gd` (route, loot, solid summit, rock on every side).
 
-## Mountain sites (CliffCave on the cliff bands)
+## Mountain sites (RockButte on the cliff bands)
 Ranger's Nook (Lower Shelf, perch), Terrace Hollow (Middle Terraces, cave), High Camp Cave and Skyline Perch
 (High Camp). `tools/cliff_probe.gd` finds the foot of a level's cliff at an angle and the shelf depth.
 If terrain pokes through the shelf (cliff_test "shelf is solid"), move the stage 1 to 2 m out from the cliff.

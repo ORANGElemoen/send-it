@@ -1,5 +1,8 @@
 # VERTEX: changelog
 
+## 18 Dec 2026: ridge and mountain sites rebuilt as sculpted rock
+- Orange: the ten raised caves and ledge camps looked like square blocks stuck on the wall, some mirrored, some floating. They are now `RockButte` stages (`scripts/map/rock_butte.gd`) that sculpt a rounded, eroded ledge into the terrain itself (`WorldTerrain._butte_height`), so the rock is the real cliff. Routes (`TerrainFace`) put holds on the actual surface. Caves are cut into the cliff behind the ledge (`WorldTerrain._find_raised_mouths`), closed and lit, with loot and a chest. Fixed the mirrored orientation (a rotation matrix with swapped terms). `CliffCave` is removed. Trade-off: a heightfield cannot overhang, so these routes lost their roof pitches. Tests: `cliff_test`, bot climbs of all 10, prop/ground.
+
 ## 17 Dec 2026: climbers, items and UI on the VERTEX style
 - Orange: everything should read as one game. Climbers, rivals and NPCs (`climber_body.gdshader`) and all item pickups and gear (`assets/look/vertex_prop.gdshader`, `PropStyle.material`) now use the same stepped sun, warm rim and violet shade as the rock, and fall back to plain lighting with F4 Off. Climbers carry a quickdraw and cam rack on the harness gear loops (slings from `ClimberLook.rack_a/b/c`, from Orange's gear photos) and a tapered chalk bag. HUD, menus, inventory and dialogue panels moved to the plum + apricot hairline palette (`UiStyle`, `MenuStyle`); inventory slot kinds use palette colours. The "E Pick up" prompt sits in a pill so it reads on any background. HUD layout is unchanged. Item icons re-rendered. Shots: `tools/restyle_shots.gd`, `tools/restyle_items.gd`.
 
