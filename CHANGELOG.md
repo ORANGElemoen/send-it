@@ -1,5 +1,9 @@
 # VERTEX: changelog
 
+## 17 Dec 2026: raised caves and ledge camps on the ridge
+- Orange: the map felt empty in places. Six new climb-only places on the outer ridge: **Hollow Ledge** (west, cave, medium, dyno), **Wind Gallery** (north, cave, hard, dyno + roof), **Sunstone Hollow** (north, cave, medium, slab), **Kestrel Nest** (south, cave, hard, slab + roof), **Eagle Perch** (east, ledge camp, easy) and **Lizard Ledge** (south, ledge camp, easy). Each is a 22 to 26 m route up a sandstone buttress to a shelf; a cave has a doorway into a closed lit chamber with loot and a chest, a camp has a bivouac, a chest and a view. `CliffCave` (`scripts/map/cliff_cave.gd`), plan and tools in `docs/open_world_fill.md`.
+- Chests up there are `climb_only`: `MapKit.container_spot` marks them, `CombatWorld` fills them, walking rivals skip them. Tests: `tests/cliff_test.gd`, `tests/pitches_test.gd -- "Hollow Ledge"`.
+
 ## 17 Dec 2026: tuning panel and cheats work everywhere
 - Orange: F1 panel, God mode, Fly and Noclip in Base Camp, the tent and the tutorial too, not only the open world. `DebugPanel.attach(scene, climber)` is called by `Expedition.attach` (open world, tutorial) and by Base Camp and the tent. Cheat switches carry over between scenes. A small "FLYING" line shows while you fly. The panel frees the mouse itself and gives it back when it closes.
 - **No cheats in release builds:** `DebugPanel.cheats_allowed()` is true in the editor and debug builds, or when the export has the custom feature `cheats`. The Windows preset now has `custom_features="cheats"` (Orange's playtest exes). For a Steam build, empty that field in `export_presets.cfg`: the panel, F1 and fly vanish and `Player` forces god mode, infinite grip, fly and noclip off. Test: `tests/fly_panel_test.gd`.

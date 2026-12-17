@@ -219,6 +219,8 @@ func _pick_goal() -> void:
 		var c := n as LootContainer
 		if c == null or not c.can_interact() or (is_instance_valid(c.claimed_by) and c.claimed_by != bot):
 			continue
+		if c.has_meta("climb_only"):
+			continue  # up a cliff: a walking rival would only stand below it
 		var d := _flat(c.global_position, here)
 		if d < best_d and d < 160.0:
 			best = c

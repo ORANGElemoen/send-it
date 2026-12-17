@@ -1,0 +1,32 @@
+# Filling the open world
+
+Why: the 1 km map had big empty stretches (the ring of valley, the long ridge walls). Orange wanted
+purposeful content, not clutter: new routes, caves you climb up to, cliffs to scale and search.
+Plan image: `/mnt/project-files/open-world-fill/layout_plan.png` (15 sites).
+
+## CliffCave (`scripts/map/cliff_cave.gd`)
+A raised cave or ledge camp set into a big cliff. A sandstone buttress (a `ClimbFace` with `build_rock`
+and a pitch plan) rises from the ground to a shelf; behind the shelf is either
+- **CAVE**: a doorway into a closed chamber (front, side, back walls and a roof) with two loot spots,
+  a chest marker and a lantern, or
+- **PERCH**: a rock back wall with two short wings, a bivouac tent, a chest, loot and a lantern.
+Local space: origin at the foot of the route, +z out of the cliff. Exports: `kind`, `grade`, `height`
+(the climb), `pitch_plan`, `loot_tier`, `shelf_depth`. The front of the cave wall is `shelf_depth` back,
+or further if the route's top recedes (slab), so there is always ~5 m of standing room (`front_z()`).
+Stepped wing blocks and boulders break up the silhouette. Only the foot is levelled (`terrain_pads`).
+
+### Placing one
+`tools/place_probe.gd` walks from a valley point into the ridge and prints the stage transform and the
+`shelf_depth` at which the cliff has risen to the shelf height at the back. Run it on a tree WITHOUT the
+stage already in it: the stage's own foot pad changes the ground it measures.
+
+## Chests nobody walks to
+`MapKit.container_spot(parent, pos, kind, tier)` marks a place for a chest/crate/pack. `CombatWorld`
+puts a `LootContainer` there (meta `climb_only`) and `RivalBrain` skips those, so walking rivals don't
+stand under a cliff. Climbing rivals (the waiting `RivalBot` at the route foot) are unchanged.
+
+## Sites built (ridge)
+Hollow Ledge (W, cave, g2, dyno), Eagle Perch (E, perch, g1), Wind Gallery (N, cave, g3, dyno+roof),
+Sunstone Hollow (N, cave, g2, slab), Lizard Ledge (S, perch, g1), Kestrel Nest (S, cave, g3, slab+roof).
+Tests: `tests/cliff_test.gd` (loot, solid shelf, closed chamber, chests) and
+`tests/pitches_test.gd -- "<route name>"` (a bot tops each route). Screenshots: `tools/cliff_shots.gd`.

@@ -308,6 +308,19 @@ static func loot_spot(parent: Node3D, pos: Vector3, tier: int) -> Marker3D:
 	return _spot(parent, pos, tier, item[0], item[1])
 
 
+## A place for a loot container (CombatWorld puts a chest, crate or backpack here): kind is a
+## LootContainer.Kind (0 chest, 1 crate, 2 pack). Roaming rivals can't climb, so it is marked
+## climb_only and they skip it.
+static func container_spot(parent: Node3D, pos: Vector3, container_kind: int, tier: int) -> Marker3D:
+	var spot := Marker3D.new()
+	spot.position = pos
+	spot.set_meta("container_kind", container_kind)
+	spot.set_meta("tier", tier)
+	spot.add_to_group("container_spots")
+	parent.add_child(spot)
+	return spot
+
+
 ## A loot spot with one particular item (tier 1), like the headlamp in each cave.
 static func item_spot(parent: Node3D, pos: Vector3, id: StringName, count: int) -> Marker3D:
 	return _spot(parent, pos, 1, id, count)
