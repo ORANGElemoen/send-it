@@ -33,6 +33,17 @@ func _run() -> void:
 	_check(lost.any(func(s: Dictionary) -> bool: return s.id == &"lost_camera"), "going down loses the pack")
 	_check(not inv.death_bag.is_empty() and inv.death_bag.where == at, "the dropped pack is remembered where you fell")
 	_check(inv.retry_kit_pending, "a retry kit is queued")
+	# Quit and come back: the bag is still remembered, with its items and place.
+	var kit_flag: bool = inv.retry_kit_pending
+	inv.load_profile()
+	_check(not inv.death_bag.is_empty() and inv.death_bag.where == at and inv.death_bag.items.size() == lost.size(),
+		"the dropped bag survives quitting and reloading")
+	inv.retry_kit_pending = kit_flag
+	inv.set_death_bag([], at)
+	inv.load_profile()
+	_check(inv.death_bag.is_empty(), "an emptied bag stays forgotten after a reload")
+	inv.death_bag = {"items": lost, "where": at}
+	inv.retry_kit_pending = kit_flag
 
 	# Retrying: kit in the pack, bag still waiting.
 	var given: Array = []

@@ -867,6 +867,7 @@ func back_at_camp() -> void:
 ## The bag was (partly) picked up: remember what is left in it, or forget it.
 func set_death_bag(left: Array, where: Vector3) -> void:
 	death_bag = {} if left.is_empty() else {"items": left, "where": where}
+	save_profile()  # the bag survives quitting the game
 
 
 func extract() -> Dictionary:
@@ -931,6 +932,7 @@ func load_profile() -> void:
 	shoes = StringName(str(cfg.get_value("inventory", "shoes", "")))
 	if not ItemDB.is_shoe(shoes):
 		shoes = &""
+	_load_death_bag(cfg)
 	# Quitting the game mid-expedition counts as not making it out.
 	if bool(cfg.get_value("inventory", "in_expedition", false)):
 		_slots[PACK] = []
@@ -940,8 +942,29 @@ func load_profile() -> void:
 	changed.emit()
 
 
+## The dropped bag, remembered across quits (section "death_bag" of the profile).
+func _load_death_bag(cfg: ConfigFile) -> void:
+	death_bag = {}
+	if not cfg.has_section_key("death_bag", "where"):
+		return
+	var at: Variant = cfg.get_value("death_bag", "where")
+	if not (at is Array) or (at as Array).size() != 3:
+		return
+	var items: Array = []
+	for s: Dictionary in cfg.get_value("death_bag", "items", []):
+		if ItemDB.has(StringName(s.get("id", ""))):
+			items.append({"id": StringName(s.id), "count": maxi(1, int(s.get("count", 1)))})
+	if not items.is_empty():
+		death_bag = {"items": items, "where": Vector3(float(at[0]), float(at[1]), float(at[2]))}
+
+
 func save_profile() -> void:
 	var cfg := ConfigFile.new()
+	if not death_bag.is_empty():
+		var w: Vector3 = death_bag.where
+		cfg.set_value("death_bag", "where", [w.x, w.y, w.z])
+		cfg.set_value("death_bag", "items", death_bag.items.map(func(s: Dictionary) -> Dictionary:
+			return {"id": str(s.id), "count": int(s.count)}))
 	cfg.set_value("wallet", "money", Wallet.money)
 	cfg.set_value("inventory", "in_expedition", in_expedition)
 	cfg.set_value("inventory", "selected", selected)
