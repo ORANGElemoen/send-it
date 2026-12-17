@@ -24,6 +24,9 @@ const UPCOMING: Array[StringName] = [&"headlamp", &"flashlight", &"battery",
 const ICON_TURNS: Dictionary[StringName, Vector3] = {
 	&"rocks": Vector3(40, -20, 0),
 	&"geode": Vector3(10, -35, 0),
+	&"pistol": Vector3(16, 62, 0),
+	&"rifle": Vector3(16, 62, 0),
+	&"flares": Vector3(60, -25, 0),
 }
 
 const WHITE := Color("f7f2e8")
@@ -67,6 +70,14 @@ static func build(id: StringName) -> Node3D:
 			&"rope": _rope(body)
 			&"rocks": _rocks(body)
 			&"flare_pistol": _flare_pistol(body)
+			&"pistol", &"rifle":
+				# The same CC0 gun you hold (GunDB), so the pickup and the icon match it.
+				body.add_child(GunDB.make_model(id))
+				_fit(body, 0.46 if id == &"rifle" else SIZE)
+				return root
+			&"flares": _flares(body)
+			&"pistol_ammo": _ammo_box(body, false)
+			&"rifle_ammo": _ammo_box(body, true)
 			&"ice_axe": _old_axe(body)
 			&"headlamp": _headlamp(body)
 			&"liquid_chalk": _liquid_chalk(body)
@@ -278,6 +289,38 @@ static func _flare_pistol(p: Node3D) -> void:
 	_torus(p, 0.006, 0.032, Vector3(-0.065, -0.015, 0), DARK, Vector3(90, 0, 0))  # trigger guard
 	_box(p, Vector3(0.012, 0.04, 0.012), Vector3(-0.07, -0.005, 0), STEEL_DARK, 0.6)  # trigger
 	_box(p, Vector3(0.03, 0.045, 0.02), Vector3(-0.165, 0.095, 0), STEEL_DARK, 0.6, Vector3(0, 0, 25))  # hammer
+
+
+static func _flares(p: Node3D) -> void:
+	# Three flares fanned out: orange tubes, a dark striker cap, a white band, a red burning tip
+	# glowing at the top. Slimmer than road flares so they don't read as anything explosive.
+	for i in 3:
+		var ang := (i - 1) * -14.0
+		var tilt := Vector3(0, 0, ang)
+		var up := Vector3(-sin(deg_to_rad(ang)), cos(deg_to_rad(ang)), 0.0)  # along the tube
+		var c := Vector3((i - 1) * 0.07, 0, 0)
+		_cyl(p, 0.02, 0.3, c, ORANGE, tilt)  # tube
+		_cyl(p, 0.0215, 0.04, c - up * 0.13, DARK, tilt)  # striker cap
+		_cyl(p, 0.0212, 0.02, c - up * 0.06, WHITE, tilt)  # band
+		_cone(p, 0.02, 0.05, c + up * 0.175, Color("ff9d3b"), tilt)  # flare head
+		_sphere(p, 0.016, c + up * 0.21, Color("ffd166"))  # glow
+
+
+## A small crate of brass rounds: brown box, rounds standing in rows. Rifle rounds are
+## longer, with a steel band, in an olive box.
+static func _ammo_box(p: Node3D, rifle: bool) -> void:
+	var crate_col := Color("5f6b45") if rifle else Color("8a5a44")
+	_box(p, Vector3(0.22, 0.1, 0.16), Vector3(0, -0.05, 0), crate_col)
+	_box(p, Vector3(0.23, 0.02, 0.17), Vector3(0, -0.005, 0), crate_col.darkened(0.25))  # rim
+	var h := 0.15 if rifle else 0.1
+	var cols := 5
+	for r in 2:
+		for i in cols:
+			var pos := Vector3(-0.088 + i * 0.044, 0.02 + h * 0.5, -0.035 + r * 0.07)
+			_cyl(p, 0.017, h, pos, GOLD, Vector3.ZERO, 0.6)  # case
+			_cone(p, 0.0165, 0.035, pos + Vector3(0, h * 0.5 + 0.015, 0), STEEL if rifle else Color("c8794a"), Vector3.ZERO, 0.5)  # bullet
+	_box(p, Vector3(0.1, 0.05, 0.004), Vector3(0, -0.05, 0.082), WHITE)  # label
+	_box(p, Vector3(0.07, 0.012, 0.005), Vector3(0, -0.05, 0.0845), RED if rifle else DARK)
 
 
 static func _old_axe(p: Node3D) -> void:
