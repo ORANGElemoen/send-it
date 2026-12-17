@@ -12,7 +12,7 @@ this pass does not touch them.
 | Export size | `export_filter="all_resources"` packed KayKit Adventurers and Quaternius outfits (36 MB, not referenced anywhere). | Both folders excluded from the Windows export. |
 
 ## Findings not fixed (need a decision or belong to another thread)
-1. **No licence on `Vertex_audio_library/` and the loading screens** (known issue 2). Orange needs to say where they came from.
+1. **`Vertex_audio_library/` source** (answered by Orange, 17 Dec): the player and ambient sounds were generated with ElevenLabs and the music with Suno. Recorded in CREDITS.md. Still to check: that Orange's ElevenLabs and Suno plan terms allow commercial use if the game goes on Steam (Suno free-tier output is generally non-commercial). The loading screens' source is still unrecorded.
 2. **Red leaves on `Bush_Common`** are the pack's own hot crimson and shout against the orange ground. A hue and saturation pass belongs in the style guide.
 3. **Canyon wall rock texture** shows a repeating triangle pattern at distance on the start wall and Warm-up Slab. A rock shader would fix it.
 4. **Medieval leftovers**: Cauldron (Abandoned Camp), WeaponStand and bronze pickaxe (tutorial range), Dummy. The item models and Base Camp props already read modern and consistent; these are the stragglers.
