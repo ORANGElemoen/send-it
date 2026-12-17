@@ -174,3 +174,18 @@ func _fallback_rock() -> Node3D:
 	s.height = 0.12
 	m.mesh = s
 	return m
+
+
+## A rival grabs it (guns and ammo only; rocks are ignored). Returns the stack, or {}.
+func rival_take() -> Dictionary:
+	if not can_interact() or item_id == PlayerCombat.ROCK or item_id == &"rocks":
+		return {}
+	var stack := {"id": item_id, "count": maxi(count, 1)}
+	if GunDB.gun_for_ammo(item_id) != &"":
+		stack.count = maxi(count, 1) * 12
+	if respawn_sec > 0.0:
+		visible = false
+		_gone_t = respawn_sec
+	else:
+		queue_free()
+	return stack

@@ -13,6 +13,14 @@ signal died(where: Vector3, items: Array)
 signal threw_rock
 ## About to throw: the target has rival_warn_sec to get out of the way.
 signal warned
+## Fired a gun: where from, where to, and whether it hit (for the tracer and the bang).
+signal shot(from: Vector3, to: Vector3, hit: bool, gun: StringName)
+## About to open fire on you.
+signal aiming
+## Took a gun or loot from somewhere.
+signal armed(gun: StringName)
+## Rummaged a chest or picked something up here.
+signal looted(where: Vector3)
 
 var climber: Climber
 var body: Player
@@ -31,7 +39,24 @@ var foot := Vector3.ZERO
 var out := Vector3.BACK
 var height := 14.0
 
+## What it carries: a gun (&"" = none), its rounds, and the rest of its loot.
+## All of it drops in its pack when it dies.
+var weapon: StringName = &""
+var rounds := 0
+var pack: Array = []
+## A roamer wanders the whole map (see RivalBrain) instead of waiting at a wall.
+var roamer := false
+var brain: RivalBrain
+var wielder: AxeWielder
+## In a duel (RaceChallenge): it runs its route even if you stand still.
+var duel := false
+## Held at the start line during a duel countdown.
+var hold_start := false
+var route_name := ""
+
 var _start_timer := 0.0
+var _fire_timer := 0.0
+var _aim_timer := 0.0
 var _throw_timer := 0.0
 var _warn_timer := -1.0
 var _resting := false
@@ -66,8 +91,12 @@ func reset() -> void:
 	body.velocity = Vector3.ZERO
 	body.debug_move = Vector2.ZERO
 	climber.grip = climber.tuning.max_grip
+	if brain != null:
+		brain.reset()
 	started = false
 	finished = false
+	duel = false
+	hold_start = false
 	_start_timer = 0.0
 	_warn_timer = -1.0
 
@@ -81,11 +110,17 @@ func _physics_process(delta: float) -> void:
 		if _respawn_in <= 0.0 and _flat_distance(target.player.global_position, foot) > combat.tuning.rival_wake_range:
 			reset()
 		return
+	if brain != null:
+		_fire_timer -= delta
+		brain.tick(delta)
+		return
 	var away := _flat_distance(target.player.global_position, foot)
 	_update_sleep(away, delta)
 	if not started:
 		if away > combat.tuning.rival_wake_range:
 			_start_timer = 0.0
+			return
+		if hold_start:
 			return
 		_start_timer += delta
 		started = _start_timer >= combat.tuning.rival_start_delay or target.active
@@ -235,6 +270,8 @@ func _hurt(amount: float) -> void:
 
 func _die() -> void:
 	dead = true
+	if brain != null:
+		brain.reset()
 	_respawn_in = combat.tuning.rival_respawn_sec
 	var where := body.global_position
 	if climber.active:
@@ -260,10 +297,20 @@ func _revive() -> void:
 func _pack_items() -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
-	var items: Array = [
+	var items: Array = pack.duplicate(true)
+	if weapon != &"":
+		items.append({"id": weapon, "count": 1})
+		if rounds > 0:
+			items.append({"id": GunDB.ammo_of(weapon), "count": rounds})
+	pack.clear()
+	weapon = &""
+	rounds = 0
+	if wielder != null:
+		wielder.hold_item(AxeWielder.NOTHING)
+	items.append_array([
 		{"id": &"energy_bar", "count": rng.randi_range(1, 2)},
 		{"id": &"bolts", "count": rng.randi_range(40, 160)},
-	]
+	])
 	var extras: Array[Dictionary] = [
 		{"id": &"chalk", "count": 2}, {"id": &"bandage", "count": 1},
 		{"id": &"rope", "count": 1}, {"id": &"pitons", "count": 3},
@@ -273,7 +320,135 @@ func _pack_items() -> Array:
 	extras.shuffle()
 	for i in rng.randi_range(2, 3):
 		items.append(extras[i])
-	return items
+	return _merged(items)
+
+
+## Stacks of the same item folded together.
+static func _merged(stacks: Array) -> Array:
+	var out: Array = []
+	for s: Dictionary in stacks:
+		var found := false
+		for o: Dictionary in out:
+			if o.id == s.id and not GunDB.is_gun(s.id):
+				o.count = int(o.count) + int(s.count)
+				found = true
+				break
+		if not found:
+			out.append(s.duplicate())
+	return out
+
+
+# --- Guns and loot -------------------------------------------------------------------
+
+const GUN_RANK := {&"flare_pistol": 1, &"pistol": 2, &"rifle": 3}
+
+
+## Takes stacks it found (a chest, a gun on the ground): the best gun goes in its
+## hand with the matching rounds, everything else into its pack.
+func take_loot(stacks: Array) -> void:
+	for s: Dictionary in stacks:
+		var id: StringName = s.id
+		var n := int(s.count)
+		if GunDB.is_gun(id):
+			if weapon == &"" or int(GUN_RANK.get(id, 0)) > int(GUN_RANK.get(weapon, 0)):
+				if weapon != &"":
+					pack.append({"id": weapon, "count": 1})
+					if rounds > 0:
+						pack.append({"id": GunDB.ammo_of(weapon), "count": rounds})
+				equip(id, 0)
+			else:
+				pack.append(s.duplicate())
+		elif weapon != &"" and id == GunDB.ammo_of(weapon):
+			rounds += n
+		elif GunDB.gun_for_ammo(id) != &"":
+			pack.append(s.duplicate())  # ammo for a gun it doesn't have
+		else:
+			pack.append(s.duplicate())
+	# Rounds that came in before the gun did.
+	if weapon != &"":
+		var keep: Array = []
+		for s: Dictionary in pack:
+			if s.id == GunDB.ammo_of(weapon):
+				rounds += int(s.count)
+			else:
+				keep.append(s)
+		pack = keep
+
+
+## Puts a gun in its hand with some rounds (a gun with none is for show: it gets a mag).
+func equip(gun: StringName, with_rounds: int) -> void:
+	weapon = gun
+	rounds = with_rounds
+	if wielder == null:
+		var model := AxeWielder.model_of(body)
+		if model != null:
+			wielder = AxeWielder.new()
+			wielder.name = "Wielder"
+			add_child(wielder)
+			wielder.setup(model)
+	if wielder != null:
+		wielder.hold_item(gun)
+		wielder.set_aiming(false)
+	armed.emit(gun)
+
+
+func has_ammo() -> bool:
+	return weapon != &"" and rounds > 0
+
+
+func gun_range() -> float:
+	if weapon == &"":
+		return 0.0
+	return float(combat.tuning.get(str(GunDB.SPECS[weapon].range)))
+
+
+## Shoots at `who` if it can: aims first (rival_aim_sec), fires slower than you would,
+## and misses more the further away you are. Returns true when a shot went off.
+func fire_at(who: Climber, delta: float) -> bool:
+	if not has_ammo() or dead:
+		_aim_timer = 0.0
+		return false
+	var from := Combat.body_pos(climber) + Vector3.UP * 0.35
+	var to := Combat.body_pos(who)
+	var dist := from.distance_to(to)
+	if dist > gun_range() * 0.7 or not Combat.can_see(body, from, to):
+		_aim_timer = 0.0
+		return false
+	if wielder != null:
+		wielder.set_aiming(true)
+		wielder.face(to - from)
+	if _aim_timer <= 0.0:
+		aiming.emit()
+	_aim_timer += delta
+	if _aim_timer < combat.tuning.rival_aim_sec or _fire_timer > 0.0:
+		return false
+	var spec: Dictionary = GunDB.SPECS[weapon]
+	_fire_timer = float(combat.tuning.get(str(spec.cooldown))) * combat.tuning.rival_fire_slowdown
+	rounds -= 1
+	var chance := clampf(combat.tuning.rival_accuracy - dist * 0.01, 0.12, 0.95)
+	var hit := randf() < chance
+	var end := to
+	if hit:
+		combat.hit(who, spec.kind, from, climber)
+	else:
+		end = to + Vector3(randf_range(-1.2, 1.2), randf_range(-0.6, 0.8), randf_range(-1.2, 1.2))
+	if wielder != null:
+		wielder.recoil()
+		if wielder.muzzle_position() != Vector3.ZERO:
+			from = wielder.muzzle_position()
+	shot.emit(from, end, hit, weapon)
+	return true
+
+
+## Stops aiming (lowers the gun).
+func stand_down() -> void:
+	_aim_timer = 0.0
+	if wielder != null:
+		wielder.set_aiming(false)
+
+
+func fire_ready() -> bool:
+	return _fire_timer <= 0.0
 
 
 ## Rivals throw faster while you are in the storm.

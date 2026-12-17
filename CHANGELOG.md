@@ -182,4 +182,10 @@ Earlier history is in git (`git log`) and in the PR list of ORANGElemoen/send-it
 - Tests can no longer touch real saves: SavePaths.resolve gives headless runs user://test_* copies of every save file (profile, settings, audio, map, records, learning, progress).
 - Falling through the floor after the van trip (Orange, 16 Dec): not reproduced here. Hardening: the old floor stays until a ray proves the terrain collision is live; main.gd rescues a player who drops below y -60 to the last solid ground; two-trip no-falling test in loading_test.
 - World load floor swap is now strictly ground-verified: a ray must hit the terrain's own Collision_x_z chunk at the player (old floor excluded) before the old floor is retired; no timeout fallback. If it takes long the loading screen lifts after ~4 s of physics and the old floor stays, a watcher keeps retrying and rebuilds the nearby chunk collision, and a WARNING with OS, Godot version, physics engine and chunk details is logged. loading_test asserts terrain.collision_verified.
+
+## Roaming rivals, loot containers, race challenge
+- Fixed: rivals at the walls were created before the map finished building, so only the start wall had one.
+- New: roaming rivals that loot, arm themselves and attack (docs/rivals.md).
+- New: chests, supply crates and abandoned backpacks with guns, ammo, flares and loot (E to open, hold E to take all).
+- New: challenge a waiting rival to a race (E), with a countdown, a Bolts prize and the "Prove It" quest.
 - Ground (old endless floor) is never moved in the editor (saving the scene used to keep it retired at y -300) and is reset to y 0, visible, at the start of every runtime build, so an already-saved scene still has a floor. The ground proof ray skips props and other scenes' floors.
