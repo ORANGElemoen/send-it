@@ -843,11 +843,5 @@ func _mat(col: Color) -> StandardMaterial3D:
 	return m
 
 
-func _rock_material(tint: Color, uv_scale: float) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = load(KIT + "Rocks_Desert_Diffuse.png")
-	mat.albedo_color = tint
-	mat.uv1_triplanar = true
-	mat.uv1_scale = Vector3.ONE * uv_scale
-	mat.roughness = 1.0
-	return mat
+func _rock_material(tint: Color, uv_scale: float) -> ShaderMaterial:
+	return MapKit.rock_shader(tint, uv_scale, false, load(KIT + "Rocks_Desert_Diffuse.png"))

@@ -354,15 +354,8 @@ func _pick(rng: RandomNumberGenerator, list: Array) -> String:
 	return list[rng.randi() % list.size()]
 
 
-func _rock_material(tint: Color, uv_scale: float) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = load(MapKit.DUSTY_ROCK)
-	mat.albedo_color = tint
-	mat.uv1_triplanar = true
-	mat.uv1_scale = Vector3.ONE * uv_scale
-	mat.roughness = 1.0
-	MapKit.add_rock_relief(mat)
-	return mat
+func _rock_material(tint: Color, uv_scale: float) -> ShaderMaterial:
+	return MapKit.rock_shader(tint, uv_scale, false)
 
 
 func _box(size: Vector3, pos: Vector3, col: Color, solid := false) -> MeshInstance3D:

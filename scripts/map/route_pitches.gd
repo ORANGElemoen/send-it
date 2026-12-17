@@ -107,8 +107,7 @@ static func build_rock(parent: Node3D, pitches: Array[Dictionary], width: float,
 		var p := pitches[i]
 		# Double sided, so no face can ever be missing whichever way a quad is wound.
 		# A faint change of tint from pitch to pitch reads as rock strata.
-		var rock_mat := MapKit.rock_material(tint.darkened(0.03 * (i % 3) if natural else 0.0)).duplicate() as StandardMaterial3D
-		rock_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var rock_mat := MapKit.rock_material(tint.darkened(0.03 * (i % 3) if natural else 0.0))
 		var hw0 := half_width(width, height, natural, float(p.y0))
 		var hw1 := half_width(width, height, natural, float(p.y1))
 		_wedge(parent, p, hw0, hw1, depth, rock_mat)

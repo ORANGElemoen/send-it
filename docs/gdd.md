@@ -348,7 +348,7 @@ Orange (17 Dec): rotating exits are fine as long as all of them are equally diff
 
 ## Shader looks (Look autoload)
 `scripts/look/` holds a full-screen grade pass (`look_post.gdshader`) drawn behind the HUD plus glow on every
-WorldEnvironment. Presets: Off, Golden Hour (default), Storybook (colour bands + ink edges), Logo Glow.
+WorldEnvironment. Presets: Off, VERTEX (signature, default: palette ramp, stepped rock light, strata, warm rim, sun halo, peach haze), Golden Hour, Storybook (colour bands + ink edges), Logo Glow. Style guide: `docs/art_style.md`.
 F4 cycles them in game; the choice saves to `user://look.cfg`. `tools/look_shots.gd` renders a scene under every preset.
 - Walls have no walk-down ramps any more (17 Dec, Orange): you jump off and land on a field of crash pads in front (`MapKit.landing_field`), which takes no fall damage.
 
