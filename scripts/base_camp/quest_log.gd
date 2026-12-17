@@ -168,12 +168,15 @@ func load_progress() -> void:
 	if cfg.load(path) != OK:
 		return
 	for id: StringName in QUESTS:
-		var saved: Variant = cfg.get_value("quests", String(id), null)
-		if saved is int and int(saved) >= State.AVAILABLE and int(saved) <= State.DONE:
-			_state[id] = int(saved) as State
-		var done: Variant = cfg.get_value("progress", String(id), 0)
-		if done is int and int(done) > 0:
-			_progress[id] = int(done)
+		# (get_value with a null default still logs an error for a missing key.)
+		if cfg.has_section_key("quests", String(id)):
+			var saved: Variant = cfg.get_value("quests", String(id))
+			if saved is int and int(saved) >= State.AVAILABLE and int(saved) <= State.DONE:
+				_state[id] = int(saved) as State
+		if cfg.has_section_key("progress", String(id)):
+			var done: Variant = cfg.get_value("progress", String(id))
+			if done is int and int(done) > 0:
+				_progress[id] = int(done)
 	# Quests unlocked by finished ones are open even if the save predates them.
 	for id: StringName in QUESTS:
 		var req: StringName = QUESTS[id].get("requires", &"")

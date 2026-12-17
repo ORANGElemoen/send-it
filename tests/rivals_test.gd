@@ -146,7 +146,8 @@ func _run() -> void:
 	bot.brain._wander_wait = 0.0
 	bot.brain._has_goal = false
 	_put(_ground(bot.body.global_position + Vector3(0, 0, 14)))
-	await _until(func() -> bool: return shots.size() >= 2, 120 * 15)
+	# Shots can miss at range and a fresh landing gives a moment of grace: wait for one to land.
+	await _until(func() -> bool: return shots.size() >= 2 and vit.health < hp_before, 120 * 40)
 	_check(shots.size() >= 2, "an armed rival opens fire when you come near (%d shots)" % shots.size())
 	_check(bot.rounds < 30, "firing uses its rounds (%d left)" % bot.rounds)
 	_check(shots.has(true) and vit.health < hp_before, "its bullets hurt you (%.0f to %.0f)" % [hp_before, vit.health])
