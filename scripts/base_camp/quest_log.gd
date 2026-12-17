@@ -63,7 +63,7 @@ const QUESTS := {
 		"title": "Go Back for It",
 		"giver": &"juniper",
 		"text": "Went down with a loaded pack? It waits where you fell, marked by a beam. Walk back and get it.",
-		"type": "event", "event": &"bag_recovered", "count": 1,
+		"type": "event", "event": &"bag_recovered", "count": 1, "retro": true,
 		"place": "@bag",
 		"reward_money": 100, "reward_items": {&"energy_bar": 2},
 		"requires": &"first_send",
@@ -134,6 +134,10 @@ var path := SAVE_PATH
 var _state: Dictionary = {}
 ## How many times each "event" quest's event has happened since you took it.
 var _progress: Dictionary = {}
+## How many times each event has happened, ever (this save). Quests marked "retro" count
+## what you did before you took them: picking your pack back up before talking to Juniper
+## still counts.
+var _seen: Dictionary = {}
 ## Loot names picked up on the current run (cleared when it ends).
 var run_loot: Array[String] = []
 var run_value := 0
@@ -158,6 +162,7 @@ func reset() -> void:
 	for id: StringName in QUESTS:
 		_state[id] = State.AVAILABLE if not QUESTS[id].has("requires") else State.LOCKED
 	_progress.clear()
+	_seen.clear()
 	run_loot.clear()
 	run_value = 0
 
@@ -177,6 +182,11 @@ func load_progress() -> void:
 			var done: Variant = cfg.get_value("progress", String(id))
 			if done is int and int(done) > 0:
 				_progress[id] = int(done)
+	if cfg.has_section("seen"):
+		for key in cfg.get_section_keys("seen"):
+			var n: Variant = cfg.get_value("seen", key)
+			if n is int and int(n) > 0:
+				_seen[StringName(key)] = int(n)
 	# Quests unlocked by finished ones are open even if the save predates them.
 	for id: StringName in QUESTS:
 		var req: StringName = QUESTS[id].get("requires", &"")
@@ -190,6 +200,8 @@ func save_progress() -> void:
 	for id: StringName in QUESTS:
 		cfg.set_value("quests", String(id), int(state(id)))
 		cfg.set_value("progress", String(id), progress(id))
+	for event: StringName in _seen:
+		cfg.set_value("seen", String(event), int(_seen[event]))
 	var tmp := path + ".tmp"
 	if cfg.save(tmp) != OK:
 		return
@@ -232,7 +244,12 @@ func accept(id: StringName) -> bool:
 	if state(id) != State.AVAILABLE:
 		return false
 	_progress[id] = 0
+	var q: Dictionary = QUESTS[id]
+	if q.get("retro", false) and q["type"] == "event":
+		_progress[id] = mini(int(_seen.get(q["event"], 0)), int(q["count"]))
 	_set_state(id, State.ACTIVE)
+	if q.get("retro", false) and progress(id) >= int(q.get("count", 1)):
+		_set_state(id, State.READY)
 	refresh()
 	return true
 
@@ -298,6 +315,9 @@ func report_send(route_name: String, area: String, difficulty: int) -> void:
 ## Something happened in the canyon that "event" quests may be counting. amount -1
 ## takes one back (you pulled a piton out again), but never un-readies a quest.
 func report_event(event: StringName, amount := 1) -> void:
+	if amount > 0:
+		_seen[event] = int(_seen.get(event, 0)) + amount
+		save_progress()
 	for id: StringName in QUESTS:
 		var q: Dictionary = QUESTS[id]
 		if state(id) != State.ACTIVE or q["type"] != "event" or q["event"] != event:
