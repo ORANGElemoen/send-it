@@ -176,7 +176,7 @@ func _place_undergrowth(y: bool = false) -> void:
 				var r := _rng.randf_range(1.5, 5.0)
 				var x := t.x + sin(a) * r
 				var z := t.z + cos(a) * r
-				if not _free(x, z, 1.0) or not _flat_enough(x, z, 0.9):
+				if not _free(x, z, 1.0) or not _flat_enough(x, z, 0.9) or not _level_round(x, z, 2.5, 1.0):
 					continue
 				var model := UNDERGROWTH[_rng.randi() % UNDERGROWTH.size()]
 				var s := _rng.randf_range(0.7, 1.3)
@@ -247,6 +247,16 @@ func _flat_enough(x: float, z: float, min_up: float) -> bool:
 	var dx := _terrain.height_at(x + 1.0, z) - _terrain.height_at(x - 1.0, z)
 	var dz := _terrain.height_at(x, z + 1.0) - _terrain.height_at(x, z - 1.0)
 	return Vector3(-dx, 2.0, -dz).normalized().y > min_up
+
+
+## No step or drop of more than max_dy within reach of the point (a stump on a cliff foot
+## would sink into one side and hang over the other).
+func _level_round(x: float, z: float, reach: float, max_dy: float) -> bool:
+	var h := _terrain.height_at(x, z)
+	for d: Vector2 in [Vector2(reach, 0), Vector2(-reach, 0), Vector2(0, reach), Vector2(0, -reach)]:
+		if absf(_terrain.height_at(x + d.x, z + d.y) - h) > max_dy:
+			return false
+	return true
 
 
 func _chunk_key(x: float, z: float) -> Vector2i:

@@ -1,5 +1,8 @@
 # VERTEX: changelog
 
+## 17 Dec 2026: four cliff caves and perches on the mountain
+- Orange: more to find on the mountain itself. `CliffCave` stages set into the mountain's cliff bands: **Ranger's Nook** (Lower Shelf, ledge camp, easy), **Terrace Hollow** (Middle Terraces, cave, medium, dyno), **High Camp Cave** (High Camp, cave, hard, dyno + roof) and **Skyline Perch** (High Camp, ledge camp, medium, slab). Placed with `tools/cliff_probe.gd`. Forest undergrowth no longer lands on steep cliff feet (`Forest._level_round`), which had put logs and plants into the ground. Tests: `tests/cliff_test.gd` (now 10 sites), bot climbs of all four.
+
 ## 17 Dec 2026: six valley crags
 - Orange: more places to go in the empty valley. Free-standing sandstone crags (every side is rock), each a climb to a flat summit with a flag, finds and a climb-only chest: **Old Sentinel** (easy, 14 m), **Chalk Needle** (easy, 16 m), **Twin Fins** (medium, slab), **Weathered Tooth** and **Broken Anvil** (medium, dyno), **Hawk Stack** (hard, dyno + roof, 26 m). `Crag` (`scripts/map/crag.gd`), placed in `map_stages.tscn`, faces the mountain. Tests: `tests/crag_test.gd`, `tests/pitches_test.gd -- "Hawk Stack"`. Probe for flat sites: `tools/crag_probe.gd`.
 
