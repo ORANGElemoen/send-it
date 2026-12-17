@@ -35,7 +35,7 @@ Rule of thumb: about 80% warm ramp, 15% neutral, 5% accent.
   (fog sun scatter + aerial perspective), so far mesas are lighter and hazier than near rock.
 
 ## Materials
-- **Rock**: clean planes, not noise. The rock texture is calmed toward its average colour,
+- **Rock**: clean planes, not noise, with dark desert-varnish streaks running down the wall and pale cross-bedding bands (see Orange's Red Rock reference photos). The rock texture is calmed toward its average colour,
   canyon strata (thin darker, redder horizontal bands) run through every cliff, edges catch
   rim light. One shader for all stone: `assets/terrain/vertex_rock.gdshader`.
   Always build stone with `MapKit.rock_material(tint)` or `MapKit.rock_shader(...)`.
