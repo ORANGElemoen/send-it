@@ -71,9 +71,17 @@ func _audit(scene: Node, path: String) -> void:
 			continue
 		var c := box.get_center()
 		_record(groups, space, _label(mi, scene), Vector3(c.x, box.position.y, c.z), mi, c, maxf(box.size.x, box.size.z) * 0.5 + 1.0)
-	var forest := scene.find_children("*", "Forest", true, false)
-	if not forest.is_empty():
-		_audit_forest(forest[0] as Forest, groups)
+	var forests: Array[Forest] = []
+	for n in scene.find_children("*", "Node3D", true, false):
+		if n is Forest:
+			forests.append(n as Forest)
+	if path.ends_with("main.tscn"):
+		if forests.is_empty():
+			_failures.append("main.tscn has no Forest to audit")
+		if meshes.size() < 1000:
+			_failures.append("only %d meshes found in main.tscn: the audit is not looking" % meshes.size())
+	for f in forests:
+		_audit_forest(f, groups)
 	_report.append("== %s ==" % path)
 	var keys := groups.keys()
 	keys.sort()
@@ -131,7 +139,9 @@ func _touches_side(space: PhysicsDirectSpaceState3D, from: Vector3, reach: float
 	for d: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
 		var q := PhysicsRayQueryParameters3D.create(from, from + d * reach)
 		q.exclude = skip
-		if not space.intersect_ray(q).is_empty():
+		var hit := space.intersect_ray(q)
+		# Uphill ground does not count as support: only rock, walls and other props.
+		if not hit.is_empty() and not ((hit.collider as Node).get_parent() is WorldTerrain):
 			return true
 	return false
 
@@ -227,6 +237,8 @@ func _finish() -> void:
 		if not k.begins_with("res://scenes/main.tscn"):
 			continue
 		var g: Array = _bad[k]
+		if g[2] > 0 and g[3] < -1.6 and g[3] > -90.0:
+			_failures.append("%s: %d buried (worst %.2f m)" % [k, g[2], g[3]])
 		if g[1] > 0:
 			_failures.append("%s: %d floating (worst %.2f m)" % [k, g[1], g[3]])
 	if _failures.is_empty():
