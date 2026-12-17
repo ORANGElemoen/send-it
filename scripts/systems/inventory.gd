@@ -317,6 +317,12 @@ func add_loot(item_name: String, weight_kg: float, loot_value: int) -> Dictionar
 	return loot
 
 
+## True when a loot box would fit in the pack (so the climber doesn't destroy it).
+func loot_fits(item_name: String, weight_kg: float, loot_value: int) -> bool:
+	var loot := ItemDB.from_loot(item_name, weight_kg, loot_value)
+	return room_for(PACK, loot.id) >= int(loot.count)
+
+
 func item_info(item_id: StringName) -> Dictionary:
 	var d := ItemDB.info(item_id).duplicate()
 	if not d.is_empty():
@@ -440,6 +446,12 @@ func move(from: int, slot_index: int, to: int) -> bool:
 ## (swapping with what's there); other containers just take it like move().
 func move_to_slot(from: int, slot_index: int, to: int, to_index: int) -> bool:
 	if slot_index < 0 or slot_index >= _slots[from].size() or _slots[from][slot_index].is_empty():
+		return false
+	# The ice axe never leaves belt slot 1, whether dragged or swapped out.
+	if _slots[from][slot_index].id == AXE:
+		return false
+	if to == BELT and to_index >= 0 and to_index < BELT_SLOTS and not _slots[BELT][to_index].is_empty() \
+			and _slots[BELT][to_index].id == AXE:
 		return false
 	if to != BELT:
 		if to_index < 0 or to_index >= capacity(to):
@@ -839,7 +851,8 @@ func extract() -> Dictionary:
 ## Went down: the pack and belt are gone, the pouch and stash are safe. Returns what was lost.
 ## Pass where it happened to drop the pack as a lootable bag (pack_dropped, death_bag).
 func lose_pack(where: Variant = null) -> Array:
-	var lost := _summary(PACK) + _summary(BELT)
+	# The ice axe is always yours, so it never goes in the bag.
+	var lost := _summary(PACK) + _summary(BELT).filter(func(s: Dictionary) -> bool: return s.id != AXE)
 	if where is Vector3:
 		retry_kit_pending = not kit_outstanding
 		if not lost.is_empty():
@@ -861,6 +874,7 @@ func lose_pack(where: Variant = null) -> Array:
 func load_profile() -> void:
 	var cfg := ConfigFile.new()
 	_slots = [[], [], [], _empty_belt()]
+	_forget_trip()
 	var err := cfg.load(profile_path)
 	if err != OK and FileAccess.file_exists(profile_path + ".bak"):
 		# Unreadable save (crash mid-write, hand edit): fall back to the last good copy.
@@ -933,8 +947,16 @@ func reset_profile() -> void:
 	_new_profile()
 
 
+## A different run is starting: the old run's dropped bag and retry kit don't follow it.
+func _forget_trip() -> void:
+	death_bag = {}
+	retry_kit_pending = false
+	kit_outstanding = false
+
+
 func _new_profile() -> void:
 	_slots = [[], [], [], _empty_belt()]
+	_forget_trip()
 	shoes = &""
 	in_expedition = false
 	selected = 0

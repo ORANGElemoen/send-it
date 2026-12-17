@@ -63,6 +63,7 @@ func _ready() -> void:
 		if fall_m > 2.0:
 			hud.flash("Crash pad: soft landing", Color("9fe0a0")))
 	climber.loot_picked.connect(_on_loot_picked)
+	climber.loot_blocked.connect(func(_name: String) -> void: hud.flash("Pack full. Drop something to take this", Color("ff6b3d")))
 	_build_summit()
 	Inventory.pack_dropped.connect(_on_pack_dropped)
 	Inventory.retry_kit_given.connect(_on_retry_kit)

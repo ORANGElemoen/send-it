@@ -56,8 +56,12 @@ func _on_downed() -> void:
 		where = player.global_position
 		if player.climbing and is_instance_valid(climber):
 			climber.let_go()
-	# Only a real expedition drops a bag (the tutorial has none).
-	show_downed(Inventory.lose_pack(where if Inventory.in_expedition else null))
+	# Only a real expedition costs you anything (the tutorial, or the walk after
+	# extracting, leaves your belt and pack alone).
+	if Inventory.in_expedition:
+		show_downed(Inventory.lose_pack(where))
+	else:
+		show_downed([])
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
