@@ -380,12 +380,23 @@ const CAMP := "res://assets/props/saraskau_camping/"
 ## "sleeping_bag", "chair", "Cauldron", "camp_fire" or "sign". Sits on the ground at
 ## pos (its own bottom and centre are measured, the files have odd origins).
 ## Returns null if the model is missing.
-static func camp_prop(parent: Node3D, model: String, pos: Vector3, rot_y: float, scl: float, collide: bool = false) -> Node3D:
+static func camp_prop(parent: Node3D, model: String, pos: Vector3, rot_y: float, scl: float, collide: bool = false, tint: Color = Color(0, 0, 0, 0)) -> Node3D:
 	var packed := load(CAMP + model + ".obj") as Mesh
 	if packed == null:
 		return null
 	var mi := MeshInstance3D.new()
 	mi.mesh = packed
+	if tint.a > 0.0:
+		# The pack paints every tent the same hot red. Recolour its saturated material
+		# (the canvas) with the given palette colour so a camp is not four clones.
+		for s in packed.get_surface_count():
+			var src := packed.surface_get_material(s) as StandardMaterial3D
+			if src != null and src.albedo_color.s > 0.45 and src.albedo_color.v > 0.3:
+				var mat := src.duplicate() as StandardMaterial3D
+				mat.albedo_color = tint
+				mat.roughness = 0.9
+				mat.metallic_specular = 0.2
+				mi.set_surface_override_material(s, mat)
 	var box := packed.get_aabb()
 	var root := Node3D.new()
 	root.position = pos
