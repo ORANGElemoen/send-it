@@ -365,7 +365,7 @@ func _recover_piton() -> bool:
 		piton_failed.emit("Too pumped to work it loose")
 		return true
 	var inv := get_node_or_null(^"/root/Inventory")
-	if inv != null and int(inv.call(&"room_for", 0, &"pitons")) < 1:
+	if inv != null and int(inv.call(&"room_for_add", &"pitons")) < 1:
 		# Pack full: leave the piton in the wall instead of losing it.
 		piton_failed.emit("Pack full. Make room to take the piton")
 		_piton_ready_msec = Time.get_ticks_msec() + 700

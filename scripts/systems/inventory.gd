@@ -170,6 +170,14 @@ func _drop_targets() -> Array[int]:
 	return [STASH, PACK] if stash_reachable() else [PACK]
 
 
+## Room for an item wherever add_item would put it (stash at camp, then the pack).
+func room_for_add(item_id: StringName) -> int:
+	var room := 0
+	for c in _drop_targets():
+		room += room_for(c, item_id)
+	return room
+
+
 ## Counts everything you own: stash, pack and pouch.
 func has_item(item_id: StringName, count: int = 1) -> bool:
 	return count_of(item_id) >= count
@@ -448,7 +456,7 @@ func move_to_slot(from: int, slot_index: int, to: int, to_index: int) -> bool:
 	if slot_index < 0 or slot_index >= _slots[from].size() or _slots[from][slot_index].is_empty():
 		return false
 	# The ice axe never leaves belt slot 1, whether dragged or swapped out.
-	if _slots[from][slot_index].id == AXE:
+	if from == BELT and slot_index == 0 and _slots[from][slot_index].id == AXE:
 		return false
 	if to == BELT and to_index >= 0 and to_index < BELT_SLOTS and not _slots[BELT][to_index].is_empty() \
 			and _slots[BELT][to_index].id == AXE:
