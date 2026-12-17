@@ -106,7 +106,7 @@ const QUESTS := {
 	&"black_diamond": {
 		"title": "Black Diamond",
 		"giver": &"mags",
-		"text": "Send a black diamond route (V5 or harder). The Extraction Tower is V6.",
+		"text": "Send a black diamond route (V5 or harder). The hard walls are V6.",
 		"type": "send", "area": "", "min_difficulty": 5,
 		"place": "Extraction Tower",
 		"reward_money": 400,
@@ -115,7 +115,7 @@ const QUESTS := {
 	&"project_v7": {
 		"title": "The V7 Project",
 		"giver": &"mags",
-		"text": "Send a V7. Only the strongest in camp have done it.",
+		"text": "Send a V7. Only the strongest in camp have done it: that is the Extraction Tower. Top it out.",
 		"type": "send", "area": "", "min_difficulty": 7,
 		"place": "Extraction Tower",
 		"reward_money": 800, "reward_items": {&"chalk": 5},

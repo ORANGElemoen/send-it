@@ -31,7 +31,7 @@ Three containers:
   adds 4% grip drain (existing rule). It also makes stamina drain faster on the ground, and
   over `heavy_pack_kg` (18 kg) you can't sprint.
 - Loot boxes on the wall go into the pack. If the pack is full they stay on the wall.
-- **Extract** (reach the summit): the pack is moved to the stash and the run's value is counted.
+- **Extract** (reach the summit) or ride back by shuttle: pack, pouch and belt stay as they are (stash things yourself at your tent); found Bolts go to the wallet and the run's value is counted.
 - **Go down** (health hits 0): the pack is lost; the chalk pouch and stash are safe.
   The pack drops where you fell (`Inventory.pack_dropped(items, where)`) so AI rivals or later
   players can loot it. Confirmed by Orange (15 Dec). Starting again with / mid-run counts as

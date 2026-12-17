@@ -828,8 +828,9 @@ func begin_expedition() -> void:
 			retry_kit_given.emit(given)
 
 
-## Made it out (topped out the extraction route, or rode the van back):
-## everything in the pack goes to the stash. Returns {value, weight, items}.
+## Made it out (topped out the extraction route, or rode the van back). Your pack, pouch
+## and belt stay as they are: sell, trade or stash them yourself at Base Camp. Only cash
+## (found Bolts) goes into the wallet. Returns {value, weight, items, bolts}.
 func end_expedition() -> Dictionary:
 	if not in_expedition:
 		return {}
@@ -845,12 +846,6 @@ func end_expedition() -> Dictionary:
 		cash += n
 	summary["bolts"] = cash
 	Wallet.add_money(cash)
-	var left: Array = []
-	for s: Dictionary in items_in(PACK):
-		var n := _add(STASH, s.id, int(s.count))
-		if n < int(s.count):
-			left.append({"id": s.id, "count": int(s.count) - n})
-	_slots[PACK] = left  # whatever doesn't fit in the stash stays packed
 	expedition_ended.emit(true, summary)
 	_changed()
 	return summary

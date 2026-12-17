@@ -218,6 +218,15 @@ func _event_quests() -> void:
 	q.report_event(&"race_won")
 	_check(q.state(&"saved_by_the_peg") == q.State.READY and q.state(&"go_back_for_it") == q.State.READY and q.state(&"race_day") == q.State.READY,
 		"each event readies its own quest")
+	# The V7 Project can be finished: the hardest route (the Extraction Tower) grades high enough.
+	var tower_grade: int = load("res://scripts/main.gd").EXTRACTION_DIFFICULTY
+	_check(tower_grade >= int(q.QUESTS[&"project_v7"]["min_difficulty"]), "the Extraction Tower is hard enough for the V7 Project (V%d)" % tower_grade)
+	q.reset()
+	q._set_state(&"project_v7", q.State.ACTIVE)
+	q.report_send("Extraction Tower", "canyon", 6)
+	_check(q.state(&"project_v7") == q.State.ACTIVE, "a V6 doesn't finish the V7 Project")
+	q.report_send("Extraction Tower", "canyon", tower_grade)
+	_check(q.state(&"project_v7") == q.State.READY, "topping the tower readies the V7 Project")
 	# Picking your pack back up BEFORE taking "Go Back for It" still counts when you take it.
 	q.reset()
 	q._set_state(&"go_back_for_it", q.State.AVAILABLE)

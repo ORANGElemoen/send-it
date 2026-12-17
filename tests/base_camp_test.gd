@@ -145,11 +145,12 @@ func _run() -> void:
 		_check(diff == 20 or diff == 0 or diff == -20, "a $20 bet wins, ties or loses $20 (%d)" % diff)
 	box.close()
 
-	# Extraction reports: loot carried out goes to the stash, extract quests count.
+	# Extraction reports: loot carried out stays in your pack (you stash it yourself).
 	inv.begin_expedition()
 	inv.add_loot("Lost camera", 4.0, 120)
 	inv.end_expedition()
-	_check(EconomyLink.has_item(&"lost_camera"), "loot carried out of the canyon lands in the stash")
+	_check(EconomyLink.has_item(&"lost_camera") and inv.count_in(inv.PACK, &"lost_camera") == 1 and inv.count_in(inv.STASH, &"lost_camera") == 0,
+		"loot carried out of the canyon stays in your pack")
 
 	# Pack two chalk (from the stash, as if in your tent), then Dusty: ride to the canyon.
 	inv.add_item(&"chalk", 2)
@@ -189,7 +190,7 @@ func _run() -> void:
 		await _frames(60)
 		await process_frame
 		_check(main.finished and EconomyLink.money() == money + 350, "extracting pays the Bolts you found into your wallet")
-		_check(inv.count_in(inv.STASH, &"geode") == 1, "loot lands in the stash")
+		_check(inv.count_in(inv.PACK, &"geode") == 1 and inv.count_in(inv.STASH, &"geode") == 0, "loot stays in your pack")
 		_check(_quests.state(&"black_diamond") == _quests.State.READY, "topping the tower counts as a black diamond")
 		var back := InputEventAction.new()
 		back.action = &"return_to_camp"

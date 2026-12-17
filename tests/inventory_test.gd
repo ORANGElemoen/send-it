@@ -370,7 +370,7 @@ func _test_carry_over() -> void:
 	_check(dropped.get("count") == 1, "you can drop things on an expedition")
 	_check(not inv.drop_slot(STASH, 0).size(), "but not from the stash at camp")
 
-	# Extract and ride back: the pack empties into the stash, the belt stays on you.
+	# Extract and ride back: pack, belt and pouch all stay on you (you stash things yourself).
 	var stash_axes: int = inv.count_in(STASH, &"ice_axe")
 	var geodes: int = inv.count_in(STASH, &"geode") + inv.count_in(PACK, &"geode")
 	var pack_axes: int = inv.count_in(PACK, &"ice_axe")
@@ -379,8 +379,8 @@ func _test_carry_over() -> void:
 	await _frames(30)
 	_check(current_scene != null and current_scene.scene_file_path == CAMP, "back at Base Camp")
 	_check(not inv.in_expedition, "the expedition is over")
-	_check(inv.count_in(STASH, &"geode") == geodes and inv.count_in(STASH, &"ice_axe") == stash_axes + pack_axes,
-		"what you carried out is in the stash")
+	_check(inv.count_in(STASH, &"geode") + inv.count_in(PACK, &"geode") == geodes and inv.count_in(STASH, &"ice_axe") == stash_axes
+			and inv.count_in(PACK, &"ice_axe") == pack_axes, "what you carried out stays in your pack, the stash is untouched")
 	_check(inv.slots(BELT) == belt_before, "the belt is still on you")
 	_check(inv.count_in(inv.POUCH, &"chalk") == pouch_chalk, "the pouch is still on you")
 
