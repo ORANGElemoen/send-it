@@ -26,6 +26,8 @@ func _run() -> void:
 	inv.profile_path = "user://test_profile.cfg"
 	root.get_node("MapData").set("path", "user://test_map.cfg")
 	inv.reset_profile()
+	# Roaming rivals wander into caves and shoot the bot climber; they have their own test.
+	(load("res://tuning/tuning.tres") as Tuning).rival_roamers = 0
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await _frames(20)
