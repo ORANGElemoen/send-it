@@ -22,7 +22,7 @@ func _init() -> void:
 	cam.make_current()
 	var want: Array = args.slice(1)
 	for s in get_nodes_in_group("map_stages"):
-		if not s.has_method("shelf_point") or (not want.is_empty() and not want.has(s.stage_name)):
+		if not (s.has_method("shelf_point") or s.has_method("summit_point")) or (not want.is_empty() and not want.has(s.stage_name)):
 			continue
 		var tag: String = String(s.stage_name).to_lower().replace(" ", "_")
 		player.teleport(s.global_transform * Vector3(0, 0.1, 40))
