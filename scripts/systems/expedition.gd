@@ -8,9 +8,9 @@ extends RefCounted
 
 static func attach(scene: Node, player: Player, climber: Climber, start := true) -> VitalsHud:
 	if start:
-		Inventory.begin_expedition()
-	Vitals.reset()
-	Vitals.bind(player, climber)
+		Autoloads.inventory().begin_expedition()
+	Autoloads.vitals().reset()
+	Autoloads.vitals().bind(player, climber)
 	Expedition.apply_skills(climber)
 	var hud := VitalsHud.new()
 	hud.player = player
@@ -37,15 +37,15 @@ static func attach(scene: Node, player: Player, climber: Climber, start := true)
 	# Combat: hits on the ground cost health (on a wall they only drain grip).
 	var world := scene.get_node_or_null(^"CombatWorld") as CombatWorld
 	if world != null and world.combat != null:
-		world.combat.hit_landed.connect(Vitals.on_hit)
+		world.combat.hit_landed.connect(Callable(Autoloads.vitals(), &"on_hit"))
 		# Weapons show in the HUD's hotbar instead of combat's own text line.
 		hud.combat_world = world
 		world.show_info = false
 		# Hotbar selection -> the weapon in your hands, if combat offers an equip hook.
 		var pc: Node = world.player_combat
 		if pc != null and pc.has_method(&"equip"):
-			Inventory.equipped_changed.connect(Callable(pc, &"equip"))
-			pc.call(&"equip", Inventory.equipped_item())
+			Autoloads.inventory().equipped_changed.connect(Callable(pc, &"equip"))
+			pc.call(&"equip", Autoloads.inventory().equipped_item())
 	return hud
 
 

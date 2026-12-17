@@ -32,24 +32,24 @@ func _ready() -> void:
 func begin(c: int, i: int, held_action: StringName = StringName()) -> bool:
 	if active:
 		return false
-	var list := Inventory.slots(c)
+	var list = Autoloads.inventory().slots(c)
 	if i < 0 or i >= list.size() or (list[i] as Dictionary).is_empty():
 		return false
-	if c == Inventory.STASH and not Inventory.stash_reachable():
+	if c == InvIds.STASH and not Autoloads.inventory().stash_reachable():
 		return false
 	var id: StringName = list[i].id
 	var use := str(ItemDB.info(id).get("use", ""))
 	if use == "":
 		return false
-	var why: String = Vitals.why_not(use)
+	var why: String = Autoloads.vitals().why_not(use)
 	if why != "":
-		Inventory.use_feedback.emit(why, false)
+		Autoloads.inventory().use_feedback.emit(why, false)
 		return false
 	item_id = id
 	container = c
 	slot = i
 	action = held_action
-	duration = maxf(Inventory.use_seconds(id), 0.05)
+	duration = maxf(Autoloads.inventory().use_seconds(id), 0.05)
 	elapsed = 0.0
 	active = true
 	set_process(true)
@@ -101,7 +101,7 @@ func tick(delta: float) -> void:
 		queue_redraw()
 		return
 	# The item must still be where it was.
-	var list := Inventory.slots(container)
+	var list = Autoloads.inventory().slots(container)
 	if slot >= list.size() or (list[slot] as Dictionary).is_empty() or list[slot].id != item_id:
 		cancel()
 		return
@@ -111,7 +111,7 @@ func tick(delta: float) -> void:
 		var c := container
 		var i := slot
 		_stop()
-		if Inventory.use_slot(c, i):
+		if Autoloads.inventory().use_slot(c, i):
 			finished.emit(id)
 		else:
 			cancelled.emit(id)
