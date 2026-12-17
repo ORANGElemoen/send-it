@@ -1,5 +1,10 @@
 # VERTEX: changelog
 
+## 17 Dec 2026: every NPC uses the portrait talk card
+- Orange: resting climbers (Tess, Finn, Ida, Otto) and traders (Rook, Wren, Big Bram, Sable, Old Hollis) out on the map now talk through the same card as Base Camp (portrait, name, clickable choices). Shuttle drivers already did. `TraderDesk` owns a `DialogueBox`; their lines live in `scripts/traders/world_talk.gd` (forwarded from `CampDialogue.node`).
+- Campers: "Got any tips?" gives a random tip (never the same twice in a row) from their own list, a few extras each and 14 shared tips. Traders: "What are you buying?" opens the sell screen, "Any advice?" gives tips too. The prompt reads "E  Talk to ..." for everyone.
+- Fix: the card shrinks back to fit when the choices change. Test: `tests/trader_test.gd` talks to all nine.
+
 ## 17 Dec 2026: signature VERTEX art style
 - Orange: make the game look like its own thing, not assets thrown together. Style guide in `docs/art_style.md` (palette ramp, light, materials, outlines). New default look preset **VERTEX** (F4 cycles: Off, VERTEX, Golden Hour, Storybook, Logo Glow). Post pass maps warm pixels onto the plum-crimson-orange-apricot-cream ramp (cool accents kept), ink edges, sun halo, light grain. One rock shader for all stone (`assets/terrain/vertex_rock.gdshader`, via `MapKit.rock_shader`) and the terrain shader share stepped sun light, canyon strata and warm rim (`vertex_toon.gdshaderinc`), driven by global uniform `look_toon` (set by `Look`). Peach aerial haze. `tools/art_shots.gd` takes vista shots per look.
 
