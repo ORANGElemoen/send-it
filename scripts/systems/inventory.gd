@@ -257,7 +257,7 @@ func consume_carried(item_id: StringName) -> bool:
 func sell_item(item_id: StringName, count: int = 1, price_each: int = -1) -> int:
 	if not remove_item(item_id, count):
 		return 0
-	var earned := (ItemDB.value(item_id) if price_each < 0 else price_each) * count
+	var earned := (ItemDB.sell_value(item_id) if price_each < 0 else price_each) * count
 	add_money(earned)
 	return earned
 
@@ -268,7 +268,7 @@ func sell_slot(c: int, slot_index: int, count: int = -1, price_each: int = -1) -
 	if slot_index < 0 or slot_index >= _slots[c].size() or _slots[c][slot_index].is_empty():
 		return 0
 	var id: StringName = _slots[c][slot_index].id
-	var each := ItemDB.value(id) if price_each < 0 else price_each
+	var each := ItemDB.sell_value(id) if price_each < 0 else price_each
 	if each <= 0:
 		return 0
 	var n := _take_from(c, slot_index, int(_slots[c][slot_index].count) if count < 0 else count)

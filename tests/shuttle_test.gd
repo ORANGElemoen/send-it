@@ -49,6 +49,13 @@ func _run() -> void:
 	var d: Node = terrain.shuttles[0].driver
 	_check(d.is_in_group(&"interactables"), "the driver can be talked to")
 	_check(d.fare() == 120, "default fare is 120 Bolts")
+	var inv0: Node = d.get_node(^"/root/Inventory")
+	inv0.call(&"add_item", &"geode", 1)
+	var tn := preload("res://tuning/tuning.tres") as Tuning
+	var want: int = maxi(tn.shuttle_fare, roundi(ItemDB.value(&"geode") * tn.shuttle_fare_share / 10.0) * 10)
+	_check(d.fare() == want, "a richer pack pays the share (%d)" % d.fare())
+	inv0.call(&"remove_item", &"geode", 1)
+	_check(d.fare() == 120, "fare falls back to the flat fare")
 
 	# Talking: E opens the same talk window as Juniper, with the ride as a choice.
 	d.interact_tap(scene.get_node("Player"), null)

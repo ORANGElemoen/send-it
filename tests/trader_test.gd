@@ -51,7 +51,7 @@ func _run() -> void:
 	var hollis := _trader(traders, "hollis")
 	_check(rook.pay_rate(&"rope", tuning) > rook.pay_rate(&"lost_camera", tuning), "a trader pays extra for what they collect")
 	_check(hollis.pay_rate(&"geode", tuning) > rook.pay_rate(&"geode", tuning), "the high trader pays more")
-	_check(rook.offer(&"rope", tuning) > ItemDB.value(&"rope") and hollis.offer(&"geode", tuning) > ItemDB.value(&"geode"), "out here a trader pays more than Base Camp")
+	_check(rook.offer(&"rope", tuning) > ItemDB.sell_value(&"rope") and hollis.offer(&"geode", tuning) > ItemDB.sell_value(&"geode"), "out here a trader pays more than Base Camp")
 	_check(rook.offer(&"climbing_axe", tuning) == 0, "your own axe is worth nothing to them")
 
 	# Selling.
@@ -100,7 +100,7 @@ func _run() -> void:
 			bar_slot = o.slot
 	_check(screen.stage(watch_slot) == 1 and screen.staged.size() == 1, "dragging a stack puts it on the table")
 	_check(screen.staged_total() == hollis.offer(&"old_watch", tuning), "the table shows the price before selling")
-	_check(screen.staged_camp_total() == ItemDB.value(&"old_watch") and screen.staged_total() > screen.staged_camp_total(), "and that it beats Base Camp")
+	_check(screen.staged_camp_total() == ItemDB.sell_value(&"old_watch") and screen.staged_total() > screen.staged_camp_total(), "and that it beats Base Camp")
 	var bars_before: int = inv.count_in(inv.PACK, &"energy_bar")
 	_check(screen.stage(bar_slot, 1) == 1 and screen.stage(bar_slot, 1) == 2, "right click adds one at a time")
 	screen.unstage(bar_slot, 1)

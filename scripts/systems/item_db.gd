@@ -169,6 +169,16 @@ static func value(id: StringName) -> int:
 	return int(info(id).get("value", 0))
 
 
+## What a stash or camp sale pays for one of this item: value times tuning.sell_ratio
+## (at least 1 for anything worth something). Loose Bolts always pay face value.
+static func sell_value(id: StringName) -> int:
+	var v := value(id)
+	if v <= 0 or id == &"bolts":
+		return v
+	var t := load("res://tuning/tuning.tres") as Tuning
+	return maxi(1, roundi(v * (t.sell_ratio if t != null else 1.0)))
+
+
 static func stack_size(id: StringName) -> int:
 	return maxi(int(info(id).get("stack", 1)), 1)
 

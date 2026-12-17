@@ -102,7 +102,7 @@ func staged_total() -> int:
 func staged_camp_total() -> int:
 	var sum := 0
 	for slot: int in staged:
-		sum += ItemDB.value(staged[slot].id) * int(staged[slot].count)
+		sum += ItemDB.sell_value(staged[slot].id) * int(staged[slot].count)
 	return sum
 
 

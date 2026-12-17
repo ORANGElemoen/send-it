@@ -52,7 +52,7 @@ func _test_inventory() -> void:
 	_check(heard.has(&"ice_axe"), "item_added signal fires (for quests)")
 	_check(inv.count_in(inv.STASH, &"ice_axe") == 1, "at camp, add_item goes to the stash")
 	var money: int = inv.get_money()
-	_check(inv.sell_item(&"ice_axe") == 200 and inv.get_money() == money + 200, "sell_item pays the item's value")
+	_check(inv.sell_item(&"ice_axe") == ItemDB.sell_value(&"ice_axe") and inv.get_money() == money + ItemDB.sell_value(&"ice_axe"), "sell_item pays the item's value")
 	_check(not inv.has_item(&"ice_axe"), "sold item is gone")
 	_check(inv.buy_item(&"rope", 1, 40) and inv.has_item(&"rope"), "buy_item")
 	_check(not inv.remove_item(&"geode"), "remove_item fails for items you don't have")

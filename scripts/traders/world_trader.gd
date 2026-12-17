@@ -44,7 +44,8 @@ func offer(item_id: StringName, tuning: Tuning) -> int:
 	var v := ItemDB.value(item_id)
 	if v <= 0:
 		return 0
-	return maxi(1, roundi(v * pay_rate(item_id, tuning)))
+	# Same base as the stash and Juniper (tuning.sell_ratio), plus this trader's rate.
+	return maxi(1, roundi(v * tuning.sell_ratio * pay_rate(item_id, tuning)))
 
 
 func can_talk_from(pos: Vector3, tuning: Tuning) -> bool:

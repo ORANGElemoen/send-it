@@ -51,7 +51,14 @@ func _inv() -> Node:
 
 func fare() -> int:
 	var tuning := preload("res://tuning/tuning.tres") as Tuning
-	return tuning.shuttle_fare if tuning != null else 120
+	if tuning == null:
+		return 120
+	# The larger of the flat fare and a share of what you carry (loose Bolts excluded).
+	var inv := _inv()
+	var carried := 0
+	for c: int in [inv.PACK, inv.BELT, inv.POUCH]:
+		carried += int(inv.call(&"value", c)) - int(inv.call(&"count_in", c, &"bolts"))
+	return maxi(tuning.shuttle_fare, roundi(carried * tuning.shuttle_fare_share / 10.0) * 10)
 
 
 ## Bolts you could pay with: carried (pack, belt, pouch) plus the wallet.

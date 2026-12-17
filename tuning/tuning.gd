@@ -245,8 +245,8 @@ extends Resource
 ## False turns it off.
 @export var storm_enabled: bool = true
 ## Seconds after you deploy before the storm warning, and how long the wall takes to close.
-@export_range(30, 1800, 10) var storm_start_sec: float = 600.0
-@export_range(30, 1200, 10) var storm_close_sec: float = 480.0
+@export_range(30, 1800, 10) var storm_start_sec: float = 480.0
+@export_range(30, 1200, 10) var storm_close_sec: float = 360.0
 ## Radius (m) of the safe zone around the exit when the storm starts, and when it has closed.
 @export_range(100, 1000, 10) var storm_start_radius: float = 600.0
 @export_range(20, 300, 5) var storm_end_radius: float = 60.0
@@ -255,8 +255,8 @@ extends Resource
 @export_range(1, 4, 0.1) var storm_throw_boost: float = 2.0
 ## In the storm you also tire and, slowly, get hurt. Per second at full depth; both grow
 ## towards `storm_late_factor` times as the zone closes. Health never drops below the floor.
-@export_range(0, 20, 0.1) var storm_stamina_drain: float = 3.0
-@export_range(0, 5, 0.05) var storm_health_drain: float = 0.4
+@export_range(0, 20, 0.1) var storm_stamina_drain: float = 4.5
+@export_range(0, 5, 0.05) var storm_health_drain: float = 0.6
 @export_range(1, 5, 0.1) var storm_late_factor: float = 2.5
 @export_range(0, 100, 1) var storm_health_floor: float = 15.0
 
@@ -294,6 +294,10 @@ extends Resource
 @export_range(0, 120, 1) var loot_containers: int = 44
 ## A looted container is refilled this long afterwards (0 = never).
 @export_range(0, 1800, 10) var loot_respawn_sec: float = 420.0
+## Multiplies the loose Bolts found in chests and backpacks (economy pass, 17 Dec).
+@export_range(0.1, 2, 0.05) var loot_bolts_scale: float = 0.4
+## What Juniper and your stash pay when you sell, as a share of an item's value.
+@export_range(0.1, 1, 0.05) var sell_ratio: float = 0.4
 
 @export_group("Rival duel")
 ## Challenge a rival at the foot of its route (E): after the countdown you race to the top.
@@ -414,6 +418,8 @@ extends Resource
 ## Bolts the shuttle driver at a road tunnel charges to drive you back to Base Camp
 ## early. Your pack stays yours, but it is not an extraction: no quest or record credit.
 @export_range(0, 1000, 10) var shuttle_fare: int = 120
+## The fare is the larger of shuttle_fare and this share of what you carry (pack, belt and pouch), so a rich haul pays more for the free ride.
+@export_range(0, 0.6, 0.01) var shuttle_fare_share: float = 0.2
 
 @export_group("Tent and learning")
 ## Price of your own tent at Juniper's (its chest is your stash).
