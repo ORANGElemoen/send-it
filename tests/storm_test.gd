@@ -3,6 +3,7 @@ extends SceneTree
 ## grip drain, fog and rival throws respond. Run: godot --headless --path . --script res://tests/storm_test.gd
 
 var _failures: PackedStringArray = []
+var _checks := 0
 
 
 func _initialize() -> void:
@@ -43,6 +44,8 @@ func _run() -> void:
 	_check(not storm.running, "stop ends the storm")
 	tuning.storm_start_sec = old[0]
 	tuning.storm_close_sec = old[1]
+	if _checks < 10:
+		_failures.append("only %d checks ran" % _checks)
 	if _failures.is_empty():
 		print("STORM TEST PASSED")
 		quit(0)
@@ -53,5 +56,6 @@ func _run() -> void:
 
 
 func _check(ok: bool, what: String) -> void:
+	_checks += 1
 	if not ok:
 		_failures.append(what)
