@@ -1,8 +1,11 @@
 @tool
 extends MapStage
-## Extraction Tower: the hard wall and the only way out. 30 m of banded
-## sandstone with a landing pad and an orange smoke beacon on top that you
-## can see from anywhere on the map. Topping out here will end the run.
+## Summit tower: the hard wall. There are three identical ones on the summit
+## (exit_id 0, 1, 2) and each run exactly one is the way out: it is called the
+## Extraction Tower, has an orange landing pad and the smoke beacon you can see from
+## anywhere on the map, and topping out ends the run. The other two are dormant:
+## same wall, same grip cost (the climb is generated from FACE_SEED, so it is the
+## same wall on every tower), a grey pad and no beacon; topping out only counts as a send.
 
 const TIERS: Array[Vector3] = [  # width, top height, depth
 	Vector3(11.0, 10.0, 10.0),
@@ -10,6 +13,29 @@ const TIERS: Array[Vector3] = [  # width, top height, depth
 	Vector3(6.0, 30.0, 6.5),
 ]
 const TINTS: Array[Color] = [Color("e39a68"), Color("f0b88c"), Color("d98256")]
+## Every tower's climb is generated from this, so all three exits are the same wall.
+const FACE_SEED := 2
+const SPARE_NAMES: Array[String] = ["West Tower", "Centre Tower", "East Tower"]
+const SPARE_ROUTES: Array[String] = ["West Pitch", "Centre Pitch", "East Pitch"]
+
+## 0, 1 or 2: which slot on the summit this is (west to east).
+@export_range(0, 2) var exit_id := 1
+
+var _open := true
+
+
+## Which tower is open is decided by the map (MapStages.open_exit) before any stage
+## builds, so the name, markers and beacon are right from the start.
+func _enter_tree() -> void:
+	var stages := get_parent() as MapStages
+	_open = stages == null or stages.open_exit == exit_id
+	stage_name = "Extraction Tower" if _open else SPARE_NAMES[exit_id]
+	show_pointer = _open
+	blurb = "Hard wall, 30 m. Top out to extract" if _open else "Dormant exit, 30 m. Not the way out today"
+
+
+func is_open_exit() -> bool:
+	return _open
 
 
 func _build_stage() -> void:
@@ -22,12 +48,12 @@ func _build_stage() -> void:
 		bottom = t.y - 0.5
 	var top_y := TIERS[-1].y
 	var face := ClimbFace.new()
-	face.route_name = "The Last Pitch"
-	face.seed_value = seed_value
+	face.route_name = "The Last Pitch" if _open else SPARE_ROUTES[exit_id]
+	face.seed_value = FACE_SEED
 	face.grade = 3
 	face.width = 4.0
 	face.height = top_y
-	face.is_extraction = true
+	face.is_extraction = _open
 	face.position = Vector3(0, 0, 0.02)  # on the bands' surface
 	add_child(face)
 
@@ -45,15 +71,18 @@ func _build_stage() -> void:
 	disc.bottom_radius = 2.6
 	disc.height = 0.04
 	pad.mesh = disc
-	var pad_mat := MapKit.flat(Color("ff7a2e"))
-	pad_mat.emission_enabled = true
-	pad_mat.emission = Color("ff7a2e")
-	pad_mat.emission_energy_multiplier = 0.6
+	var pad_col := Color("ff7a2e") if _open else Color("8a8178")
+	var pad_mat := MapKit.flat(pad_col)
+	if _open:
+		pad_mat.emission_enabled = true
+		pad_mat.emission = pad_col
+		pad_mat.emission_energy_multiplier = 0.6
 	pad.material_override = pad_mat
 	pad.position = Vector3(0, top_y + 0.62, -4.0)
 	add_child(pad)
-	MapKit.flag(self, Vector3(3.2, top_y + 0.6, -0.6), Color("e4572e"), 4.0)
-	_beacon(Vector3(-3.0, top_y + 0.6, -6.5))
+	MapKit.flag(self, Vector3(3.2, top_y + 0.6, -0.6), Color("e4572e") if _open else Color("6f7a86"), 4.0)
+	if _open:
+		_beacon(Vector3(-3.0, top_y + 0.6, -6.5))
 
 	# Rock buttresses up the sides so the tower isn't a clean box.
 	for i in TIERS.size():

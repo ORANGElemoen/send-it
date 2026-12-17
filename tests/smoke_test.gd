@@ -486,7 +486,7 @@ func _check_open_world(player: Player, map: MapStages) -> void:
 	print("    walked over %d spots" % seen.size())
 	var walk := ["Practice Slab", "Abandoned Camp", "Boulder Field", "Red Spire", "Shelf Route", "Terrace Crack",
 		"High Wall", "Lookout Hut", "Summit Headwall"]
-	var climb := ["Extraction Tower"]
+	var climb := ["Extraction Tower", "West Tower", "Centre Tower", "East Tower"]
 	for s in map.stages():
 		var goal := s.spawn_point()
 		var found := false
