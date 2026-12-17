@@ -245,3 +245,56 @@ grade = 2
 height = 22.0
 loot_tier = 2
 pitch_plan = PackedStringArray("plain:8", "dyno:6", "plain:8")
+
+[node name="RangersNook" type="Node3D" parent="."]
+transform = Transform3D(0.4398, 0, 0.8981, 0, 1, 0, -0.8981, 0, 0.4398, -220.09, 3.18, -312.22)
+script = ExtResource("10_cliff")
+stage_name = "Ranger's Nook"
+radius = 9.0
+seed_value = 51
+cave_name = "Ranger's Nook"
+kind = 1
+grade = 1
+height = 18.0
+shelf_depth = 8.0
+loot_tier = 1
+
+[node name="TerraceHollow" type="Node3D" parent="."]
+transform = Transform3D(0.9664, 0, -0.2569, 0, 1, 0, 0.2569, 0, 0.9664, 60.97, 29.39, -295.50)
+script = ExtResource("10_cliff")
+stage_name = "Terrace Hollow"
+radius = 9.0
+seed_value = 52
+cave_name = "Terrace Hollow"
+grade = 2
+height = 22.0
+shelf_depth = 8.0
+loot_tier = 2
+pitch_plan = PackedStringArray("plain:8", "dyno:6", "plain:8")
+
+[node name="HighCampCave" type="Node3D" parent="."]
+transform = Transform3D(0.4398, 0, 0.8981, 0, 1, 0, -0.8981, 0, 0.4398, -67.14, 74.80, -412.53)
+script = ExtResource("10_cliff")
+stage_name = "High Camp Cave"
+radius = 9.0
+seed_value = 53
+cave_name = "High Camp Cave"
+grade = 3
+height = 24.0
+shelf_depth = 14.0
+loot_tier = 3
+pitch_plan = PackedStringArray("plain:6", "dyno:6", "plain:3", "roof:3", "plain:6")
+
+[node name="SkylinePerch" type="Node3D" parent="."]
+transform = Transform3D(-0.3296, 0, -0.9441, 0, 1, 0, 0.9441, 0, -0.3296, 156.56, 75.23, -505.69)
+script = ExtResource("10_cliff")
+stage_name = "Skyline Perch"
+radius = 9.0
+seed_value = 54
+cave_name = "Skyline Perch"
+kind = 1
+grade = 2
+height = 24.0
+shelf_depth = 10.0
+loot_tier = 3
+pitch_plan = PackedStringArray("plain:8", "slab:6", "plain:10")

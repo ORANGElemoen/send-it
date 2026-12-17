@@ -44,11 +44,11 @@ func _run() -> void:
 				if r.is_empty():
 					open += 1
 			_check(open == 0, "%s: chamber is closed (only the doorway is open) (%d open)" % [n, open])
-	_check(found >= 6, "there are at least 6 cliff stages (%d)" % found)
+	_check(found >= 10, "there are at least 10 cliff stages (%d)" % found)
 	var chests := 0
 	for m in get_nodes_in_group("container_spots"):
 		chests += 1
-	_check(chests >= 6, "chest markers placed (%d)" % chests)
+	_check(chests >= 10, "chest markers placed (%d)" % chests)
 	var up := 0
 	for c in get_nodes_in_group("loot_containers"):
 		if c.has_meta("climb_only"):

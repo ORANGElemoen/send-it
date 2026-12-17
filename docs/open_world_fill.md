@@ -37,3 +37,8 @@ a flat summit: flag, two loot spots and a climb-only chest marker. Stepped block
 Exports: `crag_name`, `grade`, `height`, `pitch_plan`, `loot_tier`. Placed on flat valley ground (check
 with `tools/crag_probe.gd`), turned to face the mountain. Sites: Old Sentinel, Twin Fins, Weathered Tooth,
 Hawk Stack, Chalk Needle, Broken Anvil. Test: `tests/crag_test.gd` (route, loot, solid summit, rock on every side).
+
+## Mountain sites (CliffCave on the cliff bands)
+Ranger's Nook (Lower Shelf, perch), Terrace Hollow (Middle Terraces, cave), High Camp Cave and Skyline Perch
+(High Camp). `tools/cliff_probe.gd` finds the foot of a level's cliff at an angle and the shelf depth.
+If terrain pokes through the shelf (cliff_test "shelf is solid"), move the stage 1 to 2 m out from the cliff.
