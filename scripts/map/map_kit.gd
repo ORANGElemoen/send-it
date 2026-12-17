@@ -201,10 +201,26 @@ static func flag(parent: Node3D, pos: Vector3, col: Color, height: float = 3.0) 
 
 ## Loot by tier: [item id in ItemDB, how many].
 const LOOT := {
-	1: [[&"energy_bar", 2], [&"chalk", 2], [&"water", 1], [&"bandage", 2], [&"bolts", 40], [&"battery", 2]],
-	2: [[&"rope", 1], [&"first_aid", 1], [&"old_watch", 1], [&"bolts", 120]],
-	3: [[&"geode", 1], [&"bolts", 350]],
+	1: [[&"energy_bar", 2], [&"chalk", 2], [&"water", 1], [&"bandage", 2], [&"bolts", 40], [&"battery", 2], [&"pitons", 1]],
+	2: [[&"rope", 1], [&"first_aid", 1], [&"old_watch", 1], [&"bolts", 120], [&"trail_mix", 2], [&"lost_camera", 1]],
+	3: [[&"geode", 1], [&"bolts", 350], [&"ice_axe", 1], [&"old_watch", 2]],
 }
+
+## Draws what each loot spot holds. Every spot is always there, but what lies in
+## it is drawn fresh each time the world is built (every run), so finds differ.
+## Tests can call seed_loot(n) to get the same draw twice.
+static var _loot_rng := _make_rng()
+
+
+static func _make_rng() -> RandomNumberGenerator:
+	var r := RandomNumberGenerator.new()
+	r.randomize()
+	return r
+
+
+## Fixes the loot draw (tests). Without it every world is a new draw.
+static func seed_loot(value: int) -> void:
+	_loot_rng.seed = value
 
 
 ## Stops everything drawable under this node from drawing beyond a distance
@@ -275,7 +291,7 @@ static func crash_pad(parent: Node3D, pos: Vector3, rot_y: float, colour: int = 
 ## tier: 1 common, 2 good, 3 rare.
 static func loot_spot(parent: Node3D, pos: Vector3, tier: int) -> Marker3D:
 	var items: Array = LOOT[tier]
-	var item: Array = items[absi(hash(pos)) % items.size()]
+	var item: Array = items[_loot_rng.randi() % items.size()]
 	return _spot(parent, pos, tier, item[0], item[1])
 
 
