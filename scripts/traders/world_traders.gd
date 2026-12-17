@@ -44,7 +44,7 @@ const CAMPERS: Array[Dictionary] = [
 		"tips": ["The caves are pitch black. Bring a headlamp and spare batteries.",
 			"Rivals go for the loudest climber. Chalk up before you are pumped, not after."]},
 	{"id": "otto", "name": "Otto", "role": "Resting climber", "zone": 2, "tone": Color("a98bc9"), "hat": "brim",
-		"tips": ["The extraction is the tall tower. Nothing else tops out.",
+		"tips": ["Three towers stand on the summit but only one is the way out each run: the one with the orange smoke.",
 			"If you go down, your pack waits where you fell. Follow the light."]},
 ]
 

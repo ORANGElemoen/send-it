@@ -74,6 +74,11 @@ func _dress_ground() -> void:
 	MapKit.scatter(self, dress, ["Grass_Wispy_Short", "Grass_Wispy_Tall"], int(radius * 1.5), Vector3.ZERO, 3.0, radius, 0.6, 1.1)
 
 
+## Override: true for the one extraction tower that is the way out on this run.
+func is_open_exit() -> bool:
+	return false
+
+
 ## Override: add the stage's rocks and props as children.
 func _build_stage() -> void:
 	pass
