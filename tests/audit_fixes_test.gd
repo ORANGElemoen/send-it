@@ -61,6 +61,18 @@ func _run() -> void:
 	inv.stash_open = true
 	inv.reset_profile()
 
+	# Extracting keeps your pack, and a second trip only reports what that trip added.
+	inv.reset_profile()
+	inv.begin_expedition()
+	inv.add_loot("Lost camera", 4.0, 120)
+	var haul1: Dictionary = inv.end_expedition()
+	_check(inv.count_in(inv.PACK, &"lost_camera") == 1 and int(haul1.value) > 0, "extracting keeps the loot in your pack")
+	inv.begin_expedition()
+	inv.add_loot("Old watch", 0.3, 140)
+	var haul2: Dictionary = inv.end_expedition()
+	_check(int(haul2.value) == 140, "the second trip reports only its own loot (%d)" % int(haul2.value))
+	inv.reset_profile()
+
 	# InvIds mirrors Inventory's ids for scripts that can't name the autoload.
 	_check(InvIds.PACK == inv.PACK and InvIds.POUCH == inv.POUCH and InvIds.STASH == inv.STASH and InvIds.BELT == inv.BELT, "InvIds matches the container ids")
 	_check(InvIds.BELT_SLOTS == inv.BELT_SLOTS and InvIds.NAMES == inv.NAMES and InvIds.AXE == inv.AXE, "InvIds matches the other constants")

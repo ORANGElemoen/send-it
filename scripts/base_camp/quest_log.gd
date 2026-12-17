@@ -317,7 +317,11 @@ func report_send(route_name: String, area: String, difficulty: int) -> void:
 func report_event(event: StringName, amount := 1) -> void:
 	if amount > 0:
 		_seen[event] = int(_seen.get(event, 0)) + amount
-		save_progress()
+		# Only events a "retro" quest looks back on need saving here (others save on progress).
+		for qid: StringName in QUESTS:
+			if QUESTS[qid].get("retro", false) and QUESTS[qid].get("event", &"") == event:
+				save_progress()
+				break
 	for id: StringName in QUESTS:
 		var q: Dictionary = QUESTS[id]
 		if state(id) != State.ACTIVE or q["type"] != "event" or q["event"] != event:
