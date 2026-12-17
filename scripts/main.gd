@@ -10,6 +10,8 @@ const BASE_CAMP_SCENE := "res://scenes/base_camp.tscn"
 ## for Base Camp's quests.
 const START_WALL_DIFFICULTY := 3
 const FACE_DIFFICULTY := {1: 1, 2: 4, 3: 6}
+## The Extraction Tower is the hardest route in the canyon: a double black, V7.
+const EXTRACTION_DIFFICULTY := 7
 
 ## Height of the top of the start wall (metres).
 @export var summit_height := 14.0
@@ -49,6 +51,9 @@ func _ready() -> void:
 	hud.setup(climber, player)
 	debug_panel.setup(climber)
 	debug_panel.visibility_changed.connect(_on_debug_toggled)
+	player.flying_changed.connect(func(on: bool) -> void:
+		hud.flash("Flying: Space up, Ctrl down, Shift faster. Double-tap Space to land" if on else "Flying off",
+				Color("8ecae6")))
 	climber.started_climbing.connect(func() -> void: running = true)
 	climber.grabbed.connect(_on_grabbed)
 	climber.slipped.connect(_on_slipped)
@@ -223,7 +228,7 @@ func _check_top() -> void:
 			if face.is_extraction:
 				# Key 6 drops you up there to look around; that doesn't count.
 				if (get_node("MapStages") as MapStages).is_extraction_top(pos):
-					_on_sent(face.route_name, FACE_DIFFICULTY[face.grade])
+					_on_sent(face.route_name, EXTRACTION_DIFFICULTY)
 					_on_extracted()
 			else:
 				_on_sent(face.route_name, FACE_DIFFICULTY[face.grade])
@@ -243,9 +248,8 @@ func _on_extracted() -> void:
 		return
 	finished = true
 	running = false
-	var storm := get_tree().get_first_node_in_group(&"storm")
-	if storm != null:
-		storm.call(&"stop")
+	# The storm keeps going: the world stays open after you extract, and it runs on how long
+	# you have been out in it (Orange, 17 Dec), not on whether you topped out.
 	_settle_race()
 	# Pack to the stash, found Bolts to the wallet, then the quests.
 	var haul := Inventory.end_expedition()

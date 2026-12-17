@@ -83,6 +83,17 @@ func choose(index: int) -> void:
 		close()
 		travel_requested.emit()
 		return
+	if action == "shuttle_ride":
+		# A Canyon Shuttle driver takes the fare and drives you home; "" means it worked.
+		var driver := npc.get_parent() if npc != null else null
+		if driver != null and driver.has_method(&"ride_for_fare"):
+			var why: String = driver.call(&"ride_for_fare")
+			if why == "":
+				close()
+				return
+			_result.text = why
+			_show(c["next"])
+		return
 	if action == "shop":
 		var who: StringName = npc.npc_id
 		close()

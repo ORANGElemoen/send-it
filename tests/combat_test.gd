@@ -40,6 +40,8 @@ func _run() -> void:
 	_check(_combat.climbers().size() == faces + 2 + _world.roamers.size(), "you, the rivals at the walls and the roamers are registered")
 	_player.debug_move = Vector2.ZERO
 	_combat.tuning.rival_start_delay = 0.0
+	for b: RivalBot in _world.bots:
+		b.needs_challenge = false  # these tests want rivals that set off when you come near
 	# Roaming rivals have their own test (rivals_test.gd); here they would shoot the bot climber.
 	for r: RivalBot in _world.roamers:
 		r.set_physics_process(false)

@@ -400,7 +400,9 @@ func _catch_with_piton() -> bool:
 	for i in pitons.size():
 		var p: Vector3 = pitons[i].pos
 		var drop := chest.y - p.y
-		if drop < 0.2 or Vector2(p.x - chest.x, p.z - chest.z).length() > tuning.piton_max_side:
+		# Below you, or no higher than your reach: you slip off just under a piton you
+		# hammered in at your hands, and it still holds you.
+		if drop < -tuning.piton_reach or Vector2(p.x - chest.x, p.z - chest.z).length() > tuning.piton_max_side:
 			continue
 		if best < 0 or p.y > (pitons[best].pos as Vector3).y:
 			best = i

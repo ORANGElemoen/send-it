@@ -461,6 +461,17 @@ extends Resource
 @export var infinite_grip: bool = false
 ## Health never drops.
 @export var god_mode: bool = false
+## Double-tap Space to fly like creative mode in Minecraft: hold Space to rise,
+## Ctrl to sink, Shift to go faster. Double-tap Space again to land.
+@export var fly_enabled: bool = false
+## While flying, pass through rock, trees and walls. Off: you bump into things.
+@export var noclip: bool = false
+## Flying speed in m/s (before Shift).
+@export_range(2, 60, 0.5) var fly_speed: float = 12.0
+## How much faster Shift makes you fly.
+@export_range(1, 10, 0.1) var fly_fast_multiplier: float = 3.5
+## Seconds between two Space taps that count as a double-tap.
+@export_range(0.15, 0.6, 0.01) var fly_double_tap_sec: float = 0.3
 
 
 @export_group("Route pitches")

@@ -43,6 +43,21 @@ func _run() -> void:
 	_c = main.get_node("Climber")
 	_player.debug_move = Vector2.ZERO
 	var tuning: Tuning = _world.combat.tuning
+	# Orange's own tuning.tres (cheats, ranges) must not change what this test checks.
+	tuning.god_mode = false
+	tuning.infinite_grip = false
+	tuning.fly_enabled = false
+	tuning.noclip = false
+	tuning.max_health = 100.0
+	tuning.rifle_range = 80.0
+	tuning.pistol_range = 45.0
+	tuning.rifle_health_damage = 12.0
+	tuning.pistol_health_damage = 18.0
+	tuning.rival_fire_slowdown = 2.5
+	tuning.rifle_cooldown_sec = 0.13
+	tuning.rival_aggro_range = 28.0
+	tuning.rival_walk_scale = 0.85
+	tuning.rival_roamers = 6
 	for g: RivalBot in _world.bots:
 		g.set_physics_process(false)  # guards stay put until their test
 
@@ -142,6 +157,8 @@ func _run() -> void:
 	var shots: Array = []
 	bot.shot.connect(func(_f: Vector3, _t: Vector3, hit: bool, _g: StringName) -> void: shots.append(hit))
 	var vit: Node = root.get_node("Vitals")
+	vit.set("health", 100.0)
+	vit.set("is_downed", false)
 	var hp_before: float = vit.health
 	bot.brain._wander_wait = 0.0
 	bot.brain._has_goal = false
@@ -159,6 +176,20 @@ func _run() -> void:
 	unarmed.rounds = 0
 	_check(not unarmed.has_ammo(), "a rival with no gun has no ammo")
 
+	# A roamer that hops a step can be shot straight after (no landing grace for small hops).
+	var hopper: RivalBot = _world.roamers[2]
+	hopper.set_physics_process(false)
+	hopper.body.process_mode = Node.PROCESS_MODE_INHERIT  # it may have fallen asleep far away
+	var pad := Vector3(0, 0, 10)
+	_put(pad)
+	await _frames(30)
+	hopper.body.teleport(_ground(pad + Vector3(4, 0, 0)) + Vector3.UP * 1.6)  # a 1.6 m drop
+	await _frames(120)
+	_check(hopper.body.is_on_floor() and hopper.body.global_position.y < pad.y + 1.0 and not _world.combat.in_grace(hopper.climber), "a small drop gives a roamer no landing grace")
+	hopper.body.teleport(_ground(pad + Vector3(4, 0, 0)) + Vector3.UP * 5.0)
+	await _until(func() -> bool: return _world.combat.in_grace(hopper.climber), 120 * 4)
+	_check(_world.combat.in_grace(hopper.climber), "a real fall still gives grace")
+
 	# A dead rival drops what it looted: the rifle is yours to pick up.
 	var dropped: Array = []
 	bot.died.connect(func(_w: Vector3, items: Array) -> void: dropped.assign(items))
@@ -174,6 +205,9 @@ func _run() -> void:
 		g.set_physics_process(g == guard)
 	_put(guard.foot + guard.out * 5.0)
 	await _frames(20)
+	_check(guard.needs_challenge, "waiting rivals only set off when challenged")
+	await _frames(120 * 9)
+	_check(not guard.started and guard.body.global_position.y < guard.foot.y + 0.5, "standing next to a waiting rival (past its start delay) doesn't start it")
 	_check(_world.can_challenge(guard), "you can challenge the rival waiting at the start wall")
 	_check(not _world.can_challenge(_world.race_bot), "the tower's rival races you by itself, no challenge")
 	var posts := get_nodes_in_group(&"interactables").filter(func(n: Node) -> bool: return n.name.begins_with("Duel"))
