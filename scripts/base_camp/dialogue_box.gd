@@ -97,6 +97,7 @@ func open(who: CampNpc) -> void:
 	_result.text = ""
 	_portrait.show_npc(who)
 	_panel.offset_top = top_offset
+	_panel.offset_bottom = top_offset  # forget the last card's height
 	_panel.modulate.a = 0.0
 	visible = true
 	if _fade != null:
@@ -177,6 +178,7 @@ func _show(id: String) -> void:
 	if npc != null:
 		spoke.emit(npc.npc_id)
 	for child in _list.get_children():
+		_list.remove_child(child)  # out of the layout now, not at the end of the frame
 		child.queue_free()
 	for i in _choices.size():
 		var b := Button.new()
