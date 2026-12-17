@@ -1,6 +1,6 @@
 # VERTEX: development status
 
-Last verified: 16 Dec 2026, commit `310f364`, updated for merged PRs 25 and 26 (head `e4045ca`) on `claude/project-thread-h03dyl`. Details and evidence in `VERTEX_DEVELOPMENT_AUDIT.md`; bugs in `KNOWN_ISSUES.md`.
+Docs refreshed 17 Dec 2026 (see CHANGELOG for features added since; the table below was last verified 16 Dec 2026, commit `310f364`, updated for merged PRs 25 and 26 (head `e4045ca`) on `claude/project-thread-h03dyl`). Details and evidence in `VERTEX_DEVELOPMENT_AUDIT.md`; bugs in `KNOWN_ISSUES.md`.
 Tests: all 11 passed headless at the audit head except tutorial_test; after PRs 25 and 26, tutorial, audio and ui tests were re-run and pass (the rest were not re-run). Nothing here was human-played by this audit.
 
 | Area | Status | Notes |
