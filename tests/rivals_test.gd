@@ -43,6 +43,21 @@ func _run() -> void:
 	_c = main.get_node("Climber")
 	_player.debug_move = Vector2.ZERO
 	var tuning: Tuning = _world.combat.tuning
+	# Orange's own tuning.tres (cheats, ranges) must not change what this test checks.
+	tuning.god_mode = false
+	tuning.infinite_grip = false
+	tuning.fly_enabled = false
+	tuning.noclip = false
+	tuning.max_health = 100.0
+	tuning.rifle_range = 80.0
+	tuning.pistol_range = 45.0
+	tuning.rifle_health_damage = 12.0
+	tuning.pistol_health_damage = 18.0
+	tuning.rival_fire_slowdown = 2.5
+	tuning.rifle_cooldown_sec = 0.13
+	tuning.rival_aggro_range = 28.0
+	tuning.rival_walk_scale = 0.85
+	tuning.rival_roamers = 6
 	for g: RivalBot in _world.bots:
 		g.set_physics_process(false)  # guards stay put until their test
 
@@ -142,6 +157,8 @@ func _run() -> void:
 	var shots: Array = []
 	bot.shot.connect(func(_f: Vector3, _t: Vector3, hit: bool, _g: StringName) -> void: shots.append(hit))
 	var vit: Node = root.get_node("Vitals")
+	vit.set("health", 100.0)
+	vit.set("is_downed", false)
 	var hp_before: float = vit.health
 	bot.brain._wander_wait = 0.0
 	bot.brain._has_goal = false
