@@ -23,6 +23,8 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():
 		MapStages.force_open = int(args[0]) + 1
+	# Roaming rivals wander into caves and shoot the bot climber; they have their own test.
+	(load("res://tuning/tuning.tres") as Tuning).rival_roamers = 0
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await _frames(20)
