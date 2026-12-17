@@ -30,6 +30,8 @@ static func node(npc_id: StringName, id: String) -> Dictionary:
 			return _dusty(id)
 		&"marlo", &"juno", &"nia", &"dax":
 			return _driver(npc_id, id)
+	if WorldTalk.knows(npc_id):
+		return WorldTalk.node(npc_id, id)
 	return {"text": "...", "choices": [_bye()]}
 
 

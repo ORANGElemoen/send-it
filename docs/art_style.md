@@ -35,14 +35,14 @@ Rule of thumb: about 80% warm ramp, 15% neutral, 5% accent.
   (fog sun scatter + aerial perspective), so far mesas are lighter and hazier than near rock.
 
 ## Materials
-- **Rock**: clean planes, not noise. The rock texture is calmed toward its average colour,
+- **Rock**: clean planes, not noise, with dark desert-varnish streaks running down the wall and pale cross-bedding bands (see Orange's Red Rock reference photos). The rock texture is calmed toward its average colour,
   canyon strata (thin darker, redder horizontal bands) run through every cliff, edges catch
   rim light. One shader for all stone: `assets/terrain/vertex_rock.gdshader`.
   Always build stone with `MapKit.rock_material(tint)` or `MapKit.rock_shader(...)`.
 - **Ground**: the same family as rock, a touch lighter and dustier (`terrain.gdshader`).
 - **Wood**: warm mid-brown, visible planks, no gloss. Cloth and tents: flat saturated colours
   with one darker fold shade. Metal: dull, slightly cool grey, never chrome.
-- **Plants**: low-poly, saturated but warm-leaning greens, in clumps, never single lone props.
+- **Plants**: canyon desert plants in soft clumps: golden dry grass tufts, silvery sage bushes, dark junipers. `assets/nature/vertex_plant.gdshader` recolours the MegaKit grass and bushes (`MapKit.desert_up`). Never lone props.
 - Roughness stays high. Nothing is shiny except water and wet rock.
 
 ## Outlines and edges
