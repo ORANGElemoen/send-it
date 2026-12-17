@@ -8,12 +8,16 @@
 [ext_resource type="PackedScene" path="res://scenes/map/stage_lookout_hut.tscn" id="6_hut"]
 [ext_resource type="PackedScene" path="res://scenes/map/stage_extraction_tower.tscn" id="7_tower"]
 [ext_resource type="Script" path="res://scripts/map/route_wall.gd" id="8_route"]
+[ext_resource type="PackedScene" path="res://scenes/map/stage_proving_wall.tscn" id="9_proving"]
 
 [node name="MapStages" type="Node3D"]
 script = ExtResource("1_stages")
 
 [node name="PracticeSlab" parent="." instance=ExtResource("2_slab")]
 transform = Transform3D(0.5547, 0, -0.8321, 0, 1, 0, 0.8321, 0, 0.5547, -90.00, 2.35, -60.00)
+
+[node name="ProvingWall" parent="." instance=ExtResource("9_proving")]
+transform = Transform3D(0.5547, 0, -0.8321, 0, 1, 0, 0.8321, 0, 0.5547, -135.00, 2.35, -35.00)
 
 [node name="AbandonedCamp" parent="." instance=ExtResource("3_camp")]
 transform = Transform3D(0.2843, 0, 0.9587, 0, 1, 0, -0.9587, 0, 0.2843, -225.46, 30.00, -353.14)

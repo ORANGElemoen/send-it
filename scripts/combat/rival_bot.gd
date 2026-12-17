@@ -161,11 +161,16 @@ func _set_asleep(asleep: bool) -> void:
 	body.process_mode = Node.PROCESS_MODE_DISABLED if asleep else Node.PROCESS_MODE_INHERIT
 
 
+var _last_y := 0.0
+var _stalled := 0.0
+
+
 func _steer() -> Vector2:
 	var side := Vector3.UP.cross(out)
 	var pos := body.global_position
 	var across := clampf((_route_x() - (pos - foot).dot(side)) * 3.0, -1.0, 1.0)
 	if body.climbing:
+		_leap_if_stalled()
 		return Vector2(across, -1.0)
 	var move: Vector3
 	if pos.y > foot.y + 0.5:
@@ -184,6 +189,19 @@ func _steer() -> Vector2:
 	move.y = 0.0
 	move = move.normalized()
 	return Vector2(move.x, move.z)  # without a camera, this is in world space
+
+
+## Stuck under a gap that only a leap crosses (a dyno's smooth band): leap to the hold above.
+func _leap_if_stalled() -> void:
+	var y := body.global_position.y
+	if absf(y - _last_y) < 0.004 and not climber.is_leaping() and not climber.mantling:
+		_stalled += 1.0 / float(Engine.physics_ticks_per_second)
+	else:
+		_stalled = 0.0
+	_last_y = y
+	if _stalled > 0.5 and climber.grip_ratio() > 0.15 and climber._leap_target(Vector2(0, 1)) != null:
+		climber.leap(Vector2(0, 1))
+		_stalled = 0.0
 
 
 ## Where the hand holds just above are, along the wall from the foot.

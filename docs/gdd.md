@@ -331,3 +331,8 @@ Orange (17 Dec): rotating exits are fine as long as all of them are equally diff
 - You always have to climb the mountain to reach the summit first, so the approach is the same too. A message at deploy tells you which of the three (west, middle, east) is open; look for the orange smoke.
 - Force one for testing: `MapStages.force_open = 1..3` (the exits test and screenshot tool take an index 0 to 2).
 
+
+## Route pitches: dyno, roof, slab [Prototype 17 Dec, see `docs/route_pitches.md`]
+- A `ClimbFace` can be cut into pitches with `pitch_plan` (e.g. `["plain:4", "dyno:6", "roof:5", "slab:6"]`). The rock and holds follow the face as it leans out or back.
+- Dyno: rest ledge, jugs to hang on, then a pale polished band you cannot climb, only leap across (Space) to the catch hold. Roof: a 25 degree overhang, full grip drain, over the lip onto a deep ledge. Slab: leans back 24 degrees, cheap on grip but sparse, crumbly chips and no rest jugs.
+- Test wall: Proving Wall, about 50 m from the Practice Slab (Ctrl+teleports: walk there from the start). Numbers are in the tuning group "Route pitches".
