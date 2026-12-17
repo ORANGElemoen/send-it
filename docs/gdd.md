@@ -344,3 +344,8 @@ Orange (17 Dec): rotating exits are fine as long as all of them are equally diff
 
 - [Built] **Fly, noclip and the tuning panel (17 Dec):** debug tools for exploring fast. Double-tap Space to fly (Space up, Ctrl down, Shift faster, double-tap to land), `noclip` in tuning group "Debug" lets you fly through the world. The F1 panel has fold-away sections, search, and pinned cheats; the mouse wheel never edits a slider. Test: `tests/fly_panel_test.gd`.
 - [Built] **Cheats everywhere (17 Dec):** the F1 panel, God mode, Fly and Noclip work in every scene with a player (Base Camp, tent, tutorial, open world) in debug builds or exports with the `cheats` feature; a release build without it has none.
+
+## Shader looks (Look autoload)
+`scripts/look/` holds a full-screen grade pass (`look_post.gdshader`) drawn behind the HUD plus glow on every
+WorldEnvironment. Presets: Off, Golden Hour (default), Storybook (colour bands + ink edges), Logo Glow.
+F4 cycles them in game; the choice saves to `user://look.cfg`. `tools/look_shots.gd` renders a scene under every preset.

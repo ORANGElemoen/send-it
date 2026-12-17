@@ -51,6 +51,7 @@ const ACTION_NAMES := {
 	&"free_mouse": "Pause menu",
 	&"debug_panel": "Tuning panel",
 	&"cycle_look": "Change outfit",
+	&"cycle_shader_look": "Change graphics look",
 	&"hotbar_1": "Hotbar slot 1",
 	&"hotbar_2": "Hotbar slot 2",
 	&"hotbar_3": "Hotbar slot 3",
