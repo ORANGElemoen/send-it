@@ -1,245 +1,429 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
-[ext_resource type="Script" path="res://scripts/background.gd" id="2_bg"]
-[ext_resource type="Script" path="res://scripts/rock_wall.gd" id="3_wall"]
-[ext_resource type="PackedScene" path="res://scenes/hold.tscn" id="4_hold"]
-[ext_resource type="PackedScene" path="res://scenes/ledge.tscn" id="5_ledge"]
-[ext_resource type="PackedScene" path="res://scenes/loot_cache.tscn" id="6_loot"]
-[ext_resource type="PackedScene" path="res://scenes/climber.tscn" id="7_climber"]
-[ext_resource type="Script" path="res://scripts/summit.gd" id="8_summit"]
-[ext_resource type="Script" path="res://scripts/hud.gd" id="9_hud"]
-[ext_resource type="Script" path="res://scripts/debug_panel.gd" id="10_debug"]
+[ext_resource type="Script" path="res://scripts/canyon.gd" id="2_canyon"]
+[ext_resource type="PackedScene" path="res://scenes/hold.tscn" id="3_hold"]
+[ext_resource type="PackedScene" path="res://scenes/ledge.tscn" id="4_ledge"]
+[ext_resource type="PackedScene" path="res://scenes/loot_cache.tscn" id="5_loot"]
+[ext_resource type="PackedScene" path="res://scenes/climber.tscn" id="6_climber"]
+[ext_resource type="Script" path="res://scripts/camera_rig.gd" id="7_cam"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="8_hud"]
+[ext_resource type="Script" path="res://scripts/debug_panel.gd" id="9_debug"]
+[ext_resource type="Script" path="res://scripts/player.gd" id="10_player"]
+[ext_resource type="Resource" path="res://tuning/tuning.tres" id="11_tuning"]
+[ext_resource type="PackedScene" path="res://scenes/map/map_stages.tscn" id="12_map"]
+[ext_resource type="Script" path="res://scripts/map/world_terrain.gd" id="14_terrain"]
+[ext_resource type="Script" path="res://scripts/combat/combat_world.gd" id="13_combat"]
 
-[sub_resource type="WorldBoundaryShape2D" id="WorldBoundaryShape2D_ground"]
-
-[node name="TestWall" type="Node2D"]
+[node name="TestWall" type="Node3D"]
 script = ExtResource("1_main")
 
-[node name="Background" type="Node2D" parent="."]
-script = ExtResource("2_bg")
+[node name="Canyon" type="Node3D" parent="."]
+script = ExtResource("2_canyon")
+open_world = true
 
-[node name="RockWall" type="Node2D" parent="."]
-script = ExtResource("3_wall")
+[node name="Ground" parent="." instance=ExtResource("4_ledge")]
+width = 60.0
+is_ground = true
 
-[node name="Ground" type="StaticBody2D" parent="."]
+[node name="MapStages" parent="." instance=ExtResource("12_map")]
+player_path = NodePath("../Player")
+camera_rig_path = NodePath("../CameraRig")
 
-[node name="Collision" type="CollisionShape2D" parent="Ground"]
-shape = SubResource("WorldBoundaryShape2D_ground")
+[node name="Terrain" type="Node3D" parent="."]
+script = ExtResource("14_terrain")
 
-[node name="Ledges" type="Node2D" parent="."]
+[node name="Ledges" type="Node3D" parent="."]
 
-[node name="Ledge1" parent="Ledges" instance=ExtResource("5_ledge")]
-position = Vector2(-220, -820)
-width = 220.0
+[node name="Ledge1" parent="Ledges" instance=ExtResource("4_ledge")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 6.6, 0)
+width = 1.3
 
-[node name="Ledge2" parent="Ledges" instance=ExtResource("5_ledge")]
-position = Vector2(200, -1650)
-width = 220.0
+[node name="Holds" type="Node3D" parent="."]
 
-[node name="Holds" type="Node2D" parent="."]
-
-[node name="Hold1" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(-210, -150)
+[node name="Hold1" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.02, 1.55, 0)
 type = 0
 
-[node name="Hold2" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(-170, -250)
+[node name="Hold2" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.67, 1.94, 0)
 type = 1
 
-[node name="Hold3" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(-230, -350)
+[node name="Hold3" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, 2.27, 0)
 type = 1
 
-[node name="Hold4" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(-180, -450)
+[node name="Hold4" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.76, 2.62, 0)
 type = 0
 
-[node name="Hold5" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(-240, -550)
+[node name="Hold5" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.28, 2.99, 0)
 type = 1
 
-[node name="Hold6" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(-190, -650)
+[node name="Hold6" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 3.39, 0)
 type = 1
 
-[node name="Hold7" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(-200, -745)
+[node name="Hold7" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.29, 3.81, 0)
 type = 1
 
-[node name="Hold8" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(-90, -815)
-type = 0
-
-[node name="Hold9" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(-150, -900)
+[node name="Hold8" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.77, 4.21, 0)
 type = 1
 
-[node name="Hold10" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(150, -170)
-type = 2
-
-[node name="Hold11" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(190, -300)
-type = 2
-
-[node name="Hold12" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(140, -430)
+[node name="Hold9" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 4.56, 0)
 type = 3
 
-[node name="Hold13" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(200, -560)
-type = 2
+[node name="Hold10" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.74, 4.94, 0)
+type = 0
 
-[node name="Hold14" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(150, -690)
-type = 1
+[node name="Hold11" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, 5.27, 0)
+type = 0
 
-[node name="Hold15" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(170, -820)
-type = 2
-
-[node name="Hold16" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(120, -950)
+[node name="Hold12" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 5.69, 0)
 type = 3
 
-[node name="Hold17" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(40, -1060)
+[node name="Hold13" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.02, 6.04, 0)
 type = 1
 
-[node name="Hold18" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(280, -320)
-type = 2
-
-[node name="Hold19" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(-100, -1010)
+[node name="Hold14" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.07, 6.41, 0)
 type = 1
 
-[node name="Hold20" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(-30, -1110)
+[node name="Hold15" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 6.76, 0)
+type = 1
+
+[node name="Hold16" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 7.11, 0)
 type = 0
 
-[node name="Hold21" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(20, -1220)
+[node name="Hold17" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.42, 7.47, 0)
+type = 1
+
+[node name="Hold18" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.03, 7.86, 0)
+type = 1
+
+[node name="Hold19" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.61, 8.25, 0)
+type = 2
+
+[node name="Hold20" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 8.59, 0)
 type = 3
 
-[node name="Hold22" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(-40, -1330)
+[node name="Hold21" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, 8.94, 0)
 type = 1
 
-[node name="Hold23" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(30, -1440)
-type = 2
-
-[node name="Hold24" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(110, -1530)
+[node name="Hold22" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.24, 9.28, 0)
 type = 1
 
-[node name="Hold25" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(75, -1645)
-type = 0
+[node name="Hold23" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.84, 9.61, 0)
+type = 2
 
-[node name="Hold26" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(140, -1720)
+[node name="Hold24" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 9.99, 0)
+type = 2
+
+[node name="Hold25" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.86, 10.4, 0)
+type = 2
+
+[node name="Hold26" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.18, 10.72, 0)
 type = 1
 
-[node name="Hold27" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(-120, -1230)
-type = 0
-
-[node name="Hold28" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(130, -1200)
+[node name="Hold27" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 11.14, 0)
 type = 2
 
-[node name="Hold29" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(240, -1185)
-type = 2
-
-[node name="Hold30" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(335, -1195)
+[node name="Hold28" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, 11.49, 0)
 type = 3
 
-[node name="Hold31" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(220, -1800)
+[node name="Hold29" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.78, 11.85, 0)
 type = 1
 
-[node name="Hold32" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(150, -1900)
+[node name="Hold30" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.13, 12.19, 0)
+type = 0
+
+[node name="Hold31" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.66, 12.53, 0)
+type = 0
+
+[node name="Hold32" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.03, 12.85, 0)
+type = 0
+
+[node name="Hold33" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 0.35, 0)
+type = 4
+
+[node name="Hold34" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 0.71, 0)
+type = 4
+
+[node name="Hold35" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.01, 1.02, 0)
+type = 4
+
+[node name="Hold36" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.49, 1.38, 0)
+type = 4
+
+[node name="Hold37" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, 1.66, 0)
+type = 4
+
+[node name="Hold38" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.71, 1.99, 0)
+type = 4
+
+[node name="Hold39" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, 2.32, 0)
+type = 4
+
+[node name="Hold40" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.71, 2.65, 0)
+type = 4
+
+[node name="Hold41" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35, 2.93, 0)
+type = 4
+
+[node name="Hold42" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.83, 3.23, 0)
+type = 4
+
+[node name="Hold43" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.29, 3.56, 0)
+type = 4
+
+[node name="Hold44" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.76, 3.86, 0)
+type = 4
+
+[node name="Hold45" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.27, 4.18, 0)
+type = 4
+
+[node name="Hold46" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.73, 4.5, 0)
+type = 4
+
+[node name="Hold47" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 4.81, 0)
+type = 4
+
+[node name="Hold48" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.58, 5.1, 0)
+type = 4
+
+[node name="Hold49" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.14, 5.4, 0)
+type = 4
+
+[node name="Hold50" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 5.75, 0)
+type = 4
+
+[node name="Hold51" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.02, 6.05, 0)
+type = 4
+
+[node name="Hold52" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.16, 6.4, 0)
+type = 4
+
+[node name="Hold53" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.64, 6.69, 0)
+type = 4
+
+[node name="Hold54" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.28, 7.05, 0)
+type = 4
+
+[node name="Hold55" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 7.39, 0)
+type = 4
+
+[node name="Hold56" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.04, 7.68, 0)
+type = 4
+
+[node name="Hold57" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.41, 7.99, 0)
+type = 4
+
+[node name="Hold58" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.04, 8.32, 0)
+type = 4
+
+[node name="Hold59" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.61, 8.61, 0)
+type = 4
+
+[node name="Hold60" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, 8.93, 0)
+type = 4
+
+[node name="Hold61" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, 9.23, 0)
+type = 4
+
+[node name="Hold62" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 9.53, 0)
+type = 4
+
+[node name="Hold63" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.77, 9.88, 0)
+type = 4
+
+[node name="Hold64" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.33, 10.19, 0)
+type = 4
+
+[node name="Hold65" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 10.54, 0)
+type = 4
+
+[node name="Hold66" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.36, 10.87, 0)
+type = 4
+
+[node name="Hold67" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.73, 11.18, 0)
+type = 4
+
+[node name="Hold68" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 11.52, 0)
+type = 4
+
+[node name="Hold69" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 11.87, 0)
+type = 4
+
+[node name="Hold70" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 3.2, 0)
+type = 0
+
+[node name="Hold71" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.25, 9.0, 0)
+type = 0
+
+[node name="Hold72" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 4.2, 0)
+type = 1
+
+[node name="Hold73" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.25, 4.05, 0)
+type = 2
+
+[node name="Hold74" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 3.6, 0)
+type = 4
+
+[node name="Hold75" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 3.75, 0)
+type = 4
+
+[node name="Hold76" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.95, 10.4, 0)
+type = 2
+
+[node name="Hold77" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.35, 10.3, 0)
 type = 3
 
-[node name="Hold33" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(200, -2010)
-type = 2
+[node name="Hold78" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.0, 9.8, 0)
+type = 4
 
-[node name="Hold34" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(110, -2110)
-type = 1
+[node name="Hold79" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.3, 9.95, 0)
+type = 4
 
-[node name="Hold35" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(40, -2200)
-type = 0
-
-[node name="Hold36" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(90, -2310)
-type = 2
-
-[node name="Hold37" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(20, -2400)
-type = 1
-
-[node name="Hold38" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(-40, -2490)
-type = 0
-
-[node name="Hold39" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(50, -2505)
-type = 0
-
-[node name="Hold40" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(0, -2080)
-type = 1
-
-[node name="Hold41" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(-110, -2050)
+[node name="Hold80" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 7.85, 0)
 type = 3
 
-[node name="Hold42" parent="Holds" instance=ExtResource("4_hold")]
-position = Vector2(-220, -2030)
+[node name="Hold81" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.3, 7.7, 0)
 type = 2
 
-[node name="Loot" type="Node2D" parent="."]
+[node name="Hold82" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 7.25, 0)
+type = 4
 
-[node name="Energybars" parent="Loot" instance=ExtResource("6_loot")]
-position = Vector2(285, -288)
+[node name="Hold83" parent="Holds" instance=ExtResource("3_hold")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.25, 7.35, 0)
+type = 4
+
+[node name="Loot" type="Node3D" parent="."]
+
+[node name="Energybars" parent="Loot" instance=ExtResource("5_loot")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.35, 4.4, 0)
 item_name = "Energy bars"
 weight_kg = 2.0
 value = 30
 
-[node name="Lostcamera" parent="Loot" instance=ExtResource("6_loot")]
-position = Vector2(338, -1160)
-item_name = "Lost camera"
-weight_kg = 4.0
-value = 120
-
-[node name="Oldiceaxe" parent="Loot" instance=ExtResource("6_loot")]
-position = Vector2(-222, -1996)
+[node name="Oldiceaxe" parent="Loot" instance=ExtResource("5_loot")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 10.6, 0)
 item_name = "Old ice axe"
 weight_kg = 6.0
 value = 200
 
-[node name="Summit" type="Area2D" parent="."]
-position = Vector2(0, -2470)
-script = ExtResource("8_summit")
-size = Vector2(900, 400)
+[node name="Lostcamera" parent="Loot" instance=ExtResource("5_loot")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 8.0, 0)
+item_name = "Lost camera"
+weight_kg = 4.0
+value = 120
 
-[node name="Climber" parent="." instance=ExtResource("7_climber")]
-position = Vector2(-120, -24)
+[node name="Cashtin" parent="Loot" instance=ExtResource("5_loot")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 2.9, 0)
+item_name = "Cash tin"
+weight_kg = 0.5
+value = 150
 
-[node name="Effects" type="Node2D" parent="."]
-z_index = 6
+[node name="Climber" parent="." instance=ExtResource("6_climber")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+
+[node name="Player" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0.05, 5)
+script = ExtResource("10_player")
+tuning = ExtResource("11_tuning")
+climber_path = NodePath("../Climber")
+camera_rig_path = NodePath("../CameraRig")
+
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("7_cam")
+climber_path = NodePath("../Climber")
+player_path = NodePath("../Player")
+
+[node name="Effects" type="Node3D" parent="."]
 
 [node name="HUD" type="CanvasLayer" parent="."]
-script = ExtResource("9_hud")
+script = ExtResource("8_hud")
 
 [node name="DebugPanel" type="CanvasLayer" parent="."]
-script = ExtResource("10_debug")
+script = ExtResource("9_debug")
+
+[node name="CombatWorld" type="Node3D" parent="."]
+script = ExtResource("13_combat")
+climber_path = NodePath("../Climber")
+player_path = NodePath("../Player")
+hud_path = NodePath("../HUD")

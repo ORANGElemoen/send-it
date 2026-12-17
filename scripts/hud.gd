@@ -4,62 +4,97 @@ extends CanvasLayer
 ## Built in code so it is easy to read and change.
 
 var climber: Climber
+var player: Player
 
 var _grip_meter: GripMeter
 var _stats: Label
 var _message: Label
-var _hint: Label
 var _win_panel: PanelContainer
 var _win_label: Label
+var _prompt: Label
+## A hint from the world ("E  Trade with ..."), shown when there is no grip warning.
+var world_prompt := ""
 var _msg_tween: Tween
+var _crosshair: Label
+var _route: ClimbWatch
+var _msg_box: PanelContainer
+var _dot: Dot
+var _win_title: Label
 
 
-func setup(c: Climber) -> void:
+func setup(c: Climber, p: Player = null) -> void:
 	climber = c
+	player = p
 	_grip_meter.climber = c
 
 
 func _ready() -> void:
 	layer = 5
 	_grip_meter = GripMeter.new()
-	_grip_meter.position = Vector2(24, 24)
-	_grip_meter.size = Vector2(300, 64)
+	_grip_meter.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_grip_meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_grip_meter)
 
-	_stats = _label(20, HORIZONTAL_ALIGNMENT_RIGHT)
-	_stats.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_stats.position = Vector2(-344, 20)
-	_stats.size = Vector2(320, 120)
+	# Top-right climbing watch: height, time, best, GPS, lamp, counters (ClimbWatch).
+	_route = ClimbWatch.new()
+	_route.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_route.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_route)
+	_stats = _label(1, HORIZONTAL_ALIGNMENT_RIGHT)  # kept for old callers; not shown
+	_stats.visible = false
 	add_child(_stats)
 
-	_message = _label(34, HORIZONTAL_ALIGNMENT_CENTER)
-	_message.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_message.position = Vector2(-300, 110)
-	_message.size = Vector2(600, 50)
-	_message.modulate.a = 0.0
-	add_child(_message)
+	# Messages: a pill under the top edge.
+	_msg_box = PanelContainer.new()
+	var pill := UiStyle.panel(Color(0.1, 0.085, 0.15, 0.78), 22)
+	pill.content_margin_left = 22
+	pill.content_margin_right = 22
+	pill.content_margin_top = 6
+	pill.content_margin_bottom = 8
+	_msg_box.add_theme_stylebox_override("panel", pill)
+	_msg_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_msg_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_msg_box.position.y = 116  # below the compass and its faced-marker label
+	_msg_box.modulate.a = 0.0
+	_msg_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_msg_box)
+	_message = _label(24, HORIZONTAL_ALIGNMENT_CENTER)
+	_msg_box.add_child(_message)
 
-	_hint = _label(15, HORIZONTAL_ALIGNMENT_LEFT)
-	_hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_hint.position = Vector2(24, -96)
-	_hint.size = Vector2(900, 80)
-	_hint.text = "Arrows / WASD / stick: reach for the next hold (hold to keep climbing)\n" \
-		+ "Space: dyno from a hold, jump from a ledge. Hold Space in the air to catch a hold\n" \
-		+ "X: let go     R: restart     F1: tuning panel"
-	_hint.modulate.a = 0.75
-	add_child(_hint)
+	# Short fading tips, bottom-left (the full controls list lives in the tutorial).
+	add_child(TipToast.new())
+
+	_prompt = _label(18, HORIZONTAL_ALIGNMENT_CENTER)
+	_prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_prompt.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_prompt.offset_bottom = -150
+	_prompt.add_theme_color_override("font_color", UiStyle.ORANGE)
+	add_child(_prompt)
+
+	# A small dot instead of a "+".
+	_crosshair = _label(1, HORIZONTAL_ALIGNMENT_CENTER)
+	_crosshair.visible = false
+	add_child(_crosshair)
+	_dot = Dot.new()
+	_dot.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_dot)
 
 	_win_panel = PanelContainer.new()
-	_win_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_win_panel.position = Vector2(-230, -120)
-	_win_panel.size = Vector2(460, 240)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.11, 0.12, 0.22, 0.92)
-	style.set_corner_radius_all(14)
-	style.set_content_margin_all(24)
-	_win_panel.add_theme_stylebox_override("panel", style)
-	_win_label = _label(24, HORIZONTAL_ALIGNMENT_CENTER)
-	_win_panel.add_child(_win_label)
+	_win_panel.add_theme_stylebox_override("panel", UiStyle.panel(Color(0.08, 0.07, 0.13, 0.94), 18, Color(UiStyle.STAMINA, 0.6)))
+	_win_panel.custom_minimum_size = Vector2(440, 0)
+	_win_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+	_win_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_win_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	_win_panel.add_child(box)
+	_win_title = _label(30, HORIZONTAL_ALIGNMENT_CENTER)
+	_win_title.add_theme_color_override("font_color", UiStyle.STAMINA)
+	box.add_child(_win_title)
+	_win_label = _label(18, HORIZONTAL_ALIGNMENT_CENTER)
+	box.add_child(_win_label)
 	_win_panel.visible = false
 	add_child(_win_panel)
 
@@ -67,9 +102,14 @@ func _ready() -> void:
 func update_stats(height_m: float, time_s: float, best_s: float) -> void:
 	if climber == null:
 		return
-	var best := "--" if best_s <= 0.0 else _fmt_time(best_s)
-	_stats.text = "Height  %.1f m\nTime  %s   Best  %s\nPack  %.1f kg   Loot  $%d" % [
-		height_m, _fmt_time(time_s), best, climber.carried_weight, climber.carried_value]
+	var climbing := player == null or player.climbing
+	_grip_meter.visible = climbing or climber.grip_ratio() < 1.0
+	_dot.visible = not climbing
+	_prompt.text = "Low grip! Find a ledge or a big teal hold" if climbing and climber.is_pumped() else (world_prompt if not climbing else "")
+	_route.height_m = height_m
+	_route.time_s = time_s
+	_route.best_s = best_s
+	_route.queue_redraw()
 
 
 func flash(text: String, color: Color = Color.WHITE) -> void:
@@ -77,17 +117,20 @@ func flash(text: String, color: Color = Color.WHITE) -> void:
 	_message.add_theme_color_override("font_color", color)
 	if _msg_tween:
 		_msg_tween.kill()
-	_message.modulate.a = 1.0
+	_msg_box.modulate.a = 1.0
+	_msg_box.reset_size()
 	_msg_tween = create_tween()
-	_msg_tween.tween_interval(1.0)
-	_msg_tween.tween_property(_message, "modulate:a", 0.0, 0.6)
+	_msg_tween.tween_interval(1.2)
+	_msg_tween.tween_property(_msg_box, "modulate:a", 0.0, 0.6)
 
 
 func show_win(time_s: float, best_s: float, new_best: bool, weight: float, value: int) -> void:
-	var lines := "SENT IT!\n\nTime  %s%s\nBest  %s\nLoot extracted  $%d  (%.1f kg)\n\nPress R to climb again" % [
-		_fmt_time(time_s), "   NEW BEST" if new_best else "", _fmt_time(best_s), value, weight]
-	_win_label.text = lines
+	_win_title.text = "EXTRACTED!"
+	_win_label.text = "Time  %s%s\nBest  %s\nLoot  %s   %.1f kg\n\nB  back to Base Camp\n/  new run, or just keep exploring" % [
+		_fmt_time(time_s), "   NEW BEST" if new_best else "", "--" if best_s <= 0.0 else _fmt_time(best_s),
+		get_node(^"/root/Wallet").call(&"format", value), weight]
 	_win_panel.visible = true
+	get_tree().create_timer(10.0).timeout.connect(_win_panel.hide)
 
 
 static func _fmt_time(t: float) -> String:
@@ -98,13 +141,16 @@ func _label(font_size: int, align: HorizontalAlignment) -> Label:
 	var l := Label.new()
 	l.horizontal_alignment = align
 	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
+	l.add_theme_color_override("font_color", UiStyle.CREAM)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.5))
 	l.add_theme_constant_override("shadow_offset_x", 2)
 	l.add_theme_constant_override("shadow_offset_y", 2)
 	return l
 
 
 class GripMeter extends Control:
+	## A ring beside the character: how much grip is left. The faint tick is the
+	## most grip you can get back right now (stamina and injuries lower it).
 	var climber: Climber
 	var _t := 0.0
 
@@ -115,32 +161,42 @@ class GripMeter extends Control:
 	func _draw() -> void:
 		if climber == null:
 			return
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		var ratio := climber.grip_ratio()
-		var pumped := climber.is_pumped()
-		var shake := Vector2.ZERO
-		if pumped:
-			shake = Vector2(sin(_t * 60.0), cos(_t * 47.0)) * 3.0
-		# Hand icon
-		var hc := Vector2(22, 24) + shake
-		var hand_col := Color("e4572e") if pumped else Color("f3e9dc")
-		draw_circle(hc + Vector2(0, 6), 12.0, hand_col)
-		for i in 4:
-			draw_rect(Rect2(hc.x - 11 + i * 6, hc.y - 14, 5, 14), hand_col)
-		draw_rect(Rect2(hc.x + 9, hc.y - 2, 6, 10), hand_col)
-		# Bar
-		var bar := Rect2(50, 12, 240, 22)
-		draw_rect(bar.grow(3), Color(0, 0, 0, 0.5))
-		var fill_col := Color("4fb286").lerp(Color("f2c14e"), 1.0 - ratio)
-		if pumped:
-			fill_col = Color("e4572e")
-		draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), fill_col)
-		var warn_x := bar.position.x + bar.size.x * climber.tuning.pump_warning
-		draw_line(Vector2(warn_x, bar.position.y), Vector2(warn_x, bar.end.y), Color(1, 1, 1, 0.5), 1.0)
-		var font := ThemeDB.fallback_font
-		var drain := climber.current_drain_per_sec()
-		var sub := "GRIP %d" % int(climber.grip)
-		if drain > 0.0:
-			sub += "   -%.1f/s" % drain
-		elif climber.state == Climber.State.STANDING:
-			sub += "   resting"
-		draw_string(font, Vector2(52, 54), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.85))
+		# Firmly on the right side, at mid height.
+		var centre := Vector2(size.x - 70.0, size.y * 0.5)
+		var col := UiStyle.GRIP.lerp(UiStyle.STAMINA, clampf((1.0 - ratio) * 1.4, 0.0, 1.0))
+		if climber.is_pumped():
+			col = UiStyle.ORANGE
+			if climber.active:
+				centre += Vector2(sin(_t * 60.0), cos(_t * 47.0)) * 2.0
+		var rad := 24.0
+		# Spare grip from liquid chalk / buckets: one extra ring outside per bar.
+		var spare := climber.reserve_bars()
+		var rings := ceili(spare - 0.001)
+		var pad := 7.0 + rings * 6.0
+		draw_circle(centre, rad + pad, Color(0.1, 0.085, 0.15, 0.55))
+		draw_arc(centre, rad, 0, TAU, 64, Color(1, 1, 1, 0.12), 5.0, true)
+		if ratio > 0.0:
+			draw_arc(centre, rad, -PI * 0.5, -PI * 0.5 + TAU * ratio, 64, col, 5.0, true)
+		for i in rings:
+			var fill := clampf(spare - i, 0.0, 1.0)
+			var rr := rad + 6.0 * (i + 1)
+			draw_arc(centre, rr, 0, TAU, 64, Color(1, 1, 1, 0.1), 4.0, true)
+			var shade := UiStyle.CREAM.lerp(UiStyle.GRIP, 0.25 * i)
+			draw_arc(centre, rr, -PI * 0.5, -PI * 0.5 + TAU * fill, 64, shade, 4.0, true)
+		if rings > 0:
+			UiStyle.text(self, centre + Vector2(-(rad + pad) - 32.0, 5), "x%d" % (rings + 1), 14, UiStyle.CREAM, HORIZONTAL_ALIGNMENT_RIGHT, 28)
+		var cap := float(get_node(^"/root/Vitals").call(&"grip_cap"))
+		if cap < 0.99:
+			var a := -PI * 0.5 + TAU * cap
+			draw_arc(centre, rad, a, -PI * 0.5 + TAU, 32, Color(0.05, 0.04, 0.08, 0.7), 5.0, true)
+			draw_line(centre + Vector2.from_angle(a) * (rad - 6), centre + Vector2.from_angle(a) * (rad + 6), UiStyle.CREAM, 2.0, true)
+		draw_texture_rect(UiStyle.icon("ui_grip"), Rect2(centre - Vector2(13, 13), Vector2(26, 26)), false)
+
+
+class Dot extends Control:
+	func _draw() -> void:
+		var c := size * 0.5
+		draw_circle(c, 3.5, Color(0, 0, 0, 0.45), true, -1.0, true)
+		draw_circle(c, 2.2, UiStyle.CREAM, true, -1.0, true)

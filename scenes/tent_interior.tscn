@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/tent/tent_interior.gd" id="1_tent"]
+[ext_resource type="PackedScene" path="res://scenes/climber.tscn" id="2_climber"]
+[ext_resource type="Script" path="res://scripts/player.gd" id="3_player"]
+[ext_resource type="Resource" path="res://tuning/tuning.tres" id="4_tuning"]
+[ext_resource type="Script" path="res://scripts/camera_rig.gd" id="5_cam"]
+[ext_resource type="Script" path="res://scripts/base_camp/camp_hud.gd" id="6_hud"]
+
+[node name="TentInterior" type="Node3D"]
+script = ExtResource("1_tent")
+
+[node name="Climber" parent="." instance=ExtResource("2_climber")]
+
+[node name="Player" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 3.4)
+script = ExtResource("3_player")
+tuning = ExtResource("4_tuning")
+climber_path = NodePath("../Climber")
+camera_rig_path = NodePath("../CameraRig")
+
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("5_cam")
+climber_path = NodePath("../Climber")
+player_path = NodePath("../Player")
+
+[node name="CampHud" type="CanvasLayer" parent="."]
+script = ExtResource("6_hud")

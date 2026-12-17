@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ClimberLook" format=3]
+
+[ext_resource type="Script" path="res://characters/climber_look/climber_look.gd" id="1_look"]
+
+[resource]
+script = ExtResource("1_look")
+display_name = "Juniper"
+skin = Color(0.8784, 0.6627, 0.5098, 1)
+top = Color(0.9412, 0.5412, 0.2353, 1)
+sleeve = Color(0.8784, 0.6627, 0.5098, 1)
+glove = Color(0.8784, 0.6627, 0.5098, 1)
+bottom = Color(0.2471, 0.3529, 0.4196, 1)
+shin = Color(0.2471, 0.3529, 0.4196, 1)
+shoe = Color(0.1686, 0.1765, 0.2078, 1)
+shoe_trim = Color(0.3098, 0.6980, 0.6588, 1)
+neck = Color(0.3098, 0.6980, 0.6588, 1)

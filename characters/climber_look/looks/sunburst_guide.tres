@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ClimberLook" format=3]
+
+[ext_resource type="Script" path="res://characters/climber_look/climber_look.gd" id="1_lfcwp"]
+
+[resource]
+script = ExtResource("1_lfcwp")
+display_name = "Sunburst Guide"
+skin = Color(0.5529412, 0.3529412, 0.23137255, 1)
+top = Color(0.9490196, 0.41568628, 0.105882354, 1)
+sleeve = Color(0.9490196, 0.41568628, 0.105882354, 1)
+glove = Color(0.18039216, 0.19215687, 0.21960784, 1)
+bottom = Color(0.23921569, 0.2509804, 0.28235295, 1)
+shin = Color(0.23921569, 0.2509804, 0.28235295, 1)
+shoe = Color(0.41960785, 0.2901961, 0.2, 1)
+shoe_trim = Color(0.9137255, 0.8862745, 0.83137256, 1)
+neck = Color(0.18039216, 0.19215687, 0.21960784, 1)
+helmet = Color(0.94509804, 0.9254902, 0.8862745, 1)
+helmet_trim = Color(0.23921569, 0.2509804, 0.28235295, 1)
+lens = Color(0.16470589, 0.18431373, 0.22745098, 1)
+pack = Color(0.29411766, 0.3137255, 0.36078432, 1)
+pack_lid = Color(0.36862746, 0.39215687, 0.44313726, 1)
+bedroll = Color(0.9490196, 0.41568628, 0.105882354, 1)
+rope = Color(1, 0.7019608, 0.2784314, 1)
+harness = Color(0.18039216, 0.19215687, 0.21960784, 1)
+chalk_bag = Color(0.94509804, 0.9254902, 0.8862745, 1)
+hardware = Color(0.78431374, 0.8, 0.8235294, 1)

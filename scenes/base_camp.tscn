@@ -1,0 +1,98 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/base_camp/base_camp.gd" id="1_camp"]
+[ext_resource type="Script" path="res://scripts/base_camp/camp_builder.gd" id="2_builder"]
+[ext_resource type="PackedScene" path="res://scenes/ledge.tscn" id="3_ledge"]
+[ext_resource type="Script" path="res://scripts/base_camp/npc.gd" id="4_npc"]
+[ext_resource type="PackedScene" path="res://scenes/climber.tscn" id="5_climber"]
+[ext_resource type="Script" path="res://scripts/player.gd" id="6_player"]
+[ext_resource type="Resource" path="res://tuning/tuning.tres" id="7_tuning"]
+[ext_resource type="Script" path="res://scripts/camera_rig.gd" id="8_cam"]
+[ext_resource type="Script" path="res://scripts/base_camp/camp_hud.gd" id="9_hud"]
+[ext_resource type="Script" path="res://scripts/base_camp/dialogue_box.gd" id="10_dialogue"]
+[ext_resource type="Resource" path="res://characters/npc_looks/old_mags.tres" id="11_mags"]
+[ext_resource type="Resource" path="res://characters/npc_looks/juniper.tres" id="12_juniper"]
+[ext_resource type="Resource" path="res://characters/npc_looks/lucky_ray.tres" id="13_ray"]
+[ext_resource type="Resource" path="res://characters/npc_looks/dusty.tres" id="14_dusty"]
+
+[node name="BaseCamp" type="Node3D"]
+script = ExtResource("1_camp")
+
+[node name="Village" type="Node3D" parent="."]
+script = ExtResource("2_builder")
+
+[node name="Ground" parent="." instance=ExtResource("3_ledge")]
+width = 200.0
+is_ground = true
+
+[node name="NPCs" type="Node3D" parent="."]
+
+[node name="OldMags" type="Node3D" parent="NPCs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, 0, -9.6)
+script = ExtResource("4_npc")
+npc_id = &"mags"
+display_name = "Old Mags"
+role = "Route board: quests"
+body_color = Color(0.31, 0.7, 0.66, 1)
+look = ExtResource("11_mags")
+hat = "brim"
+hat_color = Color(0.77, 0.55, 0.35, 1)
+hand_prop = "res://assets/props/fantasy_props_megakit/Scroll_1.gltf"
+hand_prop_scale = 1.2
+
+[node name="Juniper" type="Node3D" parent="NPCs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.7, 0, -3)
+script = ExtResource("4_npc")
+npc_id = &"juniper"
+display_name = "Juniper"
+role = "Gear Loft: buy and sell"
+body_color = Color(0.94, 0.54, 0.24, 1)
+look = ExtResource("12_juniper")
+hat = "beanie"
+hat_color = Color(0.31, 0.7, 0.66, 1)
+talk_radius = 3.2
+
+[node name="LuckyRay" type="Node3D" parent="NPCs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.95, 0, -3)
+script = ExtResource("4_npc")
+npc_id = &"ray"
+display_name = "Lucky Ray"
+role = "Dice stall: gamble"
+body_color = Color(0.66, 0.55, 0.79, 1)
+look = ExtResource("13_ray")
+hat = "bandana"
+hat_color = Color(0.89, 0.34, 0.18, 1)
+hand_prop = "res://assets/props/fantasy_props_megakit/Mug.gltf"
+talk_radius = 3.4
+
+[node name="Dusty" type="Node3D" parent="NPCs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.5, 0, 17.8)
+script = ExtResource("4_npc")
+npc_id = &"dusty"
+display_name = "Dusty"
+role = "Shuttle driver: ride to the canyon"
+body_color = Color(0.89, 0.34, 0.18, 1)
+look = ExtResource("14_dusty")
+hat = "cap"
+hat_color = Color(0.89, 0.34, 0.18, 1)
+wear_pack = true
+
+[node name="Climber" parent="." instance=ExtResource("5_climber")]
+
+[node name="Player" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0.05, 12)
+script = ExtResource("6_player")
+tuning = ExtResource("7_tuning")
+climber_path = NodePath("../Climber")
+camera_rig_path = NodePath("../CameraRig")
+
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("8_cam")
+climber_path = NodePath("../Climber")
+player_path = NodePath("../Player")
+
+[node name="CampHud" type="CanvasLayer" parent="."]
+script = ExtResource("9_hud")
+
+[node name="DialogueBox" type="CanvasLayer" parent="."]
+script = ExtResource("10_dialogue")

@@ -10,15 +10,29 @@ config_version=5
 
 [application]
 
-config/name="Send It"
-config/description="2D climbing race extraction game. Week 1: test wall."
-run/main_scene="res://scenes/main.tscn"
+config/name="VERTEX"
+config/description="VERTEX (working title): 3D climbing extraction prototype."
+run/main_scene="res://scenes/boot.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
-config/icon="res://icon.svg"
+config/icon="res://icon.png"
+config/version="0.1.0"
+config/windows_native_icon="res://icon.ico"
 
 [autoload]
 
 Game="*res://scripts/game.gd"
+Quests="*res://scripts/base_camp/quest_log.gd"
+Wallet="*res://scripts/systems/wallet.gd"
+Vitals="*res://scripts/systems/vitals.gd"
+Inventory="*res://scripts/systems/inventory.gd"
+Learning="*res://scripts/tent/learning.gd"
+Settings="*res://scripts/ui/settings.gd"
+PauseMenu="*res://scripts/ui/pause_menu.gd"
+MapData="*res://scripts/map/map_memory.gd"
+Audio="*res://scripts/audio/audio_manager.gd"
+Loading="*res://scripts/ui/loading_screen.gd"
+Saves="*res://scripts/systems/save_slots.gd"
+Look="*res://scripts/look/look.gd"
 
 [display]
 
@@ -30,6 +44,13 @@ window/stretch/aspect="expand"
 [physics]
 
 common/physics_ticks_per_second=120
+
+[shader_globals]
+
+look_toon={
+"type": "float",
+"value": 0.0
+}
 
 [rendering]
 

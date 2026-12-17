@@ -1,0 +1,98 @@
+class_name CampHud
+extends CanvasLayer
+## Base Camp's on-screen info: money, quest tracker, "press E" prompt,
+## tips and a grip ring for the practice boulder.
+
+var _money: Label
+var _quests: QuestTracker
+var _prompt: Label
+var _message: Label
+var _title: Label
+var _grip: Hud.GripMeter
+var _msg_tween: Tween
+
+
+## Big title top-left ("YOUR TENT" inside your tent).
+var title_text := "BASE CAMP"
+
+
+## Changes the title (the tent uses its own). Controls are in the tutorial and
+## the Settings screen; short tips fade in bottom-left (TipToast).
+func set_texts(title: String) -> void:
+	title_text = title
+	if _title != null:
+		_title.text = title
+
+
+func setup(climber: Climber) -> void:
+	_grip.climber = climber
+
+
+func _ready() -> void:
+	layer = 5
+	_grip = Hud.GripMeter.new()
+	_grip.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_grip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_grip)
+
+	_title = _label(30, HORIZONTAL_ALIGNMENT_LEFT, Color("ffb35c"))
+	_title.text = title_text
+	_title.position = Vector2(24, 16)
+	add_child(_title)
+	_money = _label(22, HORIZONTAL_ALIGNMENT_LEFT, Color("f2c14e"))
+	_money.position = Vector2(24, 56)
+	add_child(_money)
+	_quests = QuestTracker.new()
+	_quests.position = Vector2(24, 96)
+	add_child(_quests)
+
+	_prompt = _label(24, HORIZONTAL_ALIGNMENT_CENTER, Color("ffb35c"))
+	_prompt.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_prompt.position = Vector2(-300, -200)
+	_prompt.size = Vector2(600, 40)
+	add_child(_prompt)
+
+	_message = _label(30, HORIZONTAL_ALIGNMENT_CENTER, Color.WHITE)
+	_message.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_message.position = Vector2(-400, 110)
+	_message.size = Vector2(800, 50)
+	_message.modulate.a = 0.0
+	add_child(_message)
+
+	add_child(TipToast.new())
+
+
+## (quest_lines is unused now: the QuestTracker reads the Quests autoload itself.)
+func update_info(money: int, _quest_lines: PackedStringArray, climbing: bool) -> void:
+	_money.text = "%d Bolts" % money
+	_grip.visible = climbing or (_grip.climber != null and _grip.climber.grip_ratio() < 1.0)
+
+
+func set_prompt(text: String) -> void:
+	_prompt.text = text
+
+
+func set_talking(talking: bool) -> void:
+	_prompt.visible = not talking
+
+
+func flash(text: String, color: Color = Color.WHITE) -> void:
+	_message.text = text
+	_message.add_theme_color_override("font_color", color)
+	if _msg_tween:
+		_msg_tween.kill()
+	_message.modulate.a = 1.0
+	_msg_tween = create_tween()
+	_msg_tween.tween_interval(1.6)
+	_msg_tween.tween_property(_message, "modulate:a", 0.0, 0.6)
+
+
+func _label(font_size: int, align: HorizontalAlignment, col: Color) -> Label:
+	var l := Label.new()
+	l.horizontal_alignment = align
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
+	l.add_theme_constant_override("shadow_offset_x", 2)
+	l.add_theme_constant_override("shadow_offset_y", 2)
+	return l

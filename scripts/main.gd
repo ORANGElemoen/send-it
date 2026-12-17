@@ -1,110 +1,338 @@
-extends Node2D
-## Week 1 test wall. Wires the climber to the HUD, camera, effects and summit,
+extends Node3D
+## 3D test wall. Wires the player to the HUD and effects, handles the mouse,
 ## and keeps the run timer and best time.
 
+const SavePaths := preload("res://scripts/save_paths.gd")
 const RECORDS_PATH := "user://records.cfg"
+static var records_path := SavePaths.resolve(RECORDS_PATH)
+const BASE_CAMP_SCENE := "res://scenes/base_camp.tscn"
+## V grade of the start wall, and of the map's easy, medium and hard faces,
+## for Base Camp's quests.
+const START_WALL_DIFFICULTY := 3
+const FACE_DIFFICULTY := {1: 1, 2: 4, 3: 6}
+## The Extraction Tower is the hardest route in the canyon: a double black, V7.
+const EXTRACTION_DIFFICULTY := 7
+
+## Height of the top of the start wall (metres).
+@export var summit_height := 14.0
 
 @onready var climber: Climber = $Climber
-@onready var camera: ShakeCamera = $Climber/Camera
+@onready var player: Player = $Player
 @onready var hud: Hud = $HUD
+## False until _ready has finished (it waits for the world to be built behind a loading screen).
+var _wired := false
 @onready var debug_panel: DebugPanel = $DebugPanel
-@onready var summit: Summit = $Summit
-@onready var effects: Node2D = $Effects
+@onready var effects: Node3D = $Effects
 
 var run_time := 0.0
 var running := false
 var finished := false
 var best_time := 0.0
-var _start_y := 0.0
+## Names of the routes topped out this run.
+var sent: Array[String] = []
+var _leave_until := 0
+## For the run log (scripts/systems/run_log.gd).
+var _deployed_msec := 0
+var _last_cause := ""
+var _lost_value := 0
+var _logged := false
 
 
 func _ready() -> void:
-	_start_y = climber.global_position.y
+	# Behind a loading screen the world is built in slices: wait for it before wiring up.
+	var terrain := get_node_or_null(^"Terrain") as WorldTerrain
+	if terrain != null and terrain.building:
+		await terrain.built
+	# The start wall and stages are built a frame at a time too.
+	while _world_parts_building():
+		await get_tree().process_frame
 	best_time = _load_best()
-	hud.setup(climber)
+	Quests.clear_run()
+	hud.setup(climber, player)
 	debug_panel.setup(climber)
+	debug_panel.visibility_changed.connect(_on_debug_toggled)
 	climber.started_climbing.connect(func() -> void: running = true)
 	climber.grabbed.connect(_on_grabbed)
-	climber.released.connect(_on_released)
-	climber.landed.connect(_on_landed)
+	climber.slipped.connect(_on_slipped)
+	climber.piton_placed.connect(func(_pos: Vector3) -> void:
+		var left: int = Inventory.carried_count(&"pitons")
+		hud.flash("Piton in (%d left). A slip now stops here. X again pulls it out" % left, Color("c9d1d9"))
+		Quests.report_event(&"piton_placed"))
+	climber.piton_recovered.connect(func(_pos: Vector3) -> void:
+		hud.flash("Piton back in your pack (%d)" % Inventory.carried_count(&"pitons"), Color("c9d1d9"))
+		Quests.report_event(&"piton_placed", -1))
+	climber.piton_failed.connect(func(reason: String) -> void: hud.flash(reason, Color("ff6b3d")))
+	climber.piton_caught.connect(func(_pos: Vector3) -> void:
+		hud.flash("The piton held! Hang still to get your grip back, then climb on", Color("9fe0a0"))
+		Quests.report_event(&"piton_caught"))
+	player.landed.connect(_on_landed)
+	player.landed_on_pad.connect(func(fall_m: float) -> void:
+		if fall_m > 2.0:
+			hud.flash("Crash pad: soft landing", Color("9fe0a0")))
 	climber.loot_picked.connect(_on_loot_picked)
-	summit.reached.connect(_on_summit)
-	hud.flash("Climb to the flag", Color("f3e9dc"))
+	climber.loot_blocked.connect(func(_name: String) -> void: hud.flash("Pack full. Drop something to take this", Color("ff6b3d")))
+	_build_summit()
+	Inventory.pack_dropped.connect(_on_pack_dropped)
+	Inventory.retry_kit_given.connect(_on_retry_kit)
+	# Money, inventory, health and stamina (scripts/systems/).
+	Expedition.attach(self, player, climber)
+	# Traders and resting climbers out on the map: E to talk or sell.
+	TraderDesk.attach(self, player, hud)
+	# The pack you dropped last time you went down is still where you fell.
+	var bag := DeathBag.spawn_saved(self)
+	if bag != null:
+		hud.flash("Your pack is waiting where you fell, at the light. %d m away" % int(bag.global_position.distance_to(player.global_position)), Color("ffb347"))
+	# Autoload to autoload: connect once, not on every ride out.
+	if not Vitals.downed.is_connected(Quests.clear_run):
+		Vitals.downed.connect(Quests.clear_run)
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	var map := get_node_or_null(^"MapStages") as MapStages
+	var side: String = ["west", "middle", "east"][map.open_exit] if map != null else "middle"
+	hud.flash("Climb, loot, then top out the Extraction Tower: today it is the %s of the three on the summit (orange smoke)" % side, Color("fff3e0"))
+	Storm.attach(self, player, climber, hud)
+	_wired = true
 
 
 func _process(delta: float) -> void:
+	if not _wired:
+		return
 	if running and not finished:
 		run_time += delta
 	hud.update_stats(height_m(), run_time, best_time)
+	_rescue_from_void(delta)
+	if player.is_on_floor() and not player.climbing and player.global_position.y > 5.0 \
+			and not Vitals.is_downed:
+		_check_top()
+
+
+## Safety net: if the player ever drops far below the world, put them back on the last
+## solid ground they stood on instead of falling forever.
+const VOID_Y := -60.0
+var _safe_pos := Vector3.ZERO
+var _safe_timer := 0.0
+var _have_safe := false
+
+
+func _rescue_from_void(delta: float) -> void:
+	_safe_timer -= delta
+	if player.is_on_floor() and player.global_position.y > -5.0 and _safe_timer <= 0.0:
+		_safe_pos = player.global_position
+		_safe_timer = 0.5
+		_have_safe = true
+	elif player.global_position.y < VOID_Y:
+		player.teleport(_safe_pos + Vector3.UP * 1.0 if _have_safe else Vector3(0, 1.0, 5.0))
+		hud.flash("Caught you. Back on solid ground", Color("9fe0a0"))
+
+
+func _world_parts_building() -> bool:
+	var canyon := get_node_or_null(^"Canyon")
+	if canyon != null and bool(canyon.get("building")):
+		return true
+	for st in get_tree().get_nodes_in_group("map_stages"):
+		if bool(st.get("building")):
+			return true
+	return false
+
+
+var _restart_until := 0
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("restart"):
-		get_tree().reload_current_scene()
+	if not _wired:
+		return
+	if event.is_action_pressed(&"return_to_camp"):
+		_ride_back()
+	elif event.is_action_pressed(&"restart"):
+		# Restarting mid-expedition abandons the pack, so it asks like B does.
+		if Inventory.in_expedition and not finished and not Vitals.is_downed \
+				and Time.get_ticks_msec() > _restart_until:
+			_restart_until = Time.get_ticks_msec() + 4000
+			hud.flash("Restart now and you lose your pack. Press / again to go", Color("ff6b3d"))
+			return
+		LoadingScreen.go_to(get_tree(), get_tree().current_scene.scene_file_path, true)
+	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED \
+			and not debug_panel.visible and not InventoryScreen.any_open and not WorldMapScreen.any_open:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## B: back to Base Camp. Leaving before you extract costs you the pack, so it
+## asks for a second press.
+func _ride_back() -> void:
+	if Inventory.in_expedition:
+		if Time.get_ticks_msec() > _leave_until:
+			_leave_until = Time.get_ticks_msec() + 4000
+			hud.flash("Leave now and you lose your pack. Press B again to go", Color("ff6b3d"))
+			return
+		log_run("abandoned", {"value": Inventory.carried_value(), "weight": Inventory.carried_weight()})
+		Quests.clear_run()
+		Inventory.lose_pack()
+	# Coming home with the haul gets the extraction picture.
+	LoadingScreen.go_to(get_tree(), BASE_CAMP_SCENE, false, LoadingScreen.ART_EXTRACTION if finished else "")
 
 
 func height_m() -> float:
-	return maxf((_start_y - climber.global_position.y) / Game.PX_PER_METRE, 0.0)
+	return maxf(player.global_position.y, 0.0)
 
 
-func _on_grabbed(hold: Hold) -> void:
-	_chalk_puff(hold.global_position, 10 if hold.type == Hold.Type.CRIMP else 6)
+func _on_debug_toggled() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if debug_panel.visible else Input.MOUSE_MODE_CAPTURED
 
 
-func _on_released(reason: String) -> void:
-	if reason == "pumped":
-		hud.flash("Pumped out!", Color("e4572e"))
-		camera.add_trauma(0.25)
+func _on_grabbed(_limb: int, hold: Hold) -> void:
+	_chalk_puff(hold.global_position + Vector3(0, 0, 0.1), 10 if hold.type == Hold.Type.CRIMP else 6)
 
 
-func _on_landed(fall_px: float, hard: bool) -> void:
-	_chalk_puff(climber.global_position + Vector2(0, 24), 8)
+## You went down: the pack lies where you fell (a newer bag replaces an older one).
+func _on_pack_dropped(items: Array, where: Vector3) -> void:
+	_lost_value = 0
+	for s: Dictionary in items:
+		_lost_value += ItemDB.value(s.id) * int(s.count)
+	for old in get_tree().get_nodes_in_group(&"death_bags"):
+		old.queue_free()
+	DeathBag.spawn(self, items, where)
+
+
+func _on_retry_kit(_items: Array) -> void:
+	hud.flash("Starter kit: a little something to get you going again", Color("9fe0a0"))
+
+
+func _on_slipped() -> void:
+	hud.flash("Out of grip!", Color("ff6b3d"))
+
+
+func _on_landed(fall_m: float, hard: bool) -> void:
+	_chalk_puff(player.global_position, 10)
 	if hard:
-		camera.add_trauma(climber.tuning.landing_shake)
-		hud.flash("Big fall: %.0f m" % (fall_px / Game.PX_PER_METRE), Color("f2c14e"))
+		hud.flash("Big fall: %.1f m" % fall_m, Color("f2c14e"))
 
 
 func _on_loot_picked(item_name: String, weight_kg: float, value: int) -> void:
-	hud.flash("+ %s  $%d  (+%.1f kg)" % [item_name, value, weight_kg], Color("f2c14e"))
+	Quests.report_loot(item_name, value)
+	hud.flash("+ %s  %d Bolts  (+%.1f kg)" % [item_name, value, weight_kg], Color("f2c14e"))
 
 
-func _on_summit(_c: Climber) -> void:
+## Standing on top of a route counts it as sent. Topping out the extraction
+## route ends the run, but the world stays open: you can walk on.
+func _check_top() -> void:
+	var pos := player.global_position
+	if absf(pos.x) < 5.0 and pos.z < 0.5 and pos.z > -3.5 and pos.y > summit_height - 0.1:
+		_on_sent("Start Wall", START_WALL_DIFFICULTY)
+	for node in get_tree().get_nodes_in_group("climb_faces"):
+		var face := node as ClimbFace
+		var top := face.top_point()
+		if pos.y > top.y - 0.3 and Vector2(pos.x - top.x, pos.z - top.z).length() < 8.0:
+			if face.is_extraction:
+				# Key 6 drops you up there to look around; that doesn't count.
+				if (get_node("MapStages") as MapStages).is_extraction_top(pos):
+					_on_sent(face.route_name, EXTRACTION_DIFFICULTY)
+					_on_extracted()
+			else:
+				_on_sent(face.route_name, FACE_DIFFICULTY[face.grade])
+
+
+func _on_sent(route: String, difficulty: int) -> void:
+	if route in sent:
+		return
+	sent.append(route)
+	_celebrate()
+	hud.flash("SENT: %s  %s" % [route, Quests.grade_name(difficulty)], Color("f2c14e"))
+	Quests.report_send(route, "canyon", difficulty)
+
+
+func _on_extracted() -> void:
 	if finished:
 		return
 	finished = true
 	running = false
-	climber.input_enabled = false
-	# Runs with the infinite grip cheat on don't count as records.
-	var cheated := climber.tuning.infinite_grip
-	var new_best := not cheated and (best_time <= 0.0 or run_time < best_time)
+	# The storm keeps going: the world stays open after you extract, and it runs on how long
+	# you have been out in it (Orange, 17 Dec), not on whether you topped out.
+	_settle_race()
+	# Pack to the stash, found Bolts to the wallet, then the quests.
+	var haul := Inventory.end_expedition()
+	log_run("extracted", haul)
+	Quests.report_extract()
+	# Cheats (infinite grip) and automatic test runs don't count as records.
+	var counts := not climber.tuning.infinite_grip and player.debug_move == Vector2.INF
+	var new_best := counts and (best_time <= 0.0 or run_time < best_time)
 	if new_best:
 		best_time = run_time
 		_save_best(best_time)
-	camera.add_trauma(0.3)
-	for i in 5:
-		_chalk_puff(climber.global_position + Vector2(randf_range(-60, 60), randf_range(-60, 20)), 12)
-	hud.show_win(run_time, best_time, new_best, climber.carried_weight, climber.carried_value)
+	_celebrate()
+	hud.show_win(run_time, best_time, new_best, float(haul.get("weight", 0.0)), int(haul.get("value", 0)))
 
 
-func _chalk_puff(pos: Vector2, amount: int) -> void:
-	var p := CPUParticles2D.new()
+## The Extraction Tower has a rival climbing it. Topping out before it does earns
+## a bonus; if it got there first there is no prize (you can still extract).
+func _settle_race() -> void:
+	var world := get_node_or_null(^"CombatWorld") as CombatWorld
+	if world == null or world.race_bot == null:
+		return
+	var bonus := climber.tuning.race_bonus_bolts
+	if world.race_bot.finished:
+		hud.flash("The rival got to the top first. No race bonus", Color("ff6b3d"))
+	elif world.race_bot.started and bonus > 0:
+		Inventory.add_money(bonus)
+		hud.flash("You beat the rival to the top! +%d Bolts" % bonus, Color("f2c14e"))
+	if world.race_bot.started and not world.race_bot.finished:
+		Quests.report_event(&"race_won")
+
+
+func _celebrate() -> void:
+	for i in 6:
+		_chalk_puff(player.global_position + Vector3(randf_range(-0.6, 0.6), randf_range(1.0, 1.8), 0.3), 14)
+
+
+func _build_summit() -> void:
+	# Flag pole and banner on top of the wall: the "send" point.
+	var top := summit_height
+	var pole := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.04
+	cyl.bottom_radius = 0.04
+	cyl.height = 3.0
+	pole.mesh = cyl
+	pole.position = Vector3(0.9, top + 1.5, -0.6)
+	pole.material_override = _flat(Color("f3e9dc"))
+	add_child(pole)
+	var banner := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.9, 0.6, 0.03)
+	banner.mesh = box
+	banner.position = Vector3(1.35, top + 2.6, -0.6)
+	banner.material_override = _flat(Color("e4572e"))
+	add_child(banner)
+
+
+static func _flat(col: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	return m
+
+
+func _chalk_puff(pos: Vector3, amount: int) -> void:
+	var p := CPUParticles3D.new()
 	p.position = pos
 	p.one_shot = true
 	p.amount = amount
-	p.lifetime = 0.6
+	p.lifetime = 0.7
 	p.explosiveness = 0.9
-	p.direction = Vector2.UP
-	p.spread = 80.0
-	p.initial_velocity_min = 30.0
-	p.initial_velocity_max = 80.0
-	p.gravity = Vector2(0, 60)
-	p.scale_amount_min = 3.0
-	p.scale_amount_max = 6.0
-	p.color = Color(1, 1, 1, 0.8)
-	var fade := Gradient.new()
-	fade.set_color(0, Color(1, 1, 1, 0.9))
-	fade.set_color(1, Color(1, 1, 1, 0))
-	p.color_ramp = fade
+	p.direction = Vector3(0, 0.3, 1)
+	p.spread = 70.0
+	p.initial_velocity_min = 0.2
+	p.initial_velocity_max = 0.6
+	p.gravity = Vector3(0, -0.4, 0)
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.2
+	var quad := SphereMesh.new()
+	quad.radius = 0.02
+	quad.height = 0.04
+	p.mesh = quad
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1, 1, 1, 0.8)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	p.material_override = mat
 	p.finished.connect(p.queue_free)
 	effects.add_child(p)
 	p.emitting = true
@@ -112,13 +340,33 @@ func _chalk_puff(pos: Vector2, amount: int) -> void:
 
 func _load_best() -> float:
 	var cfg := ConfigFile.new()
-	if cfg.load(RECORDS_PATH) != OK:
+	if cfg.load(records_path) != OK:
 		return 0.0
-	return float(cfg.get_value("test_wall", "best_time", 0.0))
+	return float(cfg.get_value("extraction", "best_time", 0.0))
 
 
 func _save_best(t: float) -> void:
 	var cfg := ConfigFile.new()
-	cfg.load(RECORDS_PATH)
-	cfg.set_value("test_wall", "best_time", t)
-	cfg.save(RECORDS_PATH)
+	cfg.load(records_path)
+	cfg.set_value("extraction", "best_time", t)
+	cfg.save(records_path)
+
+
+## Writes this trip to the run log, once. Outcome: extracted, shuttle, died or abandoned.
+func log_run(outcome: String, haul: Dictionary) -> void:
+	if _logged:
+		return
+	_logged = true
+	var storm := get_tree().get_first_node_in_group(&"storm") as Storm
+	var started := storm != null and storm.elapsed >= storm.tuning.storm_start_sec
+	var seconds := (Time.get_ticks_msec() - _deployed_msec) / 1000.0
+	RunLog.record(outcome, seconds, int(haul.get("value", 0)), float(haul.get("weight", 0.0)),
+		_last_cause if outcome == "died" else "", started)
+
+
+func _on_downed_log() -> void:
+	log_run("died", {"value": _lost_value})
+
+
+func _on_damaged_log(_amount: float, source: String) -> void:
+	_last_cause = source

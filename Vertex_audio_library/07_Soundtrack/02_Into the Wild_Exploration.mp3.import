@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://cc2c17w1kqlrb"
+path="res://.godot/imported/02_Into the Wild_Exploration.mp3-de9eba61772f5c23415fd5c2db90c7c5.mp3str"
+
+[deps]
+
+source_file="res://Vertex_audio_library/07_Soundtrack/02_Into the Wild_Exploration.mp3"
+dest_files=["res://.godot/imported/02_Into the Wild_Exploration.mp3-de9eba61772f5c23415fd5c2db90c7c5.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4
