@@ -263,7 +263,7 @@ func _refresh() -> void:
 			var s: Dictionary = list[i] if i < list.size() else {}
 			var style := {"picked": _selected == Vector2i(c, i)}
 			if not s.is_empty():
-				var v := ItemDB.value(s.id) * int(s.count)
+				var v := ItemDB.sell_value(s.id) * int(s.count)
 				style["price"] = "+%d" % v if v > 0 else "—"
 				style["price_col"] = Color("6ee07a") if v > 0 else UiStyle.MUTED
 			var b := SlotButton.make(c, i, s, style)
@@ -329,7 +329,7 @@ func _refresh_detail() -> void:
 			_buttons.add_child(b)
 	else:
 		var s: Dictionary = Autoloads.inventory().slots(area)[_selected.y]
-		var each := ItemDB.value(id)
+		var each := ItemDB.sell_value(id)
 		if each > 0:
 			var one := _small_button("Sell 1 for %d" % each, func() -> void: sell(area, _selected.y, 1))
 			one.add_theme_color_override("font_color", Color("6ee07a"))

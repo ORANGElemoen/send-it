@@ -93,7 +93,7 @@ static func roll(container_kind: Kind, container_tier: int, rng: RandomNumberGen
 	var t := clampi(container_tier, 1, 3)
 	match container_kind:
 		Kind.CHEST:
-			out.append({"id": &"bolts", "count": rng.randi_range(25, 70) * t})
+			out.append({"id": &"bolts", "count": _bolts(rng.randi_range(25, 70) * t)})
 			_add_picks(out, rng, _supplies(t), rng.randi_range(2, 3))
 			if rng.randf() < 0.2 + 0.05 * t:
 				out.append({"id": &"flare_pistol", "count": 1})
@@ -115,7 +115,7 @@ static func roll(container_kind: Kind, container_tier: int, rng: RandomNumberGen
 				out.append({"id": &"pistol_ammo" if rng.randf() < 0.5 else &"rifle_ammo", "count": rng.randi_range(12, 30)})
 			_add_picks(out, rng, [&"bandage", &"energy_bar", &"water"], 1)
 		Kind.PACK:
-			out.append({"id": &"bolts", "count": rng.randi_range(15, 45) * t})
+			out.append({"id": &"bolts", "count": _bolts(rng.randi_range(15, 45) * t)})
 			_add_picks(out, rng, _supplies(t), rng.randi_range(2, 3))
 			var g := rng.randf()
 			if g < 0.12:
@@ -124,6 +124,12 @@ static func roll(container_kind: Kind, container_tier: int, rng: RandomNumberGen
 			elif g < 0.45:
 				out.append({"id": &"pistol_ammo" if rng.randf() < 0.6 else &"rifle_ammo", "count": rng.randi_range(8, 24)})
 	return out.filter(func(s: Dictionary) -> bool: return ItemDB.has(s.id))
+
+
+## Loose Bolts found, scaled by tuning.loot_bolts_scale.
+static func _bolts(n: int) -> int:
+	var tn := load("res://tuning/tuning.tres") as Tuning
+	return maxi(1, roundi(n * (tn.loot_bolts_scale if tn != null else 1.0)))
 
 
 static func _supplies(t: int) -> Array:
