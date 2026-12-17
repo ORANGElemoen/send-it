@@ -20,6 +20,13 @@ var player_combat: PlayerCombat
 var pickups: Array[WeaponPickup] = []
 var feel: CombatFeel
 var bots: Array[RivalBot] = []
+## Rivals that wander the map, loot and fight (not tied to a wall; see RivalBrain).
+var roamers: Array[RivalBot] = []
+## Chests, crates and backpacks scattered over the map.
+var containers: Array[LootContainer] = []
+## The duel in progress, if any.
+var duel: RaceChallenge
+var duel_bot: RivalBot
 ## The rival that races you up the Extraction Tower (also in `bots`).
 var race_bot: RivalBot
 ## The weapons text line; the systems HUD turns it off and shows weapons in its hotbar.
@@ -52,7 +59,27 @@ func _ready() -> void:
 	_start.call_deferred(player)
 
 
+## The world is built a slice at a time behind the loading screen: rivals and loot
+## need its walls and ground, so wait until it is all there.
+func _wait_for_world() -> void:
+	while true:
+		var busy := false
+		var terrain := get_parent().get_node_or_null(^"Terrain") as WorldTerrain
+		if terrain != null and terrain.building:
+			busy = true
+		var canyon := get_parent().get_node_or_null(^"Canyon")
+		if canyon != null and bool(canyon.get("building")):
+			busy = true
+		for st in get_tree().get_nodes_in_group("map_stages"):
+			if bool(st.get("building")):
+				busy = true
+		if not busy:
+			return
+		await get_tree().process_frame
+
+
 func _start(player: Player) -> void:
+	await _wait_for_world()
 	combat.register(_climber)
 	player_combat.setup(combat, _climber, player, _hud.flash)
 	# The start wall, then every route. The one on the way out is a race: it only
@@ -64,7 +91,16 @@ func _start(player: Player) -> void:
 		if face.is_extraction:
 			race_bot = bot
 			bot.climber.tuning.climb_speed = _climber.tuning.race_rival_speed
+	for b in bots:
+		if b != race_bot:
+			var post := DuelPost.new()
+			post.name = "Duel%s" % b.get_parent().name
+			post.bot = b
+			post.world = self
+			add_child(post)
 	_scatter_pickups(player)
+	_scatter_containers()
+	_add_roamers()
 
 
 ## Rocks at the foot of every wall, flare pistols at the start and the first
@@ -114,9 +150,9 @@ func _add_pickup(player: Player, item_id: StringName, at: Vector3, respawn: floa
 	pickups.append(p)
 
 
-func _add_rival(route: String, foot: Vector3, out: Vector3, height: float) -> RivalBot:
+func _add_rival(route: String, foot: Vector3, out: Vector3, height: float, is_roamer := false) -> RivalBot:
 	var holder := Node3D.new()
-	holder.name = "Rival%d" % (bots.size() + 1)
+	holder.name = "Rival%d" % (bots.size() + roamers.size() + 1)
 	var climber: Climber = CLIMBER_SCENE.instantiate()
 	climber.name = "Climber"
 	var tuning: Tuning = _climber.tuning.duplicate()
@@ -128,7 +164,7 @@ func _add_rival(route: String, foot: Vector3, out: Vector3, height: float) -> Ri
 	var body := Player.new()
 	body.name = "Body"
 	body.is_bot = true
-	body.look = ClimberDresser.load_look(1 + bots.size() % 2)
+	body.look = ClimberDresser.load_look(1 + (bots.size() + roamers.size()) % 2)
 	body.climber_path = NodePath("../Climber")
 	body.debug_move = Vector2.ZERO
 	holder.add_child(body)
@@ -138,6 +174,7 @@ func _add_rival(route: String, foot: Vector3, out: Vector3, height: float) -> Ri
 	var bot := RivalBot.new()
 	bot.name = "Bot"
 	holder.add_child(bot)
+	bot.route_name = route
 	bot.setup(climber, _climber, combat, foot, out, height)
 	bot.summited.connect(func() -> void: _hud.flash("The rival topped out %s!" % route, ORANGE))
 	climber.loot_picked.connect(func(item: String, _w: float, _v: int) -> void:
@@ -146,8 +183,185 @@ func _add_rival(route: String, foot: Vector3, out: Vector3, height: float) -> Ri
 		RivalBag.drop(self, items, where)
 		_hud.flash("Rival down! Loot their pack (E)", ORANGE))
 	bot.warned.connect(func() -> void: _hud.flash("ROCK! Move sideways", ORANGE))
-	bots.append(bot)
+	bot.shot.connect(_on_rival_shot)
+	bot.aiming.connect(func() -> void: _hud.flash("A rival is aiming at you!", RED))
+	bot.looted.connect(_on_rival_looted)
+	(roamers if is_roamer else bots).append(bot)
 	return bot
+
+
+# --- Roaming rivals ----------------------------------------------------------------------
+
+func _terrain() -> WorldTerrain:
+	return get_parent().get_node_or_null(^"Terrain") as WorldTerrain
+
+
+## Rivals that walk the map, looting and fighting. They start well away from where you
+## spawn, some already armed.
+func _add_roamers() -> void:
+	var want := int(_climber.tuning.rival_roamers)
+	if want <= 0:
+		return
+	var terrain := _terrain()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	var spots: Array[Vector3] = []
+	var spawn := _climber.player.global_position
+	for c in containers:
+		spots.append(c.global_position)
+	spots.shuffle()
+	var made := 0
+	for spot in spots:
+		if made >= want:
+			break
+		if Vector2(spot.x - spawn.x, spot.z - spawn.z).length() < 60.0:
+			continue
+		var bot := _add_rival("roamer", spot, Vector3.BACK, 0.0, true)
+		bot.roamer = true
+		bot.body.global_position = spot + Vector3(2.0, 0.3, 2.0)
+		var brain := RivalBrain.new()
+		brain.name = "Brain"
+		bot.add_child(brain)
+		brain.setup(bot, terrain)
+		bot.brain = brain
+		if rng.randf() < _climber.tuning.rival_armed_chance:
+			bot.equip(GunDB.PISTOL if rng.randf() < 0.7 else GunDB.FLARE_PISTOL, 0)
+			bot.rounds = rng.randi_range(8, 20)
+		made += 1
+
+
+func _on_rival_shot(from: Vector3, to: Vector3, hit: bool, gun: StringName) -> void:
+	_on_fired(from, to, hit)
+	var snd: StringName = &"rifle" if gun == GunDB.RIFLE else (&"pop" if gun == GunDB.FLARE_PISTOL else &"shot")
+	CombatSfx.play(self, snd, from, -2.0)
+
+
+func _on_rival_looted(where: Vector3) -> void:
+	if where.distance_to(_climber.player.global_position) < 45.0:
+		_hud.flash("A rival is looting nearby", ORANGE)
+
+
+# --- Chests, crates and backpacks ---------------------------------------------------------
+
+## Scatters containers over the map (a seeded layout, so the same chests are in the
+## same places every run) and puts a couple near the start so you find one at once.
+func _scatter_containers() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 777
+	var respawn: float = _climber.tuning.loot_respawn_sec
+	var terrain := _terrain()
+	var want := int(_climber.tuning.loot_containers)
+	# Near the start wall: a chest and a backpack on the way.
+	_add_container(LootContainer.Kind.CHEST, 1, Vector3(-4.5, 0, 9.0), rng, respawn)
+	_add_container(LootContainer.Kind.PACK, 1, Vector3(5.5, 0, 12.0), rng, respawn)
+	# Beside the foot of every route, tougher routes pay more.
+	for node in get_tree().get_nodes_in_group("climb_faces"):
+		var face := node as ClimbFace
+		var out := Vector3(face.global_basis.z.x, 0, face.global_basis.z.z).normalized()
+		var side := out.cross(Vector3.UP)
+		var k := LootContainer.Kind.CRATE if rng.randf() < 0.45 else LootContainer.Kind.CHEST
+		_add_container(k, mini(1 + int(face.grade) / 3, 3), face.global_position + out * 3.5 + side * 3.2, rng, respawn)
+	if terrain == null or terrain.forest == null:
+		return
+	var forest := terrain.forest
+	var half := WorldTerrain.SIZE * 0.5 - 30.0
+	var tries := 0
+	var made := containers.size()
+	while made < want and tries < 6000:
+		tries += 1
+		var x := WorldTerrain.CENTER.x + rng.randf_range(-half, half)
+		var z := WorldTerrain.CENTER.y + rng.randf_range(-half, half)
+		if not forest._free(x, z, 3.0) or not forest._flat_enough(x, z, 0.9):
+			continue
+		var near := false
+		for c in containers:
+			if Vector2(c.global_position.x - x, c.global_position.z - z).length() < 22.0:
+				near = true
+				break
+		if near:
+			continue
+		var band := terrain.level_at(x, z) + 1  # 0 valley .. 4 summit
+		var tier := clampi(1 + band, 1, 3)
+		var roll := rng.randf()
+		var k := LootContainer.Kind.PACK if roll < 0.4 else (LootContainer.Kind.CHEST if roll < 0.75 else LootContainer.Kind.CRATE)
+		_add_container(k, tier, Vector3(x, terrain.height_at(x, z) + 1.0, z), rng, respawn)
+		made += 1
+
+
+func _add_container(kind: LootContainer.Kind, tier: int, at: Vector3, rng: RandomNumberGenerator, respawn: float) -> LootContainer:
+	var c := LootContainer.new()
+	c.kind = kind
+	c.tier = tier
+	c.respawn_sec = respawn
+	c._rng.seed = rng.randi()
+	c.name = "Loot%d" % (containers.size() + 1)
+	add_child(c)
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 8.0, at + Vector3.DOWN * 12.0, 1))
+	c.global_position = hit["position"] if not hit.is_empty() else at
+	c.rotation.y = rng.randf() * TAU
+	containers.append(c)
+	return c
+
+
+# --- Challenging a rival to a race ----------------------------------------------------------
+
+## Rivals waiting at a route can be challenged until they set off.
+func can_challenge(bot: RivalBot) -> bool:
+	if bot.roamer or bot == race_bot or bot.dead or bot.started or bot.finished or bot.duel:
+		return false
+	if duel != null or _climber.active or not _climber.player.is_on_floor():
+		return false
+	return Vector2(_climber.player.global_position.x - bot.foot.x, _climber.player.global_position.z - bot.foot.z).length() < 14.0
+
+
+func start_duel(bot: RivalBot) -> RaceChallenge:
+	if not can_challenge(bot):
+		return null
+	var ante: int = _climber.tuning.duel_bonus_bolts
+	duel_bot = bot
+	bot.duel = true
+	bot.hold_start = true
+	var racers: Array[Climber] = [_climber, bot.climber]
+	duel = RaceChallenge.start(self, racers, bot.foot, bot.height, _climber.tuning.duel_countdown_sec, _climber.tuning.duel_timeout_sec)
+	_hud.flash("Race to the top of %s! Stand at the foot and wait for GO" % bot.route_name, YELLOW)
+	duel.tick.connect(func(n: int) -> void: _hud.flash("%d" % n if n > 0 else "GO!", YELLOW))
+	duel.false_start.connect(func(_c: Climber) -> void: _hud.flash("False start! Get off the wall and wait for GO", RED))
+	duel.started.connect(func() -> void:
+		_hud.flash("GO!", YELLOW)
+		bot.hold_start = false
+		bot.started = true)
+	duel.finished.connect(func(winner: Climber, _loser: Climber) -> void:
+		bot.duel = false
+		duel_bot = null
+		duel = null
+		if winner == _climber:
+			if ante > 0:
+				var inv := get_node_or_null(^"/root/Inventory")
+				if inv != null:
+					inv.call(&"add_money", ante)
+			_hud.flash("You won the race! +%d Bolts" % ante, YELLOW)
+			var quests := get_node_or_null(^"/root/Quests")
+			if quests != null:
+				quests.call(&"report_event", &"duel_won")
+		else:
+			_hud.flash("The rival beat you to the top. Challenge again?", ORANGE))
+	duel.cancelled.connect(func(reason: String) -> void:
+		bot.duel = false
+		bot.hold_start = false
+		duel_bot = null
+		duel = null
+		_hud.flash(reason, ORANGE))
+	return duel
+
+
+func _physics_process(_delta: float) -> void:
+	# Walk away from the route (or the rival dies) and the race is off.
+	if duel != null and duel_bot != null:
+		var away := Vector2(_climber.player.global_position.x - duel_bot.foot.x, _climber.player.global_position.z - duel_bot.foot.z).length()
+		if duel_bot.dead or not duel_bot.duel:
+			duel.cancel("The rival is out of the race")
+		elif away > 45.0 and not _climber.active:
+			duel.cancel("You left the route. The race is off")
 
 
 func _process(_delta: float) -> void:

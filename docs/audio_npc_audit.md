@@ -16,7 +16,9 @@ Fixed in PR 1:
 - Ray's dice: no rattle, no win/lose sound.
 - Failures (not enough money, can't afford, no room, nothing to hand in) were silent in dialogue and in Juniper's shop window.
 
-Still open (next PRs, see bottom of this file as they land):
+Fixed in PR 2: use sounds for liquid chalk, chalk bucket, trail mix and summit ration.
+
+Still open:
 - Unused catalog entries: `boulder_drop/move`, `rock_hit`, `inventory_item_inspect`, `tent_cot_rest` (only the tent plays it).
 - Dead dialogue nodes in `camp_dialogue.gd` (`juniper` `buy`/`sell` nodes are unreachable since the shop window replaced them).
 

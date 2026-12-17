@@ -39,8 +39,8 @@ func _ready() -> void:
 	layer = 9
 	_build()
 	_root.visible = false
-	Inventory.changed.connect(_refresh)
-	Vitals.downed.connect(close)
+	Autoloads.inventory().changed.connect(_refresh)
+	Autoloads.vitals().downed.connect(close)
 
 
 func open(t: WorldTrader) -> void:
@@ -78,10 +78,10 @@ func offers() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if trader == null:
 		return out
-	var slots := Inventory.slots(Inventory.PACK)
+	var slots = Autoloads.inventory().slots(InvIds.PACK)
 	for i in slots.size():
 		var s: Dictionary = slots[i]
-		if s.is_empty() or s.id == &"bolts" or s.id == Inventory.AXE:
+		if s.is_empty() or s.id == &"bolts" or s.id == InvIds.AXE:
 			continue
 		var each := trader.offer(s.id, tuning)
 		if each <= 0:
@@ -110,7 +110,7 @@ func staged_camp_total() -> int:
 
 ## Puts a pack stack (or `count` of it, -1 = all) on the table. Returns how many are on it.
 func stage(slot: int, count: int = -1) -> int:
-	var slots := Inventory.slots(Inventory.PACK)
+	var slots = Autoloads.inventory().slots(InvIds.PACK)
 	if trader == null or slot < 0 or slot >= slots.size() or slots[slot].is_empty():
 		return 0
 	var id: StringName = slots[slot].id
@@ -162,7 +162,7 @@ func confirm() -> int:
 
 ## Sells `count` of the stack in a pack slot straight away (-1 = all). Returns Bolts paid.
 func sell(slot: int, count: int = -1) -> int:
-	var slots := Inventory.slots(Inventory.PACK)
+	var slots = Autoloads.inventory().slots(InvIds.PACK)
 	if trader == null or slot < 0 or slot >= slots.size() or slots[slot].is_empty():
 		return 0
 	var paid := _sell_now(slot, int(slots[slot].count) if count < 0 else count)
@@ -185,7 +185,7 @@ func sell_everything() -> int:
 
 
 func tuck() -> int:
-	var n := Inventory.secure_bolts()
+	var n = Autoloads.inventory().secure_bolts()
 	if n > 0:
 		_set_status("%d Bolts tucked in the chalk pouch. Safe even if you go down." % n, UiStyle.GRIP)
 	else:
@@ -194,11 +194,11 @@ func tuck() -> int:
 
 
 func _sell_now(slot: int, count: int) -> int:
-	var slots := Inventory.slots(Inventory.PACK)
+	var slots = Autoloads.inventory().slots(InvIds.PACK)
 	if slot >= slots.size() or slots[slot].is_empty():
 		return 0
 	var id: StringName = slots[slot].id
-	var paid := Inventory.sell_to_trader(slot, count, trader.offer(id, tuning))
+	var paid = Autoloads.inventory().sell_to_trader(slot, count, trader.offer(id, tuning))
 	if paid <= 0:
 		_set_status("No room in your pack for the cash. Make space first.", UiStyle.ORANGE)
 	return paid
@@ -226,15 +226,15 @@ func _refresh() -> void:
 	_sell_btn.disabled = staged.is_empty()
 	_clear_btn.disabled = staged.is_empty()
 	_all_btn.disabled = offers().is_empty()
-	var loose := Inventory.count_in(Inventory.PACK, &"bolts")
-	var pouched := Inventory.count_in(Inventory.POUCH, &"bolts")
+	var loose = Autoloads.inventory().count_in(InvIds.PACK, &"bolts")
+	var pouched = Autoloads.inventory().count_in(InvIds.POUCH, &"bolts")
 	_cash.text = "Loose Bolts in pack: %d (lost if you go down)    In pouch: %d (safe)" % [loose, pouched]
 	_tuck.disabled = loose <= 0
 
 
 ## Forget table entries that no longer match the pack (something was used or moved).
 func _prune_staged() -> void:
-	var slots := Inventory.slots(Inventory.PACK)
+	var slots = Autoloads.inventory().slots(InvIds.PACK)
 	for slot: int in staged.keys():
 		if slot >= slots.size() or slots[slot].is_empty() or slots[slot].id != staged[slot].id:
 			staged.erase(slot)
@@ -246,7 +246,7 @@ func _fill_pack() -> void:
 	for c in _pack_grid.get_children():
 		_pack_grid.remove_child(c)
 		c.queue_free()
-	var slots := Inventory.slots(Inventory.PACK)
+	var slots = Autoloads.inventory().slots(InvIds.PACK)
 	var shown := maxi(slots.size(), COLUMNS * 3)
 	for i in shown:
 		var s: Dictionary = slots[i] if i < slots.size() else {}

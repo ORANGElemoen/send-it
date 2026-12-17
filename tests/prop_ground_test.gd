@@ -34,6 +34,12 @@ func _run() -> void:
 	inv.profile_path = "user://test_profile.cfg"
 	inv.reset_profile()
 	root.get_node("MapData").set("path", "user://test_map.cfg")
+	# `-- 7` fixes the loot shuffle (MapKit.seed_loot) so a failure can be repeated; run several
+	# seeds to cover the different items a loot spot can hold.
+	var args := OS.get_cmdline_user_args()
+	if not args.is_empty():
+		MapKit.seed_loot(int(args[0]))
+		print("loot seed ", int(args[0]))
 	for path in SCENES:
 		var packed := load(path) as PackedScene
 		if packed == null:
@@ -45,6 +51,8 @@ func _run() -> void:
 		for i in 90:
 			await physics_frame
 		await _audit(scene, path)
+		if path.ends_with("main.tscn"):
+			_audit_loot(scene)
 		scene.queue_free()
 		current_scene = null
 		for i in 5:
@@ -229,6 +237,34 @@ func _skip(mi: Node) -> bool:
 				return true
 		n = n.get_parent()
 	return false
+
+
+## Loot spots lie on the ground whatever item the shuffle put in them: a spot may hang above
+## the terrain only on a wall (loot on a spur), never in the open. This looks at the spots, not
+## the models, so it gives the same answer for every loot seed.
+func _audit_loot(scene: Node) -> void:
+	var space := (scene as Node3D).get_world_3d().direct_space_state
+	var spots := 0
+	for spot in get_nodes_in_group("loot_spots"):
+		if spot.get_child_count() == 0 or not spot.is_inside_tree():
+			continue
+		spots += 1
+		var p: Vector3 = (spot.get_child(0) as Node3D).global_position
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.5, 0), p + Vector3(0, -12.0, 0)))
+		var gap := 99.0 if hit.is_empty() else p.y - (hit.position as Vector3).y
+		if gap <= 0.45:
+			continue
+		# Lost gear lies on the open ground: never excused by a wall nearby.
+		var wall := false
+		var on_ground := spot.get_parent().get_parent() is LostGear
+		for d: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+			if not space.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + d * 1.5, 1)).is_empty():
+				wall = true
+		if not wall or on_ground:
+			_failures.append("loot spot hovers %.2f m above the ground at %s" % [gap, p.snappedf(0.1)])
+	if spots < 50:
+		_failures.append("only %d loot spots found: the loot audit is not looking" % spots)
+	print("loot spots checked: ", spots)
 
 
 func _finish() -> void:

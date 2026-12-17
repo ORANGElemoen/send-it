@@ -50,6 +50,8 @@ var grip := 100.0
 var grip_reserve := 0.0
 ## Multiplies grip drain on the wall. The Strong Grip skill lowers it for the player.
 var drain_scale := 1.0
+## Set by the storm: 1 outside it, more inside (grip drains faster).
+var storm_scale := 1.0
 ## Set by what is in your hands (combat): empty hands 1, ice axe less, a gun more.
 var hand_drain_mult := 1.0
 var carried_weight := 0.0
@@ -152,7 +154,7 @@ func grip_rate() -> float:
 	if still and _near_piton():
 		return tuning.piton_rest_per_sec
 	load *= tuning.slope_drain(normal)
-	return -tuning.climb_drain_per_sec * drain_scale * hand_drain_mult * load * weight_factor() * (tuning.hang_drain_share if still else 1.0)
+	return -tuning.climb_drain_per_sec * drain_scale * storm_scale * hand_drain_mult * load * weight_factor() * (tuning.hang_drain_share if still else 1.0)
 
 
 ## Small shake for tired hands, used by the rig.

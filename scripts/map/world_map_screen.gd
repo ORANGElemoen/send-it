@@ -118,7 +118,7 @@ func places() -> Array[Dictionary]:
 		var kind := "stage"
 		if s is Cave:
 			kind = "cave"
-		elif s.has_method(&"summit_point"):
+		elif s.is_open_exit():
 			kind = "extraction"
 		elif s is RouteWall:
 			kind = "route"

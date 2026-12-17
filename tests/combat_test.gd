@@ -37,9 +37,13 @@ func _run() -> void:
 	var faces := get_nodes_in_group("climb_faces").size()
 	_check(_world.bots.size() == faces + 1, "a rival at the start wall and each route, the tower's one is the race (%d)" % _world.bots.size())
 	_check(_world.race_bot != null and _world.bots.has(_world.race_bot), "the Extraction Tower has a racing rival")
-	_check(_combat.climbers().size() == faces + 2, "you and the rivals are registered")
+	_check(_combat.climbers().size() == faces + 2 + _world.roamers.size(), "you, the rivals at the walls and the roamers are registered")
 	_player.debug_move = Vector2.ZERO
 	_combat.tuning.rival_start_delay = 0.0
+	# Roaming rivals have their own test (rivals_test.gd); here they would shoot the bot climber.
+	for r: RivalBot in _world.roamers:
+		r.set_physics_process(false)
+		r.body.process_mode = Node.PROCESS_MODE_DISABLED
 
 	# Every rival can climb its own route to the top.
 	for bot: RivalBot in _world.bots:

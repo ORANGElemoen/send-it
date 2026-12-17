@@ -313,3 +313,21 @@ solo vs squads. Claude's leanings are noted as [Suggestion] above where relevant
 ## Loot shuffle [Built 17 Dec]
 - Every loot spot is always there, but what lies in it is drawn fresh from its tier each time the world is built (each deploy). Tier pools are `MapKit.LOOT`: common (food, chalk, pitons, small cash), good (rope, first aid, camera, 120 Bolt tin) and rare (geode, 350 Bolt tin, old ice axe). Orange's call: shuffle the finds, not the places.
 - `MapKit.seed_loot(n)` fixes the draw for tests. Test: `tests/loot_shuffle_test.gd`.
+
+## The storm [Built 17 Dec, soft version]
+Orange's call (17 Dec): a soft storm, not a hard timer, with a Fortnite-style closing zone. Runs should last about 20 minutes.
+- `Storm` (`scripts/map/storm.gd`, added to the canyon by `main.gd`; not in Base Camp or the tutorial). `storm_start_sec` (600 s) after you deploy, a warning shows at 60 s before, then a wall of weather closes in on the open exit over `storm_close_sec` (480 s), from `storm_start_radius` (600 m) down to `storm_end_radius` (60 m).
+- Outside the wall you are in the storm (it builds up over 40 m past the wall): grip drains `storm_drain_extra` (50%) faster, rivals throw `storm_throw_boost` (2x) faster, fog thickens and darkens, wind rises, rain streaks fall. Nothing kills you; extracting or leaving ends it.
+- A line at the top of the screen counts down ("STORM IN 0:45"), then shows how far the wall is, or "IN THE STORM  exit 240 m". Group "Storm" in F1 holds the numbers; `storm_enabled` turns it off.
+- The zone centres on the extraction route (`Storm.center`); a later change can move it to a rotating exit. Test: `tests/storm_test.gd`.
+
+## Run log [Built 17 Dec]
+Every trip into the canyon adds one line to `user://runs.csv` (`RunLog`, `scripts/systems/run_log.gd`; on Windows under `%APPDATA%\Godot\app_userdata\`): when, outcome (extracted, shuttle, died, abandoned), seconds, loot value, kg, cause of death, and whether the storm had started. It exists so Orange's playtests can be read as numbers (is a run about 20 minutes? do people die before or after the storm?). Test: `tests/run_log_test.gd`.
+
+## Three summit exits [Built 17 Dec]
+Orange (17 Dec): rotating exits are fine as long as all of them are equally difficult.
+- Three identical towers stand in a row on the summit (`TowerWest`, `ExtractionTower`, `TowerEast` in `map_stages.tscn`, 26 m apart, `exit_id` 0, 1, 2). Each deploy `MapStages` picks one (`open_exit`); that one is the **Extraction Tower**: orange landing pad, smoke beacon, map and compass marker, extraction on top-out, the storm zone and the rival race all use it. The other two ("West Tower", "East Tower", "Centre Tower") are dormant: grey pad, no beacon, topping out only counts as a send.
+- Equal by construction: same size, grade, width and the same hold layout (every face is generated from `FACE_SEED`), standing on the same flat summit. `tests/exits_test.gd` has the steady bot climb all three and checks the grip used and the time match (32 lowest grip, 26 s each today). Only the rocks round each tower's foot differ.
+- You always have to climb the mountain to reach the summit first, so the approach is the same too. A message at deploy tells you which of the three (west, middle, east) is open; look for the orange smoke.
+- Force one for testing: `MapStages.force_open = 1..3` (the exits test and screenshot tool take an index 0 to 2).
+

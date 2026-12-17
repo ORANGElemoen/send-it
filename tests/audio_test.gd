@@ -31,7 +31,7 @@ func _run() -> void:
 	audio.set_volume(&"Music", 0.7)
 	audio.play_sfx(&"loot_pickup_common")
 	var inv: Node = root.get_node("Inventory")
-	for item: StringName in [&"water", &"energy_bar", &"bandage"]:
+	for item: StringName in [&"water", &"energy_bar", &"bandage", &"liquid_chalk", &"chalk_bucket", &"trail_mix", &"summit_ration"]:
 		inv.item_used.emit(item)
 	inv.use_feedback.emit("no", false)
 	audio.gun_shot(&"pistol", Vector3.ZERO)

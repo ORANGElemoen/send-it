@@ -3,6 +3,7 @@ extends SceneTree
 ## Run: godot --headless --path . --script res://tests/loot_shuffle_test.gd
 
 var _failures: PackedStringArray = []
+var _checks := 0
 
 
 func _initialize() -> void:
@@ -38,6 +39,8 @@ func _run() -> void:
 		var s := MapKit.loot_spot(parent, Vector3.ZERO, 1)
 		b.append((s.get_child(0) as LootCache).item_name)
 	_check(a == b, "seed_loot repeats the draw")
+	if _checks < 20:
+		_failures.append("only %d checks ran" % _checks)
 	if _failures.is_empty():
 		print("LOOT SHUFFLE TEST PASSED")
 		quit(0)
@@ -48,5 +51,6 @@ func _run() -> void:
 
 
 func _check(ok: bool, what: String) -> void:
+	_checks += 1
 	if not ok:
 		_failures.append(what)

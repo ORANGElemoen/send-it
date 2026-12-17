@@ -34,11 +34,20 @@ func build(terrain: WorldTerrain, forest: Forest) -> void:
 		if not forest._free(x, z, 3.0) or not forest._flat_enough(x, z, 0.85):
 			continue
 		var pos := Vector3(x, terrain.height_at(x, z), z)
-		if _too_close(pos):
+		if _too_close(pos) or not _level_round(terrain, pos):
 			continue
 		want[band] -= 1
 		spots.append(pos)
 		_add_spot(pos, band)
+
+
+## No cliff edge or drop within reach of the find (the gear and what lies beside it).
+func _level_round(terrain: WorldTerrain, pos: Vector3) -> bool:
+	for d: Vector2 in [Vector2(1.8, 0), Vector2(-1.8, 0), Vector2(0, 1.8), Vector2(0, -1.8),
+			Vector2(1.3, 1.3), Vector2(-1.3, 1.3), Vector2(1.3, -1.3), Vector2(-1.3, -1.3)]:
+		if absf(terrain.height_at(pos.x + d.x, pos.z + d.y) - pos.y) > 0.6:
+			return false
+	return true
 
 
 func _too_close(pos: Vector3) -> bool:
@@ -67,7 +76,15 @@ func _add_spot(pos: Vector3, band: int) -> void:
 		&"stove": _stove(root)
 		&"pad": _pad(root)
 	# (loot_spot picks the item from the spot's position, so vary it a little.)
-	MapKit.loot_spot(root, Vector3(_rng.randf_range(0.7, 1.1), 0, _rng.randf_range(0.4, 0.8)), tier)
+	var offset := Vector3(_rng.randf_range(0.7, 1.1), 0, _rng.randf_range(0.4, 0.8))
+	var spot := MapKit.loot_spot(root, offset, tier)
+	# The find lies on the real ground beside the gear, however the slope falls away, whatever
+	# item the shuffle puts in it: the lowest ground within a hand's reach.
+	var at := Vector2(pos.x, pos.z) + Vector2(offset.x, offset.z).rotated(-root.rotation.y)
+	var low := _terrain.height_at(at.x, at.y)
+	for d: Vector2 in [Vector2(0.3, 0), Vector2(-0.3, 0), Vector2(0, 0.3), Vector2(0, -0.3)]:
+		low = minf(low, _terrain.height_at(at.x + d.x, at.y + d.y))
+	spot.position.y = low - pos.y
 
 
 ## A climber's stash: a small cairn of stacked stones with a pack leaned on it.

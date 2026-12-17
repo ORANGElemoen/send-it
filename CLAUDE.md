@@ -69,6 +69,7 @@ Design lives in `docs/pitch.md` and `docs/gdd.md`; read the GDD before adding sy
   New stages count as visited by name (`stage_name`); the compass and floating markers consult `MapData`.
 - Ground dressing (`MapKit.scatter`, lost gear) follows the terrain: `MapStage.settle()` drops tagged props onto `WorldTerrain.height_at` and removes them on steep ground. Audit: `docs/world_audit.md`.
 - `scripts/branding/vertex_logo.gd` (`VertexLogo.stick(parent, pos, normal, size)`): the logo as a flat decal. Only put it on a real surface (door, canvas, board, plate), never floating.
+- Autoloads in class_name scripts: never name `Inventory`, `Vitals`, `Wallet`, etc. directly (it breaks headless tests depending on compile order). Use `Autoloads.inventory()/vitals()/wallet()` (`scripts/autoloads.gd`), `InvIds.PACK` etc. for Inventory's constants, or `get_node(^"/root/Name")`. `tests/script_compile_test.gd` lints and compiles every script (about 2 min) and must print SCRIPT COMPILE TEST PASSED.
 - `scripts/game.gd` (autoload `Game`): input actions are registered in code, not project settings.
 
 ## Conventions
@@ -96,6 +97,9 @@ godot --headless --path . --script res://tests/loading_test.gd  # LOADING TEST P
 godot --headless --path . --script res://tests/save_slots_test.gd  # SAVE SLOTS TEST PASSED
 godot --headless --path . --script res://tests/prop_ground_test.gd  # PROP GROUND TEST PASSED (nothing floats or is buried)
 godot --headless --path . --script res://tests/loot_shuffle_test.gd  # LOOT SHUFFLE TEST PASSED
+godot --headless --path . --script res://tests/storm_test.gd  # STORM TEST PASSED
+godot --headless --path . --script res://tests/run_log_test.gd  # RUN LOG TEST PASSED
+godot --headless --path . --script res://tests/exits_test.gd  # EXITS TEST PASSED (three exits are identical)
 godot --path .                                              # play
 ```
 
