@@ -98,6 +98,7 @@ godot --headless --path . --script res://tests/prop_ground_test.gd  # PROP GROUN
 godot --headless --path . --script res://tests/loot_shuffle_test.gd  # LOOT SHUFFLE TEST PASSED
 godot --headless --path . --script res://tests/storm_test.gd  # STORM TEST PASSED
 godot --headless --path . --script res://tests/run_log_test.gd  # RUN LOG TEST PASSED
+godot --headless --path . --script res://tests/exits_test.gd  # EXITS TEST PASSED (three exits are identical)
 godot --path .                                              # play
 ```
 

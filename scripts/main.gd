@@ -85,7 +85,9 @@ func _ready() -> void:
 		Vitals.downed.connect(Quests.clear_run)
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	hud.flash("Climb, loot, then top out the Extraction Tower", Color("fff3e0"))
+	var map := get_node_or_null(^"MapStages") as MapStages
+	var side: String = ["west", "middle", "east"][map.open_exit] if map != null else "middle"
+	hud.flash("Climb, loot, then top out the Extraction Tower: today it is the %s of the three on the summit (orange smoke)" % side, Color("fff3e0"))
 	Storm.attach(self, player, climber, hud)
 	_wired = true
 

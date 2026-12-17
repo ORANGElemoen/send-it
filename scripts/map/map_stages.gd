@@ -15,6 +15,12 @@ const POINTER_RANGE := 450.0
 ## to the middle of the screen.
 const FOCUS_PX := 160.0
 
+## Which of the three summit towers is the way out this run (0, 1 or 2 = exit_id of
+## ExtractionTower stages). Picked when the map is made, so every deploy differs.
+var open_exit := 1
+## Tests: 1, 2 or 3 forces exit 0, 1 or 2 (0 = random).
+static var force_open := 0
+
 @export var player_path: NodePath
 ## Optional: turns the camera to face the stage after a teleport.
 @export var camera_rig_path: NodePath
@@ -29,6 +35,10 @@ var _pointers: Dictionary[MapStage, Control] = {}
 var _summit_preview := false
 ## Fades the daylight out in the caves' dark pitches.
 var underground: Underground
+
+
+func _init() -> void:
+	open_exit = force_open - 1 if force_open > 0 else randi() % 3
 
 
 func _ready() -> void:
@@ -110,7 +120,7 @@ func teleport_summit() -> void:
 	if _player == null or _player.climbing:
 		return
 	for s in stages():
-		if s.has_method("summit_point"):
+		if s.is_open_exit():
 			_summit_preview = true
 			_player.teleport(s.call("summit_point"))
 
@@ -174,7 +184,7 @@ func _build_pointers() -> void:
 	for s in stages():
 		if not s.show_pointer:
 			continue
-		var extraction := s.has_method("summit_point")
+		var extraction := s.is_open_exit()
 		var mark := Control.new()
 		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		layer.add_child(mark)
@@ -214,7 +224,7 @@ func _update_pointers() -> void:
 		mark.visible = false
 		if cam == null or _player.climbing or dark:
 			continue
-		if md != null and not md.is_visited(s.stage_name) and not s.has_method("summit_point"):
+		if md != null and not md.is_visited(s.stage_name) and not s.is_open_exit():
 			continue
 		var d := Vector2(_player.global_position.x - s.global_position.x, _player.global_position.z - s.global_position.z).length()
 		var pos := s.global_position + Vector3.UP * 9.0
