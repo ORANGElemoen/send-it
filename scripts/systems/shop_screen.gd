@@ -15,7 +15,7 @@ const TRADER := 10
 const STOCKS: Dictionary[StringName, Array] = {
 	&"juniper": [
 		[&"chalk", 40], [&"energy_bar", 25], [&"water", 20], [&"bandage", 40],
-		[&"climbing_axe", 150], [&"flare_pistol", 220],
+		[&"headlamp", 90], [&"battery", 25], [&"flare_pistol", 220],
 		[&"first_aid", 120], [&"rope", 120], [&"pitons", 60],
 		# Learning bench gear (tent thread); shown once ItemDB knows the item.
 		[&"liquid_chalk", 70], [&"trail_mix", 45], [&"steel_axe", 260],

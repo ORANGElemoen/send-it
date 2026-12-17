@@ -22,6 +22,8 @@ signal piton_recovered(pos: Vector3)
 ## A hand's hold crumbled away under it.
 signal hold_crumbled(hold: Hold)
 signal loot_picked(item_name: String, weight_kg: float, value: int)
+## Loot within reach but no room for it in the pack; it stays where it is.
+signal loot_blocked(item_name: String)
 signal started_climbing
 
 enum Limb { LEFT_HAND, RIGHT_HAND, LEFT_FOOT, RIGHT_FOOT }
@@ -362,8 +364,13 @@ func _recover_piton() -> bool:
 	if grip < 4.0:
 		piton_failed.emit("Too pumped to work it loose")
 		return true
-	_spend(4.0)
 	var inv := get_node_or_null(^"/root/Inventory")
+	if inv != null and int(inv.call(&"room_for_add", &"pitons")) < 1:
+		# Pack full: leave the piton in the wall instead of losing it.
+		piton_failed.emit("Pack full. Make room to take the piton")
+		_piton_ready_msec = Time.get_ticks_msec() + 700
+		return true
+	_spend(4.0)
 	if inv != null:
 		inv.call(&"add_item", &"pitons", 1)
 	if is_instance_valid(found.get("node")):
@@ -711,11 +718,20 @@ func _set_highlight(h: Hold) -> void:
 
 # --- Helpers --------------------------------------------------------------------
 
+var _loot_blocked_msec := 0
+
+
 ## Picks up loot close to the body. Called by the Player too, on foot.
 func take_loot() -> void:
 	for node in get_tree().get_nodes_in_group("loot"):
 		var loot := node as LootCache
 		if loot != null and not loot.is_queued_for_deletion() and _near_body(loot.global_position):
+			var inv := get_node_or_null(^"/root/Inventory")
+			if inv != null and not bool(inv.call(&"loot_fits", loot.item_name, loot.weight_kg, loot.value)):
+				if Time.get_ticks_msec() >= _loot_blocked_msec:
+					_loot_blocked_msec = Time.get_ticks_msec() + 2000
+					loot_blocked.emit(loot.item_name)
+				continue
 			carried_weight += loot.weight_kg
 			carried_value += loot.value
 			loot_picked.emit(loot.item_name, loot.weight_kg, loot.value)
