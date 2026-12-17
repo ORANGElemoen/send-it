@@ -117,6 +117,8 @@ var _noise := FastNoiseLite.new()
 var _detail := FastNoiseLite.new()
 var _wobble: Array[PackedFloat32Array] = []
 var _pads: Array[Vector4] = []
+## Rock buttes sculpted into the ground by stages (MapStage.terrain_buttes).
+var _buttes: Array[Dictionary] = []
 var _built := false
 ## Group of the one terrain in a scene, so stages can find it.
 const GROUP := &"world_terrain"
@@ -447,12 +449,14 @@ func _setup_noise() -> void:
 ## Flat pads under map stages: x, z, radius, height.
 func _collect_pads() -> void:
 	_pads.clear()
+	_buttes.clear()
 	var stages := get_node_or_null(stages_path)
 	if stages == null:
 		return
 	for child in stages.get_children():
 		if child is MapStage:
 			_pads.append_array((child as MapStage).terrain_pads())
+			_buttes.append_array((child as MapStage).terrain_buttes())
 
 
 func _compute_heights(yielding: bool = false) -> void:
@@ -538,12 +542,44 @@ func _raw(x: float, z: float) -> float:
 				blend *= smoothstep(0.05, 0.0, absf(k - kk))
 			h = lerpf(h, th, blend)
 
+	# Rock buttes: crags and stepped cliffs that stages sculpt into the ground.
+	for b in _buttes:
+		h = maxf(h, _butte_height(b, x, z))
+
 	# Pads under stages.
 	for p in _pads:
 		var dp := Vector2(x - p.x, z - p.y).length()
 		if dp < p.z + 4.0:
 			h = lerpf(h, p.w, smoothstep(p.z + 4.0, p.z, dp))
 	return h
+
+
+## Height a butte gives the ground at (x, z): a flat, slightly bumpy top inside its outline and
+## a steep, rounded skirt of width `edge` down to nothing outside it. The outline is a rounded
+## rectangle whose edge wanders (noise), so nothing reads as a box.
+func _butte_height(b: Dictionary, x: float, z: float) -> float:
+	var pos: Vector2 = b.pos
+	var dx := x - pos.x
+	var dz := z - pos.y
+	var reach: float = maxf((b.half as Vector2).x, (b.half as Vector2).y) + float(b.edge) + float(b.wobble) + 2.0
+	if dx * dx + dz * dz > reach * reach * 2.0:
+		return -1.0e9
+	var c := cos(float(b.yaw))
+	var s := sin(float(b.yaw))
+	var u := dx * c - dz * s
+	var v := dx * s + dz * c
+	var half: Vector2 = b.half
+	var r: float = b.corner
+	var qx := absf(u) - (half.x - r)
+	var qy := absf(v) - (half.y - r)
+	var sdf := Vector2(maxf(qx, 0.0), maxf(qy, 0.0)).length() + minf(maxf(qx, qy), 0.0) - r
+	sdf += _detail.get_noise_2d(x * 0.9, z * 0.9) * float(b.wobble)
+	if sdf >= float(b.edge):
+		return -1.0e9
+	var t := clampf(sdf / float(b.edge), 0.0, 1.0)
+	# Steep mid-face, a slab apron at the foot, a rounded shoulder at the top.
+	var k := 1.0 - smoothstep(0.0, 1.0, pow(t, 0.8))
+	return float(b.y0) + float(b.height) * k + _detail.get_noise_2d(x * 2.3, z * 2.3) * 0.25 * k * k
 
 
 ## The start crag behind the start wall (the wall slab runs from z = -3 to 0,

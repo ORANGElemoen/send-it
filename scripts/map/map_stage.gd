@@ -100,6 +100,12 @@ func terrain_pads() -> Array[Vector4]:
 	return [Vector4(p.x, p.z, radius, p.y)]
 
 
+## Rock the stage sculpts into the ground (see RockButte): a list of dictionaries with
+## pos (Vector2 world x, z of the middle), yaw, half (Vector2), corner, y0, height, edge, wobble.
+func terrain_buttes() -> Array[Dictionary]:
+	return []
+
+
 ## Drops scattered dressing (tagged by MapKit.scatter) onto the terrain: pebbles, grass,
 ## rocks and dead trees at the edge of the pad stand on the slope instead of hanging over
 ## it, and anything on ground too steep to stand on is removed. Safe to call twice.

@@ -29,8 +29,8 @@ func _init() -> void:
 		var h: float = s.height
 		# [name, local camera, local look at]
 		var views := [
-			["front", Vector3(8, h * 0.55, 34), Vector3(0, h * 0.75, 0)],
-			["shelf", Vector3(-6, h + 2.6, 5.0), Vector3(0, h + 2.0, -9)],
+			["front", Vector3(16, h * 0.45, 40), Vector3(0, h * 0.6, -2)],
+			["shelf", Vector3(-4, h + 7.0, 14.0), Vector3(0, h, -5)],
 			["inside", Vector3(0, h + 2.4, -4.0), Vector3(0, h + 1.8, -14)],
 		]
 		for v in views:

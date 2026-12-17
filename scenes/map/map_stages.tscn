@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://scenes/map/stage_proving_wall.tscn" id="9_proving"]
 [ext_resource type="Script" path="res://scripts/map/cliff_cave.gd" id="10_cliff"]
 [ext_resource type="Script" path="res://scripts/map/crag.gd" id="11_crag"]
+[ext_resource type="Script" path="res://scripts/map/rock_butte.gd" id="12_butte"]
 
 [node name="MapStages" type="Node3D"]
 script = ExtResource("1_stages")
@@ -112,16 +113,16 @@ loot_tier = 2
 pitch_plan = PackedStringArray("plain:8", "dyno:6", "plain:8")
 
 [node name="EaglePerch" type="Node3D" parent="."]
-transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, 425.50, 5.09, -385.00)
-script = ExtResource("10_cliff")
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 420.00, 5.09, -385.00)
+script = ExtResource("12_butte")
 stage_name = "Eagle Perch"
-radius = 9.0
+radius = 12.0
 seed_value = 32
-cave_name = "Eagle Perch"
-kind = 1
+site_name = "Eagle Perch"
 grade = 1
-height = 22.0
-shelf_depth = 5.0
+height = 20.0
+half = Vector2(11, 9)
+edge = 5.0
 loot_tier = 1
 
 [node name="WindGallery" type="Node3D" parent="."]
