@@ -89,7 +89,7 @@ func set_skip(ratio: float, key: String, next_key: String) -> void:
 
 func _build_card() -> void:
 	card = PanelContainer.new()
-	var style := UiStyle.panel(Color(0.1, 0.085, 0.15, 0.86), 16, Color(UiStyle.ORANGE, 0.45))
+	var style := UiStyle.panel(Color(0.12, 0.06, 0.2, 0.86), 16, Color(UiStyle.ORANGE, 0.45))
 	style.content_margin_left = 20
 	style.content_margin_right = 20
 	style.content_margin_top = 14

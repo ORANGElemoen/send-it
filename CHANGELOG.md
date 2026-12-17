@@ -1,5 +1,8 @@
 # VERTEX: changelog
 
+## 17 Dec 2026: climbers, items and UI on the VERTEX style
+- Orange: everything should read as one game. Climbers, rivals and NPCs (`climber_body.gdshader`) and all item pickups and gear (`assets/look/vertex_prop.gdshader`, `PropStyle.material`) now use the same stepped sun, warm rim and violet shade as the rock, and fall back to plain lighting with F4 Off. Climbers carry a quickdraw and cam rack on the harness gear loops (slings from `ClimberLook.rack_a/b/c`, from Orange's gear photos) and a tapered chalk bag. HUD, menus, inventory and dialogue panels moved to the plum + apricot hairline palette (`UiStyle`, `MenuStyle`); inventory slot kinds use palette colours. The "E Pick up" prompt sits in a pill so it reads on any background. HUD layout is unchanged. Item icons re-rendered. Shots: `tools/restyle_shots.gd`, `tools/restyle_items.gd`.
+
 ## 17 Dec 2026: every NPC uses the portrait talk card
 - Orange: resting climbers (Tess, Finn, Ida, Otto) and traders (Rook, Wren, Big Bram, Sable, Old Hollis) out on the map now talk through the same card as Base Camp (portrait, name, clickable choices). Shuttle drivers already did. `TraderDesk` owns a `DialogueBox`; their lines live in `scripts/traders/world_talk.gd` (forwarded from `CampDialogue.node`).
 - Campers: "Got any tips?" gives a random tip (never the same twice in a row) from their own list, a few extras each and 14 shared tips. Traders: "What are you buying?" opens the sell screen, "Any advice?" gives tips too. The prompt reads "E  Talk to ..." for everyone.

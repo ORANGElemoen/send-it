@@ -35,3 +35,7 @@ extends Resource
 @export var chalk_bag := Color("2f7f86")
 ## Carabiners, buckles and the headlamp body.
 @export var hardware := Color("d9dde3")
+## Quickdraw and cam slings on the harness gear loops (the rack).
+@export var rack_a := Color("ffc93c")
+@export var rack_b := Color("2fa7a0")
+@export var rack_c := Color("e5483a")

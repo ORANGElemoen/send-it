@@ -42,7 +42,7 @@ func _ready() -> void:
 	_panel.offset_top = top_offset
 	_panel.offset_bottom = top_offset
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.1, 0.085, 0.15, 0.92)
+	style.bg_color = Color(0.12, 0.06, 0.2, 0.92)
 	style.border_color = Color("f08a3c")
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(14)
