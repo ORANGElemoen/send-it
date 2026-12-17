@@ -40,6 +40,8 @@ var can_jump := true
 ## Ground speed multiplier (speed shoes set this through Vitals).
 var speed_scale := 1.0
 var crouching := false
+## Roaming AI rivals walk past walls instead of starting to climb them.
+var walk_only := false
 ## Tests can set this to drive movement without real input.
 var debug_move := Vector2.INF
 
@@ -228,7 +230,7 @@ func _tick(delta: float) -> void:
 ## In the air, moving at a wall or ledge grabs it. On foot you push into a wall
 ## for a moment first, so brushing past one does nothing.
 func _try_climb(dir: Vector3, delta: float) -> bool:
-	if dir.length() < 0.3 or crouching or _regrab_left > 0.0:
+	if walk_only or dir.length() < 0.3 or crouching or _regrab_left > 0.0:
 		_push_time = 0.0
 		return false
 	var toward := dir.normalized()
@@ -242,7 +244,7 @@ func _try_climb(dir: Vector3, delta: float) -> bool:
 
 ## Standing on rock too steep to walk on you'd slide off it: grab on instead.
 func _catch_slope(_delta: float) -> void:
-	if is_on_floor() or _regrab_left > 0.0 or crouching or _stun_left > 0.0:
+	if walk_only or is_on_floor() or _regrab_left > 0.0 or crouching or _stun_left > 0.0:
 		return
 	var steepest_ok := cos(deg_to_rad(tuning.slab_catch_max_deg))
 	for i in get_slide_collision_count():

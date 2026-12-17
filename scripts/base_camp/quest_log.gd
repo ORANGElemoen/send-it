@@ -68,6 +68,15 @@ const QUESTS := {
 		"reward_money": 100, "reward_items": {&"energy_bar": 2},
 		"requires": &"first_send",
 	},
+	&"rival_duel": {
+		"title": "Prove It",
+		"giver": &"mags",
+		"text": "Rivals wait at the foot of the routes. Walk up to one, press E to challenge it to a race, and top out first.",
+		"type": "event", "event": &"duel_won", "count": 1,
+		"place": "Practice Slab",
+		"reward_money": 200, "reward_items": {&"chalk": 2},
+		"requires": &"first_send",
+	},
 	&"race_day": {
 		"title": "Race Day",
 		"giver": &"mags",

@@ -248,6 +248,39 @@ extends Resource
 ## other rivals, so a good run beats it. Press / after changing it.
 @export_range(0.2, 4, 0.05) var race_rival_speed: float = 0.7
 
+@export_group("Roaming rivals")
+## Rivals that wander the whole map, loot chests and fight, on top of the ones waiting at the walls.
+@export_range(0, 20, 1) var rival_roamers: int = 6
+## A roamer sees you this close (on flat ground) and starts shooting or throwing.
+@export_range(5, 80, 1) var rival_aggro_range: float = 28.0
+## Roamers further than this from you stop moving (they cost physics time); they wake when you come back.
+@export_range(40, 400, 5) var rival_roam_active_range: float = 150.0
+## Chance a rival at a wall starts with a pistol, and a roamer with a gun.
+@export_range(0, 1, 0.05) var rival_armed_chance: float = 0.5
+## Seconds a rival takes to aim before its first shot at you, and its gun's slowdown vs yours.
+@export_range(0.1, 3, 0.05) var rival_aim_sec: float = 0.8
+@export_range(1, 6, 0.1) var rival_fire_slowdown: float = 2.5
+## How often a rival's shot lands up close; it drops with distance.
+@export_range(0.05, 1, 0.05) var rival_accuracy: float = 0.55
+## Seconds a rival spends rummaging a chest or backpack.
+@export_range(0.5, 10, 0.5) var rival_loot_sec: float = 2.5
+## Roamers walk at this share of your jog speed.
+@export_range(0.3, 1.2, 0.05) var rival_walk_scale: float = 0.85
+
+@export_group("Loot containers")
+## Chests, supply crates and abandoned backpacks scattered over the map.
+@export_range(0, 120, 1) var loot_containers: int = 44
+## A looted container is refilled this long afterwards (0 = never).
+@export_range(0, 1800, 10) var loot_respawn_sec: float = 420.0
+
+@export_group("Rival duel")
+## Challenge a rival at the foot of its route (E): after the countdown you race to the top.
+@export_range(1, 10, 1) var duel_countdown_sec: float = 3.0
+## Bolts for topping out first, paid straight away.
+@export_range(0, 1000, 10) var duel_bonus_bolts: int = 80
+## The duel is called off after this long, or if you walk away from the route.
+@export_range(30, 600, 10) var duel_timeout_sec: float = 240.0
+
 @export_group("Health")
 @export_range(10, 500, 5) var max_health: float = 100.0
 ## Falls longer than this (metres) hurt.
