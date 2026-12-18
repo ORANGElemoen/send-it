@@ -70,6 +70,7 @@ func _run() -> void:
 
 	# You can climb every stage wall with your own grip, tower included.
 	_combat.tuning.rival_wake_range = 0.0
+	_combat.tuning.extract_hold_sec = 0.0  # this test isn't about the beacon hold
 	for node in get_nodes_in_group("climb_faces"):
 		await _climb_face(main, node as ClimbFace)
 	_combat.tuning.rival_wake_range = 20.0

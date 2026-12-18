@@ -30,6 +30,9 @@ var _wander_wait := 0.0
 var _idle := 0.0
 ## Chance it heads for loot it knows of rather than ambling off (tests set 1).
 var loot_bias := 0.8
+## Set for exit guards (CombatWorld.assign_exit_guards): they stay around this point and
+## leave the loot alone. Vector3.INF = a normal roamer.
+var guard_home := Vector3.INF
 
 const SLEEP_MARGIN := 15.0
 ## A goal counts as reached this close.
@@ -213,6 +216,9 @@ func _wander(delta: float) -> void:
 func _pick_goal() -> void:
 	_has_goal = true
 	var here := bot.body.global_position
+	if guard_home != Vector3.INF:
+		_goal = _guard_point()
+		return
 	var best: Node3D
 	var best_d := 1.0e9
 	for n in get_tree().get_nodes_in_group(&"loot_containers"):
@@ -255,6 +261,16 @@ func _pick_goal() -> void:
 			tries += 1
 		p.y = h
 	_goal = p
+
+
+## A spot near the exit for a guard to amble to.
+func _guard_point() -> Vector3:
+	var radius := bot.combat.tuning.rival_exit_guard_radius
+	var ang := randf() * TAU
+	var p := guard_home + Vector3(sin(ang), 0, cos(ang)) * randf_range(3.0, radius)
+	if terrain != null:
+		p.y = terrain.height_at(p.x, p.z)
+	return p
 
 
 ## Walks along `dir` (flat, world space), hopping or sidestepping when stuck.

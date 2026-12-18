@@ -38,10 +38,11 @@ func _run() -> void:
 	_c = main.get_node("Climber")
 	_combat = main.get_node("CombatWorld").combat
 	_combat.tuning.rival_wake_range = 0.0
+	_combat.tuning.finale_gust_grip = 0.0  # gusts only hit the open exit by design; this test compares the walls
 	var map: MapStages = main.get_node("MapStages")
 	var towers: Array[MapStage] = []
 	for s in map.stages():
-		if s.has_method(&"summit_point"):
+		if s.get_script() != null and (s.get_script() as Script).resource_path.ends_with("stage_extraction_tower.gd"):
 			towers.append(s)
 	_check(towers.size() == 3, "three summit towers (%d)" % towers.size())
 	var open_count := 0

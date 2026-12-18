@@ -112,7 +112,10 @@ func _process(delta: float) -> void:
 	_rescue_from_void(delta)
 	if player.is_on_floor() and not player.climbing and player.global_position.y > 5.0 \
 			and not Vitals.is_downed:
-		_check_top()
+		_check_top(delta)
+	else:
+		_cancel_hold()
+	_finale_gusts(delta)
 
 
 ## Safety net: if the player ever drops far below the world, put them back on the last
@@ -223,8 +226,9 @@ func _on_loot_picked(item_name: String, weight_kg: float, value: int) -> void:
 
 ## Standing on top of a route counts it as sent. Topping out the extraction
 ## route ends the run, but the world stays open: you can walk on.
-func _check_top() -> void:
+func _check_top(delta: float) -> void:
 	var pos := player.global_position
+	var at_exit := false
 	if absf(pos.x) < 5.0 and pos.z < 0.5 and pos.z > -3.5 and pos.y > summit_height - 0.1:
 		_on_sent("Start Wall", START_WALL_DIFFICULTY)
 	for node in get_tree().get_nodes_in_group("climb_faces"):
@@ -235,7 +239,8 @@ func _check_top() -> void:
 				# Key 6 drops you up there to look around; that doesn't count.
 				if (get_node("MapStages") as MapStages).is_extraction_top(pos):
 					_on_sent(face.route_name, EXTRACTION_DIFFICULTY)
-					_on_extracted()
+					at_exit = true
+					_hold_extraction(delta)
 			else:
 				_on_sent(face.route_name, FACE_DIFFICULTY[face.grade])
 
@@ -389,3 +394,62 @@ func _on_downed_log() -> void:
 
 func _on_damaged_log(_amount: float, source: String) -> void:
 	_last_cause = source
+
+
+# --- The finale: gusts on the Last Pitch, then a held beacon on the pad ----------------
+
+var _hold_t := 0.0
+var _gust_t := 4.0
+
+
+## You top out the open tower: the beacon lights and you must hold the pad for
+## tuning.extract_hold_sec seconds (rivals and the storm can reach you). Leave and it resets.
+func _hold_extraction(delta: float) -> void:
+	if finished:
+		return
+	var hold := climber.tuning.extract_hold_sec
+	if hold <= 0.0:
+		_on_extracted()
+		return
+	if _hold_t <= 0.0:
+		hud.flash("Beacon lit! Hold the pad for %d seconds" % int(hold), Color("ff6b3d"))
+		Audio.play_sfx(&"extraction_beacon_activate")
+	var before := ceili(hold - _hold_t)
+	_hold_t += delta
+	var left := hold - _hold_t
+	if left <= 0.0:
+		_hold_t = 0.0
+		_on_extracted()
+	elif ceili(left) != before:
+		hud.flash("Extracting in %d" % ceili(left), Color("f2c14e"))
+		Audio.play_sfx(&"extraction_countdown")
+
+
+func _cancel_hold() -> void:
+	if _hold_t > 0.0 and not finished:
+		hud.flash("Off the pad. Extraction cancelled", Color("ff6b3d"))
+	_hold_t = 0.0
+
+
+## Wind gusts knock grip off while you climb the open tower's upper part. They never
+## drop you below finale_gust_floor, so they pressure you without throwing you off.
+func _finale_gusts(delta: float) -> void:
+	if finished or not player.climbing or Vitals.is_downed:
+		return
+	var tn := climber.tuning
+	if tn.finale_gust_grip <= 0.0:
+		return
+	for node in get_tree().get_nodes_in_group("climb_faces"):
+		var face := node as ClimbFace
+		if face == null or not face.is_extraction:
+			continue
+		var top := face.top_point()
+		if Vector2(player.global_position.x - top.x, player.global_position.z - top.z).length() > 7.0 \
+				or player.global_position.y < tn.finale_gust_from_m:
+			continue
+		_gust_t -= delta
+		if _gust_t <= 0.0:
+			_gust_t = tn.finale_gust_interval * randf_range(0.7, 1.3)
+			climber.drain_grip(tn.finale_gust_grip, tn.finale_gust_floor)
+			hud.flash("Gust! Hold on", Color("ffb347"))
+		return
