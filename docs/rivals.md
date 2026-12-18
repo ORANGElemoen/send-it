@@ -39,3 +39,6 @@ a `RivalBot` for a networked player changes who steers a climber, nothing in the
 Bullets used to be blocked for 2 s after any landing of more than 1 m ("grace"), and roamers hop and step
 off ledges all the time, so shots seemed to do nothing. Roamers only get grace for drops over 3 m now
 (`Combat.ROAMER_MIN_FALL_FOR_GRACE`).
+
+## Exit guards [17 Dec]
+Once the storm warning shows (60 s before the storm starts), `CombatWorld` sends `rival_exit_guards` (2) living roamers that are over 120 m from you to the foot of the open exit tower (`assign_exit_guards`), arms them with a pistol if they have none, and tells you "Armed climbers are gathering at the exit". Their `RivalBrain.guard_home` keeps them wandering within `rival_exit_guard_radius` (26 m) of it and off the loot; they fight on sight like any roamer, so the pad is contested while you hold it for the extraction countdown. Test: `tests/exit_guards_test.gd`.
