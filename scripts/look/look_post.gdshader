@@ -24,8 +24,8 @@ uniform float glow_warm = 0.0;    // extra orange bleed from bright areas
 // apricot, cream) so every asset ends up in the same colour family. Greens, teals and
 // other cool accents are left alone so the gear and plants still pop.
 uniform float palette = 0.0;      // 0 = off, 1 = fully remapped
-uniform vec3 ramp0 : source_color = vec3(0.12, 0.06, 0.20);
-uniform vec3 ramp1 : source_color = vec3(0.36, 0.12, 0.27);
+uniform vec3 ramp0 : source_color = vec3(0.22, 0.10, 0.27);
+uniform vec3 ramp1 : source_color = vec3(0.50, 0.19, 0.30);
 uniform vec3 ramp2 : source_color = vec3(0.72, 0.22, 0.17);
 uniform vec3 ramp3 : source_color = vec3(0.95, 0.49, 0.20);
 uniform vec3 ramp4 : source_color = vec3(1.0, 0.77, 0.48);
@@ -79,7 +79,7 @@ void fragment() {
 	if (palette > 0.001) {
 		float warm = smoothstep(0.02, 0.14, c.r - c.g) * smoothstep(0.0, 0.08, c.r - c.b);
 		float neutral = (1.0 - smoothstep(0.02, 0.09, max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b)))) * 0.6;
-		c = mix(c, ramp(luma(c) * 1.05), palette * max(warm, neutral));
+		c = mix(c, ramp(luma(c) * 1.2 + 0.04), palette * max(warm, neutral));
 	}
 
 	// Split-tone: violet in the shadows, golden in the lights, like the artwork.
