@@ -1,5 +1,8 @@
 # VERTEX: changelog
 
+## 18 Dec 2026: valley crags rebuilt as sculpted rock towers
+- Orange: the crags still looked like boxes. Old Sentinel, Chalk Needle, Twin Fins, Weathered Tooth, Hawk Stack and Broken Anvil are now free-standing `RockButte` towers sculpted into the terrain (rounded, eroded, flat summit with flag, finds and a climb-only chest), same as the ridge sites. `Crag` and `tests/crag_test.gd` are gone; `tests/cliff_test.gd` covers all 16 sites. Hawk Stack moved to flat ground (its old spot was against the mountain foot). Pitch variety (dyno, roof, slab) is lost on these routes. `tests/pitches_test.gd` now accepts standing within 0.45 m of the top.
+
 ## 18 Dec 2026: ridge and mountain sites rebuilt as sculpted rock
 - Orange: the ten raised caves and ledge camps looked like square blocks stuck on the wall, some mirrored, some floating. They are now `RockButte` stages (`scripts/map/rock_butte.gd`) that sculpt a rounded, eroded ledge into the terrain itself (`WorldTerrain._butte_height`), so the rock is the real cliff. Routes (`TerrainFace`) put holds on the actual surface. Caves are cut into the cliff behind the ledge (`WorldTerrain._find_raised_mouths`), closed and lit, with loot and a chest. Fixed the mirrored orientation (a rotation matrix with swapped terms). `CliffCave` is removed. Trade-off: a heightfield cannot overhang, so these routes lost their roof pitches. Tests: `cliff_test`, bot climbs of all 10, prop/ground.
 

@@ -50,7 +50,7 @@ func _run() -> void:
 					if r.is_empty():
 						open += 1
 				_check(open == 0, "%s: chamber is closed on every side but the tunnel (%d open)" % [n, open])
-	_check(found >= 10, "there are at least 10 cliff stages (%d)" % found)
+	_check(found >= 16, "there are at least 16 cliff stages (%d)" % found)
 	var chests := 0
 	for m in get_nodes_in_group("container_spots"):
 		chests += 1

@@ -110,10 +110,15 @@ func _on_top(terrain: WorldTerrain, x: float, z: float) -> Vector3:
 ## How deep the flat top is: metres inward from the front edge until the cliff behind rises past it.
 func _flat_depth(terrain: WorldTerrain) -> float:
 	var top := global_position.y + height
-	var d := 1.0
+	var d := 0.5
+	var inside := false
 	while d < half.y * 2.0:
 		var w := global_transform * Vector3(0, 0, -d)
-		if terrain.height_at(w.x, w.z) > top + 1.0:
+		var hh := terrain.height_at(w.x, w.z)
+		if not inside:
+			# Skip the rounded lip at the front edge until the ground reaches the top.
+			inside = hh >= top - 0.4
+		elif hh > top + 1.0 or hh < top - 1.5:
 			break
 		d += 0.5
 	return maxf(d - 1.0, 2.5)
@@ -123,11 +128,11 @@ func _top_dressing(terrain: WorldTerrain) -> void:
 	var d := _flat_depth(terrain)
 	MapKit.flag(self, _on_top(terrain, half.x * 0.55, -d * 0.3), MapKit.GRADE_COLORS[grade], 3.2)
 	MapKit.container_spot(self, _on_top(terrain, half.x * 0.35, -d * 0.75), 0, loot_tier)
-	MapKit.loot_spot(self, _on_top(terrain, -half.x * 0.2, -d * 0.45), loot_tier)
 	# Caves keep their loot inside: the ground beside a tunnel mouth is cut away over the chamber.
 	if kind == Kind.PERCH:
+		MapKit.loot_spot(self, _on_top(terrain, -half.x * 0.2, -d * 0.45), loot_tier)
 		MapKit.loot_spot(self, _on_top(terrain, half.x * 0.7, -d * 0.55), 1)
-	if kind == Kind.PERCH:
+	if kind == Kind.PERCH and half.x >= 8.0:
 		MapKit.camp_prop(self, "tent", _on_top(terrain, -half.x * 0.45, -d * 0.6), 0.3, 1.0, true)
 		NightLight.lantern(self, _on_top(terrain, 0.0, -d * 0.5), 1.8, 10.0)
 
