@@ -33,7 +33,7 @@ Sunstone Hollow (N, cave, g2, slab), Lizard Ledge (S, perch, g1), Kestrel Nest (
 Tests: `tests/cliff_test.gd` (loot, solid shelf, closed chamber, chests) and
 `tests/pitches_test.gd -- "<route name>"` (a bot tops each route). Screenshots: `tools/cliff_shots.gd`.
 
-## Crag (`scripts/map/crag.gd`)
+## Crag (replaced by free-standing RockButte towers on 18 Dec; notes below are the old box version)
 A free-standing closed rock block (11 x 11 m) with a route up the front (`ClimbFace` with `build_rock`) to
 a flat summit: flag, two loot spots and a climb-only chest marker. Stepped blocks and boulders at the foot.
 Exports: `crag_name`, `grade`, `height`, `pitch_plan`, `loot_tier`. Placed on flat valley ground (check

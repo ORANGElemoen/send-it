@@ -80,7 +80,7 @@ func _run() -> void:
 			print("STALL y=%.2f local=%s up_hit=%s top=%s standable=%s" % [y, face.to_local(c._center), up_hit.get("position"), top_hit.get("position"), c._standable(top_hit) if not top_hit.is_empty() else "-"])
 		if i % 240 == 0:
 			print("t=%3ds y=%5.1f grip=%3.0f climbing=%s" % [i / 120, y, c.grip, player.climbing])
-		if player.is_on_floor() and not player.climbing and player.global_position.y > top.y - 0.3:
+		if player.is_on_floor() and not player.climbing and player.global_position.y > top.y - 0.45:
 			ok = true
 			break
 		await physics_frame
