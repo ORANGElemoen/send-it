@@ -200,6 +200,7 @@ func _run() -> void:
 		for f: ClimbFace in get_nodes_in_group("climb_faces"):
 			if f.is_extraction:
 				tower = f
+		(main.get_node("Climber") as Climber).tuning.extract_hold_sec = 0.0  # this test isn't about the beacon hold
 		(main.get_node("Player") as Player).teleport(tower.top_point() + Vector3(0, 0.7, 0) - tower.global_basis.z * 2.5)
 		await _frames(60)
 		await process_frame

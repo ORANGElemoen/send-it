@@ -371,7 +371,69 @@ func _physics_process(_delta: float) -> void:
 			duel.cancel("You left the route. The race is off")
 
 
+var _guards_done := false
+
+
+## Once the storm warning has shown, a few armed roamers gather at the open exit. Called
+## every frame until it happens; tests call assign_exit_guards() directly.
+func _check_guards() -> void:
+	if _guards_done or roamers.is_empty() or _climber == null:
+		return
+	var storm := get_tree().get_first_node_in_group(&"storm") as Storm
+	if storm == null or storm.elapsed < storm.tuning.storm_start_sec - 60.0:
+		return
+	_guards_done = true
+	if assign_exit_guards() > 0 and _hud != null:
+		_hud.flash("Armed climbers are gathering at the exit", Color("ff6b3d"))
+
+
+## The ground in front of the open exit tower, or Vector3.INF if there is none.
+func exit_foot() -> Vector3:
+	for node in get_tree().get_nodes_in_group("climb_faces"):
+		var face := node as ClimbFace
+		if face != null and face.is_extraction:
+			var p := face.global_position + face.global_basis.z * 9.0
+			var terrain := _terrain()
+			if terrain != null:
+				p.y = terrain.height_at(p.x, p.z)
+			return p
+	return Vector3.INF
+
+
+## Sends up to `rival_exit_guards` living roamers to the exit. Ones far from you are moved
+## there (so nobody pops in under your nose); the rest are left alone. Returns how many.
+func assign_exit_guards() -> int:
+	var want := int(_climber.tuning.rival_exit_guards)
+	var foot := exit_foot()
+	if want <= 0 or foot == Vector3.INF:
+		return 0
+	var you := _climber.player.global_position
+	var made := 0
+	for bot in roamers:
+		if made >= want:
+			break
+		if bot.dead or bot.brain == null or bot.brain.guard_home != Vector3.INF:
+			continue
+		if Vector2(bot.body.global_position.x - you.x, bot.body.global_position.z - you.z).length() < 120.0:
+			continue
+		var ang := TAU * float(made) / float(maxi(want, 1)) + 0.7
+		var at := foot + Vector3(sin(ang), 0, cos(ang)) * 12.0
+		var terrain := _terrain()
+		if terrain != null:
+			at.y = terrain.height_at(at.x, at.z)
+		bot.body.global_position = at + Vector3.UP * 0.4
+		bot.body.velocity = Vector3.ZERO
+		bot.brain.guard_home = foot
+		bot.brain.reset()
+		if bot.weapon == &"" or not bot.has_ammo():
+			bot.equip(GunDB.PISTOL, 0)
+			bot.rounds = 14
+		made += 1
+	return made
+
+
 func _process(_delta: float) -> void:
+	_check_guards()
 	_info.visible = show_info
 	var held := {PlayerCombat.ICE_AXE: "Ice axe", GunDB.FLARE_PISTOL: "Flare pistol", GunDB.PISTOL: "Pistol", GunDB.RIFLE: "Rifle"}
 	var gun_ammo := ""

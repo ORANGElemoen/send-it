@@ -289,6 +289,12 @@ extends Resource
 ## Roamers walk at this share of your jog speed.
 @export_range(0.3, 1.2, 0.05) var rival_walk_scale: float = 0.85
 
+## Armed roamers that gather around the open exit once the storm warning shows, so the
+## way out is contested. They only attack when they see you. 0 turns it off.
+@export_range(0, 6, 1) var rival_exit_guards: int = 2
+## How far from the foot of the exit tower the guards wander (m).
+@export_range(8, 80, 1) var rival_exit_guard_radius: float = 26.0
+
 @export_group("Loot containers")
 ## Chests, supply crates and abandoned backpacks scattered over the map.
 @export_range(0, 120, 1) var loot_containers: int = 44
@@ -413,6 +419,17 @@ extends Resource
 @export_range(1.0, 8.0, 0.1) var trader_talk_radius: float = 3.2
 ## Traders never stand closer than this to each other (metres).
 @export_range(40, 400, 10) var trader_spacing: float = 110.0
+
+@export_group("Extraction finale")
+## Seconds you must hold the tower's top pad after topping out before the run ends. The
+## beacon is lit, so every rival and the storm can find you. 0 extracts at once.
+@export_range(0, 30, 0.5) var extract_hold_sec: float = 6.0
+## On the Last Pitch (the open tower) above this height, a gust of wind hits every so often.
+@export_range(0, 30, 1) var finale_gust_from_m: float = 10.0
+@export_range(2, 30, 0.5) var finale_gust_interval: float = 6.0
+## Grip a gust takes. It never takes you below `finale_gust_floor`, so a gust alone can't throw you off.
+@export_range(0, 40, 1) var finale_gust_grip: float = 10.0
+@export_range(0, 60, 1) var finale_gust_floor: float = 15.0
 
 @export_group("Canyon Shuttle")
 ## Bolts the shuttle driver at a road tunnel charges to drive you back to Base Camp

@@ -359,3 +359,6 @@ A simulation of 2000 containers per kind and tier showed average contents worth 
 
 ## Run summary [Built 17 Dec]
 Extracting (and going down) now shows a stats block (`RunSummary`, `scripts/ui/run_summary.gd`): time out, climb time and best, highest point, routes sent, time in the storm, loot kept and Bolts banked (or, after a death, what the bag holds and what took you down). The numbers come from `main.gd run_stats()`. The win panel stays up 30 s. Also fixed: the run log's seconds column was measured from game launch, not from deploy. Test: `tests/run_summary_test.gd`.
+
+## Extraction finale [Built 17 Dec]
+The tower climb was only about 26 s, so the end of a 10 minute run was thin. Two additions (tuning group "Extraction finale"): on the open tower's upper part (`finale_gust_from_m`, 10 m up) a **gust** knocks `finale_gust_grip` (10) off every `finale_gust_interval` (6 s, jittered) but never below `finale_gust_floor` (15), so it pressures without throwing you off; and topping out lights the beacon and you must **hold the pad `extract_hold_sec` (6 s)** before the run ends (countdown flashes and the beacon and countdown sounds play; stepping off resets it). 0 turns the hold off. Rivals and the storm can reach you on the pad. Test: `tests/finale_test.gd`; long tests set the hold to 0.
